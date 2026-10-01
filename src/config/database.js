@@ -1,0 +1,368 @@
+import Database from 'better-sqlite3';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { ENV } from './env.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+let dbInstance = null;
+
+function applyMigrations(db) {
+  try {
+    const tableExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='produtos'").get();
+    if (tableExists) {
+      const columns = db.pragma('table_info(produtos)');
+      const hasPrecoCusto = columns.some(c => c.name === 'preco_custo');
+      if (!hasPrecoCusto) {
+        db.exec('ALTER TABLE produtos ADD COLUMN preco_custo REAL NOT NULL DEFAULT 0.0 CHECK (preco_custo >= 0)');
+      }
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao aplicar migração preco_custo em produtos:', err.message);
+  }
+
+  try {
+    const tableVendas = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='vendas'").get();
+    if (tableVendas) {
+      const columnsVendas = db.pragma('table_info(vendas)');
+      const hasTotalAcrescimo = columnsVendas.some(c => c.name === 'total_acrescimo');
+      if (!hasTotalAcrescimo) {
+        db.exec('ALTER TABLE vendas ADD COLUMN total_acrescimo REAL NOT NULL DEFAULT 0.0 CHECK (total_acrescimo >= 0)');
+      }
+      const hasAcrescimoCartao = columnsVendas.some(c => c.name === 'acrescimo_cartao');
+      if (!hasAcrescimoCartao) {
+        db.exec('ALTER TABLE vendas ADD COLUMN acrescimo_cartao REAL NOT NULL DEFAULT 0.0 CHECK (acrescimo_cartao >= 0)');
+      }
+      const hasAcrescimoLoja = columnsVendas.some(c => c.name === 'acrescimo_loja');
+      if (!hasAcrescimoLoja) {
+        db.exec('ALTER TABLE vendas ADD COLUMN acrescimo_loja REAL NOT NULL DEFAULT 0.0 CHECK (acrescimo_loja >= 0)');
+      }
+
+      // Classificação retroativa das vendas existentes com acréscimo
+      db.exec(`
+        UPDATE vendas 
+        SET acrescimo_cartao = total_acrescimo, acrescimo_loja = 0.0 
+        WHERE total_acrescimo > 0 
+          AND (acrescimo_cartao = 0.0 AND acrescimo_loja = 0.0)
+          AND forma_pagamento IN ('CARTAO_CREDITO', 'CARTAO_DEBITO');
+
+        UPDATE vendas 
+        SET acrescimo_loja = total_acrescimo, acrescimo_cartao = 0.0 
+        WHERE total_acrescimo > 0 
+          AND (acrescimo_cartao = 0.0 AND acrescimo_loja = 0.0)
+          AND forma_pagamento IN ('CREDITO_LOJA', 'PIX', 'DINHEIRO');
+
+        UPDATE vendas 
+        SET acrescimo_cartao = total_acrescimo, acrescimo_loja = 0.0 
+        WHERE total_acrescimo > 0 
+          AND (acrescimo_cartao = 0.0 AND acrescimo_loja = 0.0)
+          AND forma_pagamento = 'MULTIPLO';
+      `);
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao aplicar migração total_acrescimo / acrescimo_cartao em vendas:', err.message);
+  }
+
+  // Migração: tabela clientes
+  try {
+    const clientesExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='clientes'").get();
+    if (!clientesExists) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS clientes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nome TEXT NOT NULL,
+          apelido TEXT,
+          cpf TEXT UNIQUE,
+          telefone TEXT,
+          endereco TEXT,
+          ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+          criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+          atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_clientes_nome ON clientes(nome COLLATE NOCASE);
+        CREATE INDEX IF NOT EXISTS idx_clientes_cpf ON clientes(cpf);
+        CREATE INDEX IF NOT EXISTS idx_clientes_ativo ON clientes(ativo);
+      `);
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao criar tabela clientes:', err.message);
+  }
+
+  // Migração: coluna cliente_id em vendas
+  try {
+    const tableVendasCliente = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='vendas'").get();
+    if (tableVendasCliente) {
+      const colsVendas = db.pragma('table_info(vendas)');
+      if (!colsVendas.some(c => c.name === 'cliente_id')) {
+        db.exec('ALTER TABLE vendas ADD COLUMN cliente_id INTEGER REFERENCES clientes(id) ON DELETE SET NULL');
+      }
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao adicionar cliente_id em vendas:', err.message);
+  }
+
+  // Migração: suporte a operador_nome e ON DELETE SET NULL em vendas
+  try {
+    const tableVendasRow = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='vendas'").get();
+    if (tableVendasRow && (!tableVendasRow.sql.includes('operador_nome') || tableVendasRow.sql.includes('ON DELETE RESTRICT') || !tableVendasRow.sql.includes('MULTIPLO'))) {
+      console.log('[DB MIGRATION] Atualizando tabela vendas para suportar operador_nome e ON DELETE SET NULL...');
+      db.pragma('foreign_keys = OFF');
+      db.transaction(() => {
+        db.exec(`
+          CREATE TABLE vendas_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            usuario_id INTEGER,
+            operador_nome TEXT,
+            total_bruto REAL NOT NULL CHECK (total_bruto >= 0),
+            total_desconto REAL NOT NULL DEFAULT 0.0 CHECK (total_desconto >= 0),
+            total_acrescimo REAL NOT NULL DEFAULT 0.0 CHECK (total_acrescimo >= 0),
+            total_liquido REAL NOT NULL CHECK (total_liquido >= 0),
+            forma_pagamento TEXT NOT NULL CHECK (forma_pagamento IN ('DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'MULTIPLO', 'CREDITO_LOJA')),
+            parcelas INTEGER NOT NULL DEFAULT 1 CHECK (parcelas >= 1),
+            cliente_id INTEGER,
+            status TEXT NOT NULL DEFAULT 'CONCLUIDA' CHECK (status IN ('CONCLUIDA', 'CANCELADA', 'ESTORNADA')),
+            criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+            FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE SET NULL
+          );
+
+          INSERT INTO vendas_new (id, usuario_id, operador_nome, total_bruto, total_desconto, total_acrescimo, total_liquido, forma_pagamento, parcelas, cliente_id, status, criado_em)
+          SELECT v.id, v.usuario_id,
+                 COALESCE(
+                   ${tableVendasRow.sql.includes('operador_nome') ? 'v.operador_nome,' : ''}
+                   (SELECT nome FROM usuarios u WHERE u.id = v.usuario_id),
+                   'Operador'
+                 ) as operador_nome,
+                 v.total_bruto, v.total_desconto, COALESCE(v.total_acrescimo, 0.0), v.total_liquido, v.forma_pagamento, v.parcelas, v.cliente_id, v.status, v.criado_em
+          FROM vendas v;
+
+          DROP TABLE vendas;
+          ALTER TABLE vendas_new RENAME TO vendas;
+
+          CREATE INDEX IF NOT EXISTS idx_vendas_criado_em ON vendas(criado_em);
+          CREATE INDEX IF NOT EXISTS idx_vendas_status ON vendas(status);
+          CREATE INDEX IF NOT EXISTS idx_vendas_usuario ON vendas(usuario_id);
+          CREATE INDEX IF NOT EXISTS idx_vendas_cliente ON vendas(cliente_id);
+        `);
+
+        const seqExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'").get();
+        if (seqExists) {
+          db.exec("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('vendas', COALESCE((SELECT MAX(id) FROM vendas), 0))");
+        }
+      })();
+      db.pragma('foreign_keys = ON');
+      console.log('[DB MIGRATION] Tabela vendas atualizada com operador_nome e ON DELETE SET NULL.');
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao atualizar constraint de vendas:', err.message);
+    try { db.pragma('foreign_keys = ON'); } catch (e) {}
+  }
+
+  // Migração: ON DELETE SET NULL em movimentacoes_estoque
+  try {
+    const tableMovRow = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='movimentacoes_estoque'").get();
+    if (tableMovRow && tableMovRow.sql.includes('ON DELETE RESTRICT') && tableMovRow.sql.includes('usuarios(id)')) {
+      console.log('[DB MIGRATION] Atualizando tabela movimentacoes_estoque para ON DELETE SET NULL...');
+      db.pragma('foreign_keys = OFF');
+      db.transaction(() => {
+        db.exec(`
+          CREATE TABLE movimentacoes_estoque_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            produto_id TEXT NOT NULL,
+            tipo TEXT NOT NULL CHECK (tipo IN ('ENTRADA_MANUAL', 'SAIDA_MANUAL', 'VENDA', 'ESTORNO')),
+            quantidade INTEGER NOT NULL,
+            quantidade_anterior INTEGER NOT NULL,
+            quantidade_nova INTEGER NOT NULL,
+            motivo TEXT,
+            usuario_id INTEGER,
+            criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE CASCADE,
+            FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+          );
+
+          INSERT INTO movimentacoes_estoque_new (id, produto_id, tipo, quantidade, quantidade_anterior, quantidade_nova, motivo, usuario_id, criado_em)
+          SELECT id, produto_id, tipo, quantidade, quantidade_anterior, quantidade_nova, motivo, usuario_id, criado_em
+          FROM movimentacoes_estoque;
+
+          DROP TABLE movimentacoes_estoque;
+          ALTER TABLE movimentacoes_estoque_new RENAME TO movimentacoes_estoque;
+
+          CREATE INDEX IF NOT EXISTS idx_movimentacoes_produto_data ON movimentacoes_estoque(produto_id, criado_em);
+        `);
+
+        const seqExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'").get();
+        if (seqExists) {
+          db.exec("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('movimentacoes_estoque', COALESCE((SELECT MAX(id) FROM movimentacoes_estoque), 0))");
+        }
+      })();
+      db.pragma('foreign_keys = ON');
+      console.log('[DB MIGRATION] Tabela movimentacoes_estoque atualizada com ON DELETE SET NULL.');
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao atualizar tabela movimentacoes_estoque:', err.message);
+    try { db.pragma('foreign_keys = ON'); } catch (e) {}
+  }
+
+  // Migração: ON DELETE SET NULL em devolucoes
+  try {
+    const tableDevRow = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='devolucoes'").get();
+    if (tableDevRow && tableDevRow.sql.includes('ON DELETE RESTRICT') && tableDevRow.sql.includes('usuarios(id)')) {
+      console.log('[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...');
+      db.pragma('foreign_keys = OFF');
+      db.transaction(() => {
+        db.exec(`
+          CREATE TABLE devolucoes_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            venda_id INTEGER NOT NULL UNIQUE,
+            usuario_admin_id INTEGER,
+            motivo TEXT NOT NULL,
+            valor_estornado REAL NOT NULL CHECK (valor_estornado >= 0),
+            criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
+            FOREIGN KEY (usuario_admin_id) REFERENCES usuarios(id) ON DELETE SET NULL
+          );
+
+          INSERT INTO devolucoes_new (id, venda_id, usuario_admin_id, motivo, valor_estornado, criado_em)
+          SELECT id, venda_id, usuario_admin_id, motivo, valor_estornado, criado_em
+          FROM devolucoes;
+
+          DROP TABLE devolucoes;
+          ALTER TABLE devolucoes_new RENAME TO devolucoes;
+        `);
+
+        const seqExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'").get();
+        if (seqExists) {
+          db.exec("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('devolucoes', COALESCE((SELECT MAX(id) FROM devolucoes), 0))");
+        }
+      })();
+      db.pragma('foreign_keys = ON');
+      console.log('[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.');
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao atualizar tabela devolucoes:', err.message);
+    try { db.pragma('foreign_keys = ON'); } catch (e) {}
+  }
+
+  // Migração: tabela venda_pagamentos
+  try {
+    const vpExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='venda_pagamentos'").get();
+    if (!vpExists) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS venda_pagamentos (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          venda_id INTEGER NOT NULL,
+          forma_pagamento TEXT NOT NULL,
+          valor REAL NOT NULL CHECK (valor > 0),
+          parcelas INTEGER NOT NULL DEFAULT 1,
+          FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_venda_pagamentos_venda ON venda_pagamentos(venda_id);
+      `);
+    } else {
+      const colsVP = db.pragma('table_info(venda_pagamentos)');
+      if (!colsVP.some(c => c.name === 'parcelas')) {
+        db.exec('ALTER TABLE venda_pagamentos ADD COLUMN parcelas INTEGER NOT NULL DEFAULT 1');
+      }
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao criar ou atualizar tabela venda_pagamentos:', err.message);
+  }
+
+  // Migração: tabela parcelas_credito
+  try {
+    const pcExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='parcelas_credito'").get();
+    if (!pcExists) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS parcelas_credito (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          venda_id INTEGER NOT NULL,
+          cliente_id INTEGER NOT NULL,
+          numero_parcela INTEGER NOT NULL,
+          total_parcelas INTEGER NOT NULL,
+          valor REAL NOT NULL CHECK (valor > 0),
+          data_vencimento DATE NOT NULL,
+          status TEXT NOT NULL DEFAULT 'PENDENTE',
+          data_pagamento DATETIME,
+          usuario_baixa_id INTEGER,
+          criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
+          FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT,
+          FOREIGN KEY (usuario_baixa_id) REFERENCES usuarios(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_parcelas_credito_cliente ON parcelas_credito(cliente_id, status);
+        CREATE INDEX IF NOT EXISTS idx_parcelas_credito_venda ON parcelas_credito(venda_id);
+        CREATE INDEX IF NOT EXISTS idx_parcelas_credito_vencimento ON parcelas_credito(data_vencimento, status);
+      `);
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao criar tabela parcelas_credito:', err.message);
+  }
+
+  // Migração: tabela configuracoes
+  try {
+    const cfgExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='configuracoes'").get();
+    if (!cfgExists) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS configuracoes (
+          chave TEXT PRIMARY KEY,
+          valor TEXT NOT NULL,
+          atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao criar tabela configuracoes:', err.message);
+  }
+}
+
+export function getDatabase(customPath = null) {
+  if (customPath) {
+    if (dbInstance) {
+      try { dbInstance.close(); } catch (e) {}
+    }
+    const db = new Database(customPath);
+    db.pragma('journal_mode = WAL');
+    db.pragma('foreign_keys = ON');
+    db.pragma('synchronous = NORMAL');
+
+    const schemaPath = path.resolve(__dirname, '../db/schema.sql');
+    const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
+    db.exec(schemaSql);
+    applyMigrations(db);
+
+    dbInstance = db;
+    return db;
+  }
+
+  if (dbInstance) {
+    return dbInstance;
+  }
+
+  const dbPath = process.env.DB_PATH || ENV.DB_PATH;
+  const dir = path.dirname(path.resolve(dbPath));
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  const db = new Database(dbPath);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  db.pragma('synchronous = NORMAL');
+
+  const schemaPath = path.resolve(__dirname, '../db/schema.sql');
+  const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
+  db.exec(schemaSql);
+  applyMigrations(db);
+
+  dbInstance = db;
+  return db;
+}
+
+export function closeDatabase() {
+  if (dbInstance) {
+    dbInstance.close();
+    dbInstance = null;
+  }
+}

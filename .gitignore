@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.db
+*.db-wal
+*.db-shm
+uploads/
+coverage/
+dist/
+node.exe
+DaniCristinaPDV.exe
