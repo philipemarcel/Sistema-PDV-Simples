@@ -315,6 +315,27 @@ function applyMigrations(db) {
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao criar tabela configuracoes:', err.message);
   }
+
+  // Migração: nivel e modulo em auditoria_logs
+  try {
+    const tableLogs = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='auditoria_logs'").get();
+    if (tableLogs) {
+      const colsLogs = db.pragma('table_info(auditoria_logs)');
+      if (!colsLogs.some(c => c.name === 'nivel')) {
+        db.exec("ALTER TABLE auditoria_logs ADD COLUMN nivel TEXT NOT NULL DEFAULT 'INFO'");
+      }
+      if (!colsLogs.some(c => c.name === 'modulo')) {
+        db.exec("ALTER TABLE auditoria_logs ADD COLUMN modulo TEXT NOT NULL DEFAULT 'SISTEMA'");
+      }
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_auditoria_nivel ON auditoria_logs(nivel);
+        CREATE INDEX IF NOT EXISTS idx_auditoria_modulo ON auditoria_logs(modulo);
+        CREATE INDEX IF NOT EXISTS idx_auditoria_criado_em ON auditoria_logs(criado_em);
+      `);
+    }
+  } catch (err) {
+    console.error('[DB MIGRATION] Erro ao adicionar nivel/modulo em auditoria_logs:', err.message);
+  }
 }
 
 export function getDatabase(customPath = null) {
@@ -327,6 +348,7 @@ export function getDatabase(customPath = null) {
     db.pragma('foreign_keys = ON');
     db.pragma('synchronous = NORMAL');
 
+    applyMigrations(db);
     const schemaPath = path.resolve(__dirname, '../db/schema.sql');
     const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
     db.exec(schemaSql);
@@ -351,6 +373,7 @@ export function getDatabase(customPath = null) {
   db.pragma('foreign_keys = ON');
   db.pragma('synchronous = NORMAL');
 
+  applyMigrations(db);
   const schemaPath = path.resolve(__dirname, '../db/schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
   db.exec(schemaSql);

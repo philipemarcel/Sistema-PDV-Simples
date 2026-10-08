@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteProduto: (id, token) => ipcRenderer.invoke('produtos:delete', id, token),
   movimentarEstoque: (dados, token) => ipcRenderer.invoke('produtos:movimentar-estoque', dados, token),
   getMetricasEstoque: (token) => ipcRenderer.invoke('produtos:metricas-estoque', token),
+  getVisaoGeralEstoque: (token) => ipcRenderer.invoke('produtos:visao-geral-estoque', token),
 
   // Imagens
   uploadImagem: (dados, token) => ipcRenderer.invoke('produtos:upload-imagem', dados, token),
@@ -44,6 +45,10 @@ contextBridge.exposeInMainWorld('api', {
   // Relatórios & Dashboard
   getRelatorioVendas: (params, token) => ipcRenderer.invoke('relatorios:vendas', params, token),
   exportarCsvVendas: (params, token) => ipcRenderer.invoke('relatorios:exportar-csv', params, token),
+  getRelatorioEstoqueMovimentacoes: (params, token) => ipcRenderer.invoke('relatorios:estoque-movimentacoes', params, token),
+  getDetalheMovimentacaoEstoque: (id, token) => ipcRenderer.invoke('relatorios:estoque-movimentacao-detalhe', id, token),
+  exportarCsvMovimentacoesEstoque: (params, token) => ipcRenderer.invoke('relatorios:estoque-exportar-csv', params, token),
+
 
   // Diálogo nativo para seleção de arquivo de imagem
   selecionarImagem: () => ipcRenderer.invoke('dialog:selecionar-imagem'),
@@ -95,6 +100,35 @@ contextBridge.exposeInMainWorld('api', {
     const handler = (event, isMax) => callback(isMax);
     ipcRenderer.on('window:maximized-change', handler);
     return () => ipcRenderer.removeListener('window:maximized-change', handler);
-  }
+  },
+
+  // Personalização Visual e Temas
+  getCustomizationConfig: () => ipcRenderer.invoke('customizacao:get-config'),
+  saveCustomizationConfig: (config, token) => ipcRenderer.invoke('customizacao:save-config', config, token),
+  resetCustomizationDefault: (token) => ipcRenderer.invoke('customizacao:reset-default', token),
+  uploadLogoCustomizacao: (dados, token) => ipcRenderer.invoke('customizacao:upload-logo', dados, token),
+  uploadLoginBgCustomizacao: (dados, token) => ipcRenderer.invoke('customizacao:upload-login-bg', dados, token),
+  extrairCoresCustomizacao: (dados, token) => ipcRenderer.invoke('customizacao:extrair-cores', dados, token),
+
+  // Gerenciador do Sistema (Nível Master • Infraestrutura & Licença)
+  loginGerenciador: (dados) => ipcRenderer.invoke('gerenciador:login', dados),
+  updateSenhaGerenciador: (dados, token) => ipcRenderer.invoke('gerenciador:update-senha', dados, token),
+  getLicencaInfo: (token) => ipcRenderer.invoke('gerenciador:licenca:get', token),
+  ativarLicenca: (dados, token) => ipcRenderer.invoke('gerenciador:licenca:ativar', dados, token),
+  getBackupRotinaConfig: (token) => ipcRenderer.invoke('gerenciador:backup-rotina:get', token),
+  saveBackupRotinaConfig: (dados, token) => ipcRenderer.invoke('gerenciador:backup-rotina:save', dados, token),
+  getSystemLogs: (options, token) => ipcRenderer.invoke('gerenciador:logs:list', options, token),
+  limparSystemLogs: (dias, token) => ipcRenderer.invoke('gerenciador:logs:limpar', dias, token),
+  getSystemDiagnostics: (token) => ipcRenderer.invoke('gerenciador:diagnostico:get', token),
+  registrarLog: (payload, token) => ipcRenderer.invoke('gerenciador:logs:registrar', payload, token),
+
+  // Atualizações Incrementais (Patches)
+  selecionarArquivoPatch: () => ipcRenderer.invoke('patch:selecionar-arquivo'),
+  inspecionarPatch: (caminho) => ipcRenderer.invoke('patch:inspecionar', caminho),
+  aplicarPatch: (caminho, token) => ipcRenderer.invoke('patch:aplicar', caminho, token),
+  gerarPatch: (opcoes, token) => ipcRenderer.invoke('patch:gerar', opcoes, token),
+  getPatchHistorico: (token) => ipcRenderer.invoke('patch:historico', token),
+  reiniciarApp: () => ipcRenderer.invoke('app:reiniciar')
 });
+
 

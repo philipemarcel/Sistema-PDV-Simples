@@ -157,16 +157,22 @@ CREATE TABLE IF NOT EXISTS parcelas_credito (
     FOREIGN KEY (usuario_baixa_id) REFERENCES usuarios(id) ON DELETE SET NULL
 );
 
--- 12. AUDITORIA DE AÇÕES CRÍTICAS
+-- 12. AUDITORIA DE AÇÕES CRÍTICAS E DIAGNÓSTICO DO SISTEMA
 CREATE TABLE IF NOT EXISTS auditoria_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     usuario_id INTEGER,
+    nivel TEXT NOT NULL DEFAULT 'INFO',
+    modulo TEXT NOT NULL DEFAULT 'SISTEMA',
     acao TEXT NOT NULL,
     detalhes TEXT,
     ip TEXT,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_nivel ON auditoria_logs(nivel);
+CREATE INDEX IF NOT EXISTS idx_auditoria_modulo ON auditoria_logs(modulo);
+CREATE INDEX IF NOT EXISTS idx_auditoria_criado_em ON auditoria_logs(criado_em);
 
 -- ===================================================
 -- ÍNDICES ESTRATÉGICOS (MÁXIMA VELOCIDADE DE CONSULTA)

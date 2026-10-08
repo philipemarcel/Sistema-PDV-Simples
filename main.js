@@ -12,6 +12,9 @@ import { PromotionService } from './src/services/promotionService.js';
 import { ImageService } from './src/services/imageService.js';
 import { BackupService } from './src/services/backupService.js';
 import { ClientService } from './src/services/clientService.js';
+import { CustomizationService } from './src/services/customizationService.js';
+import { SystemManagerService } from './src/services/systemManagerService.js';
+import { PatchService } from './src/services/patchService.js';
 import { getDatabase, closeDatabase } from './src/config/database.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,6 +45,9 @@ const promotionService = new PromotionService();
 const imageService = new ImageService(path.join(baseDataDir, 'uploads', 'produtos'));
 const backupService = new BackupService();
 const clientService = new ClientService();
+const customizationService = new CustomizationService(null, path.join(baseDataDir, 'uploads', 'customizacao'));
+const systemManagerService = new SystemManagerService();
+const patchService = new PatchService();
 
 // Configura privilégios para o protocolo local media://
 protocol.registerSchemesAsPrivileged([
@@ -104,25 +110,29 @@ if (!gotTheLock) {
 }
 
 // ============================================================================
-// ROTINAS DE BACKUP AUTOMÁTICO (A CADA 3 HORAS E AO FECHAR)
+// ROTINAS DE BACKUP AUTOMÁTICO (DINÂMICO CONFORME GERENCIADOR E AO FECHAR)
 // ============================================================================
-const AUTO_BACKUP_INTERVAL_MS = 3 * 60 * 60 * 1000; // 3 horas (10.800.000 ms)
 let autoBackupTimer = null;
 
 function startAutoBackupRoutine() {
   if (autoBackupTimer) clearInterval(autoBackupTimer);
+  const cfg = systemManagerService.getBackupRoutineConfig();
+  const intervalHours = Math.max(1, Number(cfg.intervalo_horas) || 3);
+  const intervalMs = intervalHours * 60 * 60 * 1000;
+  console.log(`[AUTO-BACKUP] Inicializando rotina a cada ${intervalHours}h (${intervalMs}ms)`);
   autoBackupTimer = setInterval(async () => {
     try {
-      console.log('[AUTO-BACKUP 3H] Disparando rotina de backup automático de 3 horas...');
-      const res = await backupService.runAutoBackup('3H');
-      console.log('[AUTO-BACKUP 3H] Backup concluído com sucesso:', res.nomeArquivo, `(${res.tamanho} bytes)`);
+      console.log(`[AUTO-BACKUP ${intervalHours}H] Disparando rotina de backup automático de ${intervalHours} horas...`);
+      const res = await backupService.runAutoBackup(`${intervalHours}H`);
+      console.log(`[AUTO-BACKUP ${intervalHours}H] Backup concluído com sucesso:`, res.nomeArquivo, `(${res.tamanho} bytes)`);
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('backup:auto-completed', res);
       }
     } catch (err) {
-      console.error('[AUTO-BACKUP 3H ERROR]', err.message);
+      console.error(`[AUTO-BACKUP ${intervalHours}H ERROR]`, err.message);
+      systemManagerService.logAudit(null, 'BACKUP_AUTO_ERRO', err.message);
     }
-  }, AUTO_BACKUP_INTERVAL_MS);
+  }, intervalMs);
 }
 
 function createWindow() {
@@ -147,6 +157,24 @@ function createWindow() {
 
   // Carrega a interface via sistema de arquivos local
   mainWindow.loadFile(path.join(__dirname, 'public', 'index.html'));
+
+  if (process.env.AUTOMATED_TEST === '1') {
+    mainWindow.webContents.once('did-finish-load', async () => {
+      try {
+        const testScript = process.env.TEST_SCRIPT;
+        if (testScript) {
+          const mod = await import(pathToFileURL(path.resolve(testScript)).href);
+          if (mod.runTests) {
+            await mod.runTests(mainWindow);
+          }
+        }
+        app.exit(0);
+      } catch (err) {
+        console.error('[TESTS ERROR]', err);
+        app.exit(1);
+      }
+    });
+  }
 
   mainWindow.on('maximize', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -237,21 +265,90 @@ function requireAuth(token) {
 
 function requireAdmin(token) {
   const user = requireAuth(token);
-  if (user.cargo !== 'ADMIN') {
+  if (user.cargo !== 'ADMIN' && user.cargo !== 'GERENCIADOR') {
     throw new Error('Acesso negado. Ação restrita para administradores.');
   }
   return user;
 }
+
+function requireGerenciador(token) {
+  const user = requireAuth(token);
+  if (user.cargo !== 'GERENCIADOR') {
+    throw new Error('Acesso negado. Ação restrita exclusivamente ao Gerenciador de Sistema.');
+  }
+  return user;
+}
+
+/**
+ * Registra erros de IPC de forma estruturada para investigação forense no painel do Gerenciador
+ */
+function logIpcError(modulo, acao, error, context = null, token = null) {
+  let user = null;
+  try {
+    user = getUserFromToken(token);
+  } catch (e) {}
+
+  console.error(`[IPC ${modulo} ${acao} ERRO]`, error);
+
+  try {
+    systemManagerService.logEvent({
+      nivel: 'ERRO',
+      modulo,
+      acao,
+      mensagem: error?.message || 'Erro durante a execução da operação',
+      erro: error,
+      contexto: context,
+      usuarioId: user ? user.id : null
+    });
+  } catch (logErr) {
+    console.error('[FALHA AO GRAVAR LOG DE ERRO]', logErr.message);
+  }
+}
+
+// Captura global de exceções não tratadas no processo principal
+process.on('uncaughtException', (err) => {
+  console.error('[PROCESSO UNCAUGHT EXCEPTION]', err);
+  try {
+    systemManagerService.logEvent({
+      nivel: 'CRITICO',
+      modulo: 'SISTEMA',
+      acao: 'PROCESSO_UNCAUGHT_EXCEPTION',
+      mensagem: err?.message || 'Exceção não tratada no processo principal',
+      erro: err
+    });
+  } catch (e) {}
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[PROCESSO UNHANDLED REJECTION]', reason);
+  try {
+    const err = reason instanceof Error ? reason : new Error(String(reason));
+    systemManagerService.logEvent({
+      nivel: 'CRITICO',
+      modulo: 'SISTEMA',
+      acao: 'PROCESSO_UNHANDLED_REJECTION',
+      mensagem: err?.message || 'Promessa rejeitada não tratada no processo',
+      erro: err
+    });
+  } catch (e) {}
+});
 
 // ============================================================================
 // CANAIS IPC: AUTENTICAÇÃO E USUÁRIOS
 // ============================================================================
 ipcMain.handle('auth:login', async (event, { username, senha }) => {
   try {
+    const cleanUser = (username || '').trim().toLowerCase();
+    if (cleanUser === 'gerenciador') {
+      const masterRes = systemManagerService.login(username, senha);
+      currentSessionUser = masterRes.usuario;
+      return { sucesso: true, dados: masterRes };
+    }
     const result = authService.login(username, senha);
     currentSessionUser = result.usuario;
     return { sucesso: true, dados: result };
   } catch (error) {
+    logIpcError('AUTH', 'FALHA_LOGIN', error, { username });
     return { sucesso: false, erro: error.message };
   }
 });
@@ -277,6 +374,7 @@ ipcMain.handle('admin:usuarios:list', async (event, token) => {
     const usuarios = db.prepare(`
       SELECT id, nome, username, cargo, ativo, criado_em, atualizado_em
       FROM usuarios
+      WHERE cargo != 'GERENCIADOR'
       ORDER BY id ASC
     `).all();
     return { sucesso: true, usuarios };
@@ -313,6 +411,7 @@ ipcMain.handle('admin:usuarios:create', async (event, { nome, username, senha, c
       usuario: { id: info.lastInsertRowid, nome: nome.trim(), username: username.trim().toLowerCase(), cargo, ativo: 1 }
     };
   } catch (error) {
+    logIpcError('AUTH', 'FALHA_CRIAR_USUARIO', error, { nome, username, cargo }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -352,6 +451,7 @@ ipcMain.handle('admin:usuarios:update-senha', async (event, { targetUserId, nova
     authService.logAudit(adminUser.id, 'ALTERACAO_SENHA_USUARIO', `Alterada senha do usuário ID ${targetUserId} (${user.username})`);
     return { sucesso: true, mensagem: `Senha do usuário ${user.username} alterada com sucesso.` };
   } catch (error) {
+    logIpcError('AUTH', 'FALHA_ALTERAR_SENHA_USUARIO', error, { targetUserId }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -410,6 +510,7 @@ ipcMain.handle('admin:usuarios:delete', async (event, { targetUserId }, token) =
 
     return { sucesso: true, mensagem: `Operador @${user.username} excluído com sucesso.` };
   } catch (error) {
+    logIpcError('AUTH', 'FALHA_EXCLUIR_USUARIO', error, { targetUserId }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -484,8 +585,19 @@ ipcMain.handle('produtos:create', async (event, dados, token) => {
   try {
     const user = requireAdmin(token);
     const produto = productService.createProduct({ ...dados, usuario_id: user.id }, user.cargo);
+    try {
+      systemManagerService.logEvent({
+        nivel: 'INFO',
+        modulo: 'ESTOQUE',
+        acao: 'PRODUTO_CRIADO',
+        mensagem: `Produto "${produto.nome}" cadastrado com sucesso (ID: ${produto.id})`,
+        contexto: { id: produto.id, nome: produto.nome, preco: produto.preco_venda, estoque: produto.estoque_atual },
+        usuarioId: user.id
+      });
+    } catch (e) {}
     return { sucesso: true, produto };
   } catch (error) {
+    logIpcError('ESTOQUE', 'FALHA_CRIAR_PRODUTO', error, dados, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -496,16 +608,28 @@ ipcMain.handle('produtos:update', async (event, { id, dados }, token) => {
     const produto = productService.updateProduct(id, dados, user.cargo);
     return { sucesso: true, produto };
   } catch (error) {
+    logIpcError('ESTOQUE', 'FALHA_EDITAR_PRODUTO', error, { id, dados }, token);
     return { sucesso: false, erro: error.message };
   }
 });
 
 ipcMain.handle('produtos:delete', async (event, id, token) => {
   try {
-    requireAdmin(token);
+    const user = requireAdmin(token);
     productService.deleteProduct(id);
+    try {
+      systemManagerService.logEvent({
+        nivel: 'AVISO',
+        modulo: 'ESTOQUE',
+        acao: 'PRODUTO_EXCLUIDO',
+        mensagem: `Produto #${id} excluído do catálogo pelo administrador ${user.nome}`,
+        contexto: { id },
+        usuarioId: user.id
+      });
+    } catch (e) {}
     return { sucesso: true };
   } catch (error) {
+    logIpcError('ESTOQUE', 'FALHA_EXCLUIR_PRODUTO', error, { id }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -514,8 +638,19 @@ ipcMain.handle('produtos:movimentar-estoque', async (event, { produto_id, tipo, 
   try {
     const user = requireAdmin(token);
     const result = productService.moveStock({ produto_id, tipo, quantidade, motivo, usuario_id: user.id });
+    try {
+      systemManagerService.logEvent({
+        nivel: 'INFO',
+        modulo: 'ESTOQUE',
+        acao: 'MOVIMENTACAO_ESTOQUE',
+        mensagem: `Ajuste manual de estoque no item #${produto_id}: ${tipo} ${quantidade} un. (${motivo})`,
+        contexto: { produto_id, tipo, quantidade, motivo },
+        usuarioId: user.id
+      });
+    } catch (e) {}
     return { sucesso: true, ...result };
   } catch (error) {
+    logIpcError('ESTOQUE', 'FALHA_MOVIMENTAR_ESTOQUE', error, { produto_id, tipo, quantidade, motivo }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -525,6 +660,16 @@ ipcMain.handle('produtos:metricas-estoque', async (event, token) => {
     const user = requireAdmin(token);
     const metricas = productService.getStockMetrics(user.cargo);
     return { sucesso: true, metricas };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('produtos:visao-geral-estoque', async (event, token) => {
+  try {
+    requireAuth(token);
+    const dados = productService.getStockOverview();
+    return { sucesso: true, dados };
   } catch (error) {
     return { sucesso: false, erro: error.message };
   }
@@ -557,8 +702,25 @@ ipcMain.handle('pdv:processar-venda', async (event, dados, token) => {
   try {
     const user = requireAuth(token);
     const venda = saleService.createSale({ ...dados, usuario_id: user.id });
+    try {
+      systemManagerService.logEvent({
+        nivel: 'INFO',
+        modulo: 'PDV',
+        acao: 'VENDA_CONCLUIDA',
+        mensagem: `Venda #${venda.id} finalizada com sucesso no valor de R$ ${(venda.total_liquido || 0).toFixed(2)} (${venda.forma_pagamento})`,
+        contexto: {
+          vendaId: venda.id,
+          totalLiquido: venda.total_liquido,
+          formaPagamento: venda.forma_pagamento,
+          itensQtd: dados.itens?.length,
+          clienteId: dados.cliente_id || null
+        },
+        usuarioId: user.id
+      });
+    } catch (e) {}
     return { sucesso: true, dados: venda };
   } catch (error) {
+    logIpcError('PDV', 'FALHA_PROCESSAR_VENDA', error, dados, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -577,8 +739,19 @@ ipcMain.handle('vendas:estornar', async (event, { vendaId, adminSenha, justifica
   try {
     const user = requireAdmin(token);
     const resultado = saleService.refundSale(vendaId, adminSenha, justificativa, user.id);
+    try {
+      systemManagerService.logEvent({
+        nivel: 'AVISO',
+        modulo: 'PDV',
+        acao: 'VENDA_ESTORNADA',
+        mensagem: `Venda #${vendaId} estornada pelo administrador ${user.nome}. Justificativa: ${justificativa}`,
+        contexto: { vendaId, justificativa },
+        usuarioId: user.id
+      });
+    } catch (e) {}
     return { sucesso: true, ...resultado };
   } catch (error) {
+    logIpcError('PDV', 'FALHA_ESTORNAR_VENDA', error, { vendaId, justificativa }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -675,6 +848,7 @@ ipcMain.handle('clientes:create', async (event, dados, token) => {
     const cliente = clientService.createClient(dados);
     return { sucesso: true, cliente };
   } catch (error) {
+    logIpcError('CREDIARIO', 'FALHA_CRIAR_CLIENTE', error, dados, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -685,6 +859,7 @@ ipcMain.handle('clientes:update', async (event, { id, dados }, token) => {
     const cliente = clientService.updateClient(id, dados);
     return { sucesso: true, cliente };
   } catch (error) {
+    logIpcError('CREDIARIO', 'FALHA_EDITAR_CLIENTE', error, { id, dados }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -735,6 +910,7 @@ ipcMain.handle('parcelas:pagar', async (event, { parcelaId }, token) => {
     const resultado = clientService.payParcela(parcelaId, user.id);
     return { sucesso: true, ...resultado };
   } catch (error) {
+    logIpcError('CREDIARIO', 'FALHA_PAGAR_PARCELA', error, { parcelaId }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -794,6 +970,40 @@ ipcMain.handle('relatorios:exportar-csv', async (event, params, token) => {
   }
 });
 
+ipcMain.handle('relatorios:estoque-movimentacoes', async (event, params, token) => {
+  try {
+    const user = requireAuth(token);
+    const dados = reportService.getStockMovementsReport(params);
+    return { sucesso: true, dados };
+  } catch (error) {
+    logIpcError('RELATORIOS', 'FALHA_RELATORIO_ESTOQUE_MOVIMENTACOES', error, params, token);
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('relatorios:estoque-movimentacao-detalhe', async (event, id, token) => {
+  try {
+    const user = requireAuth(token);
+    const dados = reportService.getStockMovementDetails(id);
+    return { sucesso: true, dados };
+  } catch (error) {
+    logIpcError('RELATORIOS', 'FALHA_DETALHE_MOVIMENTACAO_ESTOQUE', error, { id }, token);
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('relatorios:estoque-exportar-csv', async (event, params, token) => {
+  try {
+    requireAuth(token);
+    const csv = reportService.exportStockMovementsCsv(params);
+    return { sucesso: true, csv };
+  } catch (error) {
+    logIpcError('RELATORIOS', 'FALHA_EXPORTAR_CSV_ESTOQUE', error, params, token);
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+
 // ============================================================================
 // CANAL IPC: DIÁLOGO NATIVO DE ARQUIVO (SELEÇÃO DE IMAGEM)
 // ============================================================================
@@ -851,7 +1061,7 @@ ipcMain.handle('backup:gerar', async (event, token) => {
     const backupResult = await backupService.generateBackup(result.filePath);
     return backupResult;
   } catch (error) {
-    console.error('[BACKUP_GERAR_ERROR]', error);
+    logIpcError('BACKUP', 'FALHA_GERAR_BACKUP', error, null, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -877,7 +1087,7 @@ ipcMain.handle('backup:restaurar', async (event, token) => {
     const restoreResult = await backupService.restoreBackup(backupFilePath);
     return restoreResult;
   } catch (error) {
-    console.error('[BACKUP_RESTAURAR_ERROR]', error);
+    logIpcError('BACKUP', 'FALHA_RESTAURAR_BACKUP', error, null, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -913,7 +1123,7 @@ ipcMain.handle('backup:auto:executar-agora', async (event, token) => {
     const res = await backupService.runAutoBackup('MANUAL');
     return { sucesso: true, backup: res };
   } catch (error) {
-    console.error('[BACKUP_AUTO_EXECUTAR_ERROR]', error);
+    logIpcError('BACKUP', 'FALHA_AUTO_BACKUP_EXECUCAO', error, null, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -978,7 +1188,7 @@ ipcMain.handle('backup:auto:restaurar', async (event, caminhoArquivo, token) => 
     const restoreResult = await backupService.restoreBackup(caminhoArquivo);
     return restoreResult;
   } catch (error) {
-    console.error('[BACKUP_AUTO_RESTAURAR_ERROR]', error);
+    logIpcError('BACKUP', 'FALHA_AUTO_BACKUP_RESTAURAR', error, { caminhoArquivo }, token);
     return { sucesso: false, erro: error.message };
   }
 });
@@ -1014,6 +1224,275 @@ ipcMain.handle('window:close', () => {
 ipcMain.handle('window:is-maximized', () => {
   return (mainWindow && !mainWindow.isDestroyed()) ? mainWindow.isMaximized() : false;
 });
+
+// ============================================================================
+// CANAIS IPC: PERSONALIZAÇÃO VISUAL, CORES E TEMAS (EXCLUSIVO GERENCIADOR)
+// ============================================================================
+ipcMain.handle('customizacao:get-config', async () => {
+  try {
+    const config = customizationService.getThemeConfig();
+    return { sucesso: true, dados: config };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('customizacao:save-config', async (event, config, token) => {
+  try {
+    const user = requireGerenciador(token);
+    const updated = customizationService.saveThemeConfig(config, user.id);
+    return { sucesso: true, dados: updated };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('customizacao:reset-default', async (event, token) => {
+  try {
+    const user = requireGerenciador(token);
+    const dados = customizationService.resetToDefault(user.id);
+    return { sucesso: true, dados };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('customizacao:upload-logo', async (event, { base64Data, filename }, token) => {
+  try {
+    requireGerenciador(token);
+    if (!base64Data) {
+      throw new Error('Nenhuma imagem enviada para a logo.');
+    }
+    const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    const resultado = await customizationService.saveLogo(buffer, filename || 'logo');
+    return { sucesso: true, ...resultado };
+  } catch (error) {
+    console.error('[CUSTOMIZACAO_UPLOAD_LOGO_ERROR]', error.message);
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('customizacao:upload-login-bg', async (event, { base64Data, filename }, token) => {
+  try {
+    requireGerenciador(token);
+    if (!base64Data) {
+      throw new Error('Nenhuma imagem enviada para o fundo do login.');
+    }
+    const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    const resultado = await customizationService.saveLoginBackground(buffer, filename || 'login_bg');
+    return { sucesso: true, ...resultado };
+  } catch (error) {
+    console.error('[CUSTOMIZACAO_UPLOAD_LOGIN_BG_ERROR]', error.message);
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('customizacao:extrair-cores', async (event, { base64Data }, token) => {
+  try {
+    requireGerenciador(token);
+    if (!base64Data) {
+      throw new Error('Nenhuma imagem fornecida para extração de cores.');
+    }
+    const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    const resultado = await customizationService.extractColorsFromBuffer(buffer);
+    return { sucesso: true, ...resultado };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+// ============================================================================
+// CANAIS IPC: GERENCIADOR DE SISTEMA (NÍVEL MASTER • INFRAESTRUTURA & LICENÇA)
+// ============================================================================
+ipcMain.handle('gerenciador:login', async (event, { username, senha }) => {
+  try {
+    const result = systemManagerService.login(username, senha);
+    currentSessionUser = result.usuario;
+    return { sucesso: true, dados: result };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:update-senha', async (event, { senhaAtual, novaSenha, novoUsername }, token) => {
+  try {
+    requireGerenciador(token);
+    const res = systemManagerService.updateMasterPassword(senhaAtual, novaSenha, novoUsername);
+    return { sucesso: true, ...res };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:licenca:get', async (event, token) => {
+  try {
+    requireGerenciador(token);
+    const licenca = systemManagerService.getLicenseInfo();
+    return { sucesso: true, licenca };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:licenca:ativar', async (event, { chave, titular, documento }, token) => {
+  try {
+    requireGerenciador(token);
+    const licenca = systemManagerService.activateLicense(chave, titular, documento);
+    return { sucesso: true, licenca, mensagem: 'Chave de licença ativada com sucesso!' };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:backup-rotina:get', async (event, token) => {
+  try {
+    requireGerenciador(token);
+    const config = systemManagerService.getBackupRoutineConfig();
+    return { sucesso: true, config };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:backup-rotina:save', async (event, cfg, token) => {
+  try {
+    requireGerenciador(token);
+    const config = systemManagerService.saveBackupRoutineConfig(cfg);
+    startAutoBackupRoutine(); // Re-sincroniza o temporizador em tempo de execução
+    return { sucesso: true, config, mensagem: 'Rotina de backup atualizada e sincronizada com sucesso!' };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:logs:list', async (event, options, token) => {
+  try {
+    requireGerenciador(token);
+    const dados = systemManagerService.getSystemLogs(options);
+    return { sucesso: true, ...dados };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:logs:limpar', async (event, dias, token) => {
+  try {
+    requireGerenciador(token);
+    const res = systemManagerService.clearOldLogs(dias);
+    return { sucesso: true, ...res };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:diagnostico:get', async (event, token) => {
+  try {
+    requireGerenciador(token);
+    const diagnostico = systemManagerService.getSystemDiagnostics();
+    return { sucesso: true, diagnostico };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('gerenciador:logs:registrar', async (event, payload, token) => {
+  try {
+    let user = null;
+    try { user = getUserFromToken(token); } catch (e) {}
+    systemManagerService.logEvent({
+      ...payload,
+      usuarioId: user ? user.id : (payload?.usuarioId || null)
+    });
+    return { sucesso: true };
+  } catch (error) {
+    console.error('[ERRO REGISTRAR LOG REMOTO]', error.message);
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+// ============================================================================
+// CANAIS IPC: ATUALIZAÇÕES INCREMENTAIS & PATCHES (SEM PERDA DE DADOS)
+// ============================================================================
+ipcMain.handle('patch:selecionar-arquivo', async () => {
+  try {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Selecionar Pacote de Atualização (Patch)',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Pacotes de Patch (.phypatch, .zip)', extensions: ['phypatch', 'zip'] },
+        { name: 'Todos os Arquivos', extensions: ['*'] }
+      ]
+    });
+
+    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+      return { cancelado: true, sucesso: false };
+    }
+
+    const filePath = result.filePaths[0];
+    const info = await patchService.inspectPatch(filePath);
+    return {
+      cancelado: false,
+      sucesso: true,
+      caminho: filePath,
+      info
+    };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('patch:inspecionar', async (event, caminho) => {
+  try {
+    const info = await patchService.inspectPatch(caminho);
+    return { sucesso: true, info };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('patch:aplicar', async (event, caminho, token) => {
+  try {
+    requireGerenciador(token);
+    const user = getUserFromToken(token);
+    const resultado = await patchService.applyPatch(caminho, user ? user.id : 0);
+    return resultado;
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('patch:gerar', async (event, opcoes, token) => {
+  try {
+    requireGerenciador(token);
+    const resultado = await patchService.createPatchPackage(opcoes);
+    return resultado;
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('patch:historico', async (event, token) => {
+  try {
+    requireGerenciador(token);
+    const info = patchService.getCurrentVersionInfo();
+    return { sucesso: true, dados: info };
+  } catch (error) {
+    return { sucesso: false, erro: error.message };
+  }
+});
+
+ipcMain.handle('app:reiniciar', async () => {
+  try {
+    app.relaunch();
+    app.exit(0);
+  } catch (e) {
+    console.error('[REINICIAR_APP_ERRO]', e);
+  }
+});
+
 
 
 

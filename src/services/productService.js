@@ -129,6 +129,66 @@ export class ProductService {
     };
   }
 
+  getStockMetrics() {
+    return this.getInventoryMetrics();
+  }
+
+  /**
+   * Visão Geral Consolidada do Estoque por Categoria e Itens
+   */
+  getStockOverview() {
+    const categoriesOverview = this.db.prepare(`
+      SELECT 
+        c.id as categoria_id,
+        c.nome as categoria_nome,
+        COUNT(p.id) as total_produtos,
+        COALESCE(SUM(CASE WHEN p.ativo = 1 THEN p.quantidade_estoque ELSE 0 END), 0) as total_unidades,
+        COALESCE(SUM(CASE WHEN p.ativo = 1 THEN p.quantidade_estoque * p.preco_venda ELSE 0 END), 0) as valor_venda_total,
+        COALESCE(SUM(CASE WHEN p.ativo = 1 THEN p.quantidade_estoque * p.preco_custo ELSE 0 END), 0) as custo_total
+      FROM categorias c
+      LEFT JOIN produtos p ON p.categoria_id = c.id
+      WHERE c.ativo = 1
+      GROUP BY c.id, c.nome
+      ORDER BY total_unidades DESC, c.nome ASC
+    `).all();
+
+    const totals = this.db.prepare(`
+      SELECT 
+        COUNT(p.id) as total_produtos,
+        COALESCE(SUM(p.quantidade_estoque), 0) as total_unidades,
+        COALESCE(SUM(p.quantidade_estoque * p.preco_venda), 0) as valor_venda_total,
+        COALESCE(SUM(p.quantidade_estoque * p.preco_custo), 0) as custo_total,
+        COUNT(DISTINCT p.categoria_id) as total_categorias,
+        COUNT(CASE WHEN p.quantidade_estoque <= 0 THEN 1 END) as total_esgotados,
+        COUNT(CASE WHEN p.quantidade_estoque > 0 AND p.quantidade_estoque <= 5 THEN 1 END) as total_estoque_baixo
+      FROM produtos p
+      WHERE p.ativo = 1
+    `).get();
+
+    const produtos = this.db.prepare(`
+      SELECT 
+        p.id, 
+        p.nome, 
+        p.categoria_id, 
+        c.nome as categoria_nome,
+        p.quantidade_estoque, 
+        p.preco_custo,
+        p.preco_venda, 
+        p.imagem_path, 
+        p.ativo
+      FROM produtos p
+      LEFT JOIN categorias c ON c.id = p.categoria_id
+      WHERE p.ativo = 1
+      ORDER BY p.quantidade_estoque ASC, p.nome ASC
+    `).all();
+
+    return {
+      totais: totals,
+      categorias: categoriesOverview,
+      produtos
+    };
+  }
+
   /**
    * Cria novo produto com transação atômica registrando estoque inicial
    */

@@ -41,6 +41,13 @@ export class ReportService {
       };
     }
 
+    if (periodo === 'todos' || periodo === 'tudo' || periodo === 'all') {
+      return {
+        clause: '1 = 1',
+        params: []
+      };
+    }
+
     // Padrão: hoje
     return {
       clause: `date(${dateColumn}, 'localtime') = date('now', 'localtime')`,
@@ -587,4 +594,362 @@ export class ReportService {
 
     return csvContent;
   }
+
+  /**
+   * Relatório Analítico de Entradas e Saídas de Estoque com filtros avançados
+   */
+  getStockMovementsReport({
+    periodo = 'hoje',
+    data_inicio = null,
+    data_fim = null,
+    tipo = 'TODOS',
+    subtipo = 'TODOS',
+    busca = '',
+    page = 1,
+    limit = 50
+  } = {}) {
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
+    const offset = (pageNum - 1) * limitNum;
+
+    // 1. Condição de data
+    const { clause: dateClause, params: dateParams } = this._buildDateCondition(
+      periodo,
+      data_inicio,
+      data_fim,
+      'm.criado_em'
+    );
+
+    // 2. Condição de Tipo / Subtipo
+    // Valores de tipo válidos na tabela: 'ENTRADA_MANUAL', 'SAIDA_MANUAL', 'VENDA', 'ESTORNO'
+    const whereConditions = [dateClause];
+    const queryParams = [...dateParams];
+
+    const cleanTipo = (tipo || 'TODOS').toUpperCase().trim();
+    const cleanSubtipo = (subtipo || 'TODOS').toUpperCase().trim();
+
+    if (cleanSubtipo !== 'TODOS') {
+      if (cleanSubtipo === 'VENDA') {
+        whereConditions.push("m.tipo = 'VENDA'");
+      } else if (cleanSubtipo === 'SAIDA_MANUAL') {
+        whereConditions.push("m.tipo = 'SAIDA_MANUAL'");
+      } else if (cleanSubtipo === 'ENTRADA_MANUAL') {
+        whereConditions.push("m.tipo = 'ENTRADA_MANUAL'");
+      } else if (cleanSubtipo === 'ESTORNO') {
+        whereConditions.push("m.tipo = 'ESTORNO'");
+      }
+    } else if (cleanTipo === 'ENTRADA') {
+      whereConditions.push("m.tipo IN ('ENTRADA_MANUAL', 'ESTORNO')");
+    } else if (cleanTipo === 'SAIDA') {
+      whereConditions.push("m.tipo IN ('SAIDA_MANUAL', 'VENDA')");
+    }
+
+    // 3. Condição de Busca Textual
+    if (busca && busca.trim()) {
+      const term = `%${busca.trim()}%`;
+      whereConditions.push(`(
+        p.nome LIKE ? OR 
+        p.id LIKE ? OR 
+        m.motivo LIKE ? OR 
+        u.nome LIKE ? OR 
+        c.nome LIKE ?
+      )`);
+      queryParams.push(term, term, term, term, term);
+    }
+
+    const whereSql = whereConditions.join(' AND ');
+
+    // 4. Métricas / KPIs Globais do Período (sem filtros de tipo/busca para ter visão geral)
+    const kpiSql = `
+      SELECT
+        COUNT(*) as total_movimentacoes,
+        COALESCE(SUM(CASE WHEN m.tipo IN ('ENTRADA_MANUAL', 'ESTORNO') THEN m.quantidade ELSE 0 END), 0) as total_itens_entrada,
+        COALESCE(SUM(CASE WHEN m.tipo IN ('SAIDA_MANUAL', 'VENDA') THEN m.quantidade ELSE 0 END), 0) as total_itens_saida,
+        COALESCE(SUM(CASE WHEN m.tipo = 'VENDA' THEN m.quantidade ELSE 0 END), 0) as itens_saida_venda,
+        COALESCE(SUM(CASE WHEN m.tipo = 'SAIDA_MANUAL' THEN m.quantidade ELSE 0 END), 0) as itens_saida_manual,
+        COALESCE(SUM(CASE WHEN m.tipo = 'ENTRADA_MANUAL' THEN m.quantidade ELSE 0 END), 0) as itens_entrada_manual,
+        COALESCE(SUM(CASE WHEN m.tipo = 'ESTORNO' THEN m.quantidade ELSE 0 END), 0) as itens_estorno,
+        COALESCE(SUM(CASE WHEN m.tipo IN ('SAIDA_MANUAL', 'VENDA') THEN m.quantidade * COALESCE(p.preco_custo, 0) ELSE 0 END), 0) as custo_total_saidas,
+        COALESCE(SUM(CASE WHEN m.tipo IN ('SAIDA_MANUAL', 'VENDA') THEN m.quantidade * COALESCE(p.preco_venda, 0) ELSE 0 END), 0) as valor_total_saidas,
+        COALESCE(SUM(CASE WHEN m.tipo IN ('ENTRADA_MANUAL', 'ESTORNO') THEN m.quantidade * COALESCE(p.preco_custo, 0) ELSE 0 END), 0) as custo_total_entradas
+      FROM movimentacoes_estoque m
+      LEFT JOIN produtos p ON p.id = m.produto_id
+      LEFT JOIN categorias c ON c.id = p.categoria_id
+      LEFT JOIN usuarios u ON u.id = m.usuario_id
+      WHERE ${dateClause}
+    `;
+    const kpisRow = this.db.prepare(kpiSql).get(...dateParams) || {};
+
+    const totalEntradas = kpisRow.total_itens_entrada || 0;
+    const totalSaidas = kpisRow.total_itens_saida || 0;
+    const saldoItens = totalEntradas - totalSaidas;
+
+    // 5. Total de registros filtrados (para paginação)
+    const countSql = `
+      SELECT COUNT(*) as total
+      FROM movimentacoes_estoque m
+      LEFT JOIN produtos p ON p.id = m.produto_id
+      LEFT JOIN categorias c ON c.id = p.categoria_id
+      LEFT JOIN usuarios u ON u.id = m.usuario_id
+      WHERE ${whereSql}
+    `;
+    const { total: totalFiltrado } = this.db.prepare(countSql).get(...queryParams);
+
+    // 6. Lista paginada de movimentações
+    const listSql = `
+      SELECT
+        m.id,
+        m.produto_id,
+        p.nome as produto_nome,
+        COALESCE(p.preco_custo, 0) as preco_custo,
+        COALESCE(p.preco_venda, 0) as preco_venda,
+        p.imagem_path,
+        p.quantidade_estoque as estoque_atual,
+        COALESCE(c.nome, 'Geral') as categoria_nome,
+        m.tipo,
+        m.quantidade,
+        m.quantidade_anterior,
+        m.quantidade_nova,
+        m.motivo,
+        m.usuario_id,
+        COALESCE(u.nome, 'Sistema') as usuario_nome,
+        COALESCE(u.cargo, 'ADMIN') as usuario_cargo,
+        m.criado_em
+      FROM movimentacoes_estoque m
+      LEFT JOIN produtos p ON p.id = m.produto_id
+      LEFT JOIN categorias c ON c.id = p.categoria_id
+      LEFT JOIN usuarios u ON u.id = m.usuario_id
+      WHERE ${whereSql}
+      ORDER BY m.criado_em DESC, m.id DESC
+      LIMIT ? OFFSET ?
+    `;
+
+    const rawMovimentacoes = this.db.prepare(listSql).all(...queryParams, limitNum, offset);
+
+    // 7. Enriquecimento dos itens para exibição intuitiva
+    const movimentacoes = rawMovimentacoes.map(row => {
+      const isEntrada = row.tipo === 'ENTRADA_MANUAL' || row.tipo === 'ESTORNO';
+      let fluxo = isEntrada ? 'ENTRADA' : 'SAIDA';
+      let origemLabel = 'Ajuste';
+      let badgeClass = 'badge-secondary';
+
+      if (row.tipo === 'VENDA') {
+        origemLabel = 'Venda no PDV';
+        badgeClass = 'badge-venda';
+      } else if (row.tipo === 'SAIDA_MANUAL') {
+        origemLabel = 'Saída Manual / Baixa';
+        badgeClass = 'badge-saida-manual';
+      } else if (row.tipo === 'ENTRADA_MANUAL') {
+        origemLabel = 'Entrada / Reposição';
+        badgeClass = 'badge-entrada-manual';
+      } else if (row.tipo === 'ESTORNO') {
+        origemLabel = 'Estorno de Venda';
+        badgeClass = 'badge-estorno';
+      }
+
+      // Extrai vendaId do motivo se aplicável (ex: "Venda PDV #104" ou "Estorno Venda #104")
+      let vendaId = null;
+      if (row.motivo) {
+        const match = row.motivo.match(/#(\d+)/);
+        if (match) {
+          vendaId = parseInt(match[1], 10);
+        }
+      }
+
+      const custoTotalItem = parseFloat((row.quantidade * row.preco_custo).toFixed(2));
+      const valorTotalItem = parseFloat((row.quantidade * row.preco_venda).toFixed(2));
+
+      return {
+        ...row,
+        fluxo,
+        origem_label: origemLabel,
+        badge_class: badgeClass,
+        venda_id: vendaId,
+        custo_total: custoTotalItem,
+        valor_total: valorTotalItem
+      };
+    });
+
+    return {
+      kpis: {
+        total_movimentacoes: kpisRow.total_movimentacoes || 0,
+        total_itens_entrada: totalEntradas,
+        total_itens_saida: totalSaidas,
+        itens_saida_venda: kpisRow.itens_saida_venda || 0,
+        itens_saida_manual: kpisRow.itens_saida_manual || 0,
+        itens_entrada_manual: kpisRow.itens_entrada_manual || 0,
+        itens_estorno: kpisRow.itens_estorno || 0,
+        saldo_itens: saldoItens,
+        custo_total_saidas: parseFloat((kpisRow.custo_total_saidas || 0).toFixed(2)),
+        valor_total_saidas: parseFloat((kpisRow.valor_total_saidas || 0).toFixed(2)),
+        custo_total_entradas: parseFloat((kpisRow.custo_total_entradas || 0).toFixed(2))
+      },
+      filtros: {
+        periodo,
+        data_inicio,
+        data_fim,
+        tipo: cleanTipo,
+        subtipo: cleanSubtipo,
+        busca: busca ? busca.trim() : ''
+      },
+      paginacao: {
+        total: totalFiltrado,
+        page: pageNum,
+        limit: limitNum,
+        total_pages: Math.ceil(totalFiltrado / limitNum) || 1
+      },
+      movimentacoes
+    };
+  }
+
+  /**
+   * Obtém os detalhes completos de uma movimentação de estoque específica
+   */
+  getStockMovementDetails(id) {
+    const movId = parseInt(id, 10);
+    if (!movId) {
+      throw new Error('ID de movimentação inválido.');
+    }
+
+    const movSql = `
+      SELECT
+        m.id,
+        m.produto_id,
+        p.nome as produto_nome,
+        COALESCE(p.preco_custo, 0) as preco_custo,
+        COALESCE(p.preco_venda, 0) as preco_venda,
+        p.imagem_path,
+        p.quantidade_estoque as estoque_atual,
+        COALESCE(c.nome, 'Geral') as categoria_nome,
+        m.tipo,
+        m.quantidade,
+        m.quantidade_anterior,
+        m.quantidade_nova,
+        m.motivo,
+        m.usuario_id,
+        COALESCE(u.nome, 'Sistema') as usuario_nome,
+        COALESCE(u.cargo, 'ADMIN') as usuario_cargo,
+        m.criado_em
+      FROM movimentacoes_estoque m
+      LEFT JOIN produtos p ON p.id = m.produto_id
+      LEFT JOIN categorias c ON c.id = p.categoria_id
+      LEFT JOIN usuarios u ON u.id = m.usuario_id
+      WHERE m.id = ?
+    `;
+
+    const mov = this.db.prepare(movSql).get(movId);
+    if (!mov) {
+      throw new Error(`Movimentação de estoque #${movId} não encontrada.`);
+    }
+
+    const isEntrada = mov.tipo === 'ENTRADA_MANUAL' || mov.tipo === 'ESTORNO';
+    const fluxo = isEntrada ? 'ENTRADA' : 'SAIDA';
+
+    let vendaDetalhes = null;
+    let vendaId = null;
+
+    if (mov.motivo) {
+      const match = mov.motivo.match(/#(\d+)/);
+      if (match) {
+        vendaId = parseInt(match[1], 10);
+      }
+    }
+
+    if (vendaId) {
+      try {
+        const vRow = this.db.prepare(`
+          SELECT 
+            v.id,
+            v.status,
+            v.total_bruto,
+            v.total_desconto,
+            v.total_liquido,
+            v.forma_pagamento,
+            v.parcelas,
+            v.criado_em,
+            v.operador_nome,
+            v.cliente_id,
+            cl.nome as cliente_nome,
+            cl.cpf as cliente_cpf
+          FROM vendas v
+          LEFT JOIN clientes cl ON cl.id = v.cliente_id
+          WHERE v.id = ?
+        `).get(vendaId);
+
+        if (vRow) {
+          const itens = this.db.prepare(`
+            SELECT 
+              iv.id,
+              iv.produto_id,
+              p.nome as produto_nome,
+              iv.quantidade,
+              iv.preco_unitario,
+              iv.desconto_aplicado,
+              iv.subtotal
+            FROM itens_venda iv
+            LEFT JOIN produtos p ON p.id = iv.produto_id
+            WHERE iv.venda_id = ?
+          `).all(vendaId);
+
+          const pagamentos = this.db.prepare(`
+            SELECT forma_pagamento, valor, parcelas
+            FROM venda_pagamentos
+            WHERE venda_id = ?
+          `).all(vendaId);
+
+          vendaDetalhes = {
+            ...vRow,
+            itens,
+            pagamentos
+          };
+        }
+      } catch (err) {
+        console.warn(`[STOCK_DETAIL] Erro ao carregar dados da venda #${vendaId}:`, err.message);
+      }
+    }
+
+    return {
+      movimentacao: {
+        ...mov,
+        fluxo,
+        venda_id: vendaId,
+        custo_total: parseFloat((mov.quantidade * mov.preco_custo).toFixed(2)),
+        valor_total: parseFloat((mov.quantidade * mov.preco_venda).toFixed(2))
+      },
+      venda: vendaDetalhes
+    };
+  }
+
+  /**
+   * Exporta extrato analítico de movimentações de estoque para CSV compatível com Excel
+   */
+  exportStockMovementsCsv(params = {}) {
+    const report = this.getStockMovementsReport({ ...params, page: 1, limit: 10000 });
+    const movs = report.movimentacoes || [];
+
+    let csvContent = '\uFEFF';
+    csvContent += 'ID;Data_Hora;Fluxo;Tipo_Operacao;Produto_ID;Produto_Nome;Categoria;Qtd_Movimentada;Estoque_Anterior;Estoque_Resultante;Preco_Custo_R$;Preco_Venda_R$;Subtotal_Custo_R$;Subtotal_Venda_R$;Operador;Referencia_Venda;Motivo_Justificativa\n';
+
+    for (const m of movs) {
+      const dataHora = new Date(m.criado_em).toLocaleString('pt-BR');
+      const fluxo = m.fluxo === 'ENTRADA' ? 'ENTRADA' : 'SAÍDA';
+      const tipoOp = `"${(m.origem_label || m.tipo).replace(/"/g, '""')}"`;
+      const prodId = `"${(m.produto_id || '').replace(/"/g, '""')}"`;
+      const prodNome = `"${(m.produto_nome || '').replace(/"/g, '""')}"`;
+      const catNome = `"${(m.categoria_nome || '').replace(/"/g, '""')}"`;
+      const qtdSinal = m.fluxo === 'ENTRADA' ? m.quantidade : -m.quantidade;
+      const custoUnit = (m.preco_custo || 0).toFixed(2).replace('.', ',');
+      const vendaUnit = (m.preco_venda || 0).toFixed(2).replace('.', ',');
+      const custoTot = (m.custo_total || 0).toFixed(2).replace('.', ',');
+      const vendaTot = (m.valor_total || 0).toFixed(2).replace('.', ',');
+      const operador = `"${(m.usuario_nome || 'Sistema').replace(/"/g, '""')}"`;
+      const refVenda = m.venda_id ? `#${m.venda_id}` : '-';
+      const motivo = `"${(m.motivo || '').replace(/"/g, '""')}"`;
+
+      csvContent += `${m.id};${dataHora};${fluxo};${tipoOp};${prodId};${prodNome};${catNome};${qtdSinal};${m.quantidade_anterior};${m.quantidade_nova};${custoUnit};${vendaUnit};${custoTot};${vendaTot};${operador};${refVenda};${motivo}\n`;
+    }
+
+    return csvContent;
+  }
 }
+
