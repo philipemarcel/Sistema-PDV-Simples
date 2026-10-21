@@ -1,0 +1,60 @@
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela vendas para suportar operador_nome e ON DELETE SET NULL...
+# [DB MIGRATION] Tabela vendas atualizada com operador_nome e ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela movimentacoes_estoque para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela movimentacoes_estoque atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: migração preserva acréscimos e identifica custos antigos como estimados
+ok 1 - migração preserva acréscimos e identifica custos antigos como estimados
+  ---
+  duration_ms: 399.417
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [BACKUP] Backup antigo removido por rotação: Backup_Auto_3h_2026-10-02_01-00-00.pdvbackup
+# Subtest: restauração incompatível preserva banco e imagens atuais
+ok 2 - restauração incompatível preserva banco e imagens atuais
+  ---
+  duration_ms: 64.0048
+  ...
+# Subtest: rotação preserva ZIPs e arquivos não pertencentes à rotina
+ok 3 - rotação preserva ZIPs e arquivos não pertencentes à rotina
+  ---
+  duration_ms: 10.8268
+  ...
+# Subtest: patch verifica hash e arquivos ausentes; backup inclui WAL
+ok 4 - patch verifica hash e arquivos ausentes; backup inclui WAL
+  ---
+  duration_ms: 102.6186
+  ...
+# Subtest: falha SQL no patch preserva código e dados
+ok 5 - falha SQL no patch preserva código e dados
+  ---
+  duration_ms: 41.0475
+  ...
+# Subtest: falha após escrita de código recupera arquivos e transação
+ok 6 - falha após escrita de código recupera arquivos e transação
+  ---
+  duration_ms: 50.5473
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1325.2382

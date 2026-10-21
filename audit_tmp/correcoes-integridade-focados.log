@@ -1,0 +1,277 @@
+
+> pdv-sistema@1.2.0 test
+> node scripts/run_tests.cjs tests/integrity_regressions.test.js tests/credit_orders.test.js tests/financial_regressions.test.js tests/migration_regressions.test.js tests/inventory.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: edição aplica só a diferença de estoque e mantém preço/custo históricos
+ok 1 - edição aplica só a diferença de estoque e mantém preço/custo históricos
+  ---
+  duration_ms: 223.9705
+  ...
+# Subtest: parcelas pagas são preservadas e somente o saldo aberto é substituído
+ok 2 - parcelas pagas são preservadas e somente o saldo aberto é substituído
+  ---
+  duration_ms: 185.6329
+  ...
+# Subtest: alteração concorrente e nova baixa recusam rascunhos antigos
+ok 3 - alteração concorrente e nova baixa recusam rascunhos antigos
+  ---
+  duration_ms: 178.3902
+  ...
+# Subtest: estoque insuficiente e pagamentos incorretos deixam tudo intacto
+ok 4 - estoque insuficiente e pagamentos incorretos deixam tudo intacto
+  ---
+  duration_ms: 181.3133
+  ...
+# Subtest: redução abaixo do recebido, falta de confirmação e operador caixa são recusados
+ok 5 - redução abaixo do recebido, falta de confirmação e operador caixa são recusados
+  ---
+  duration_ms: 181.3531
+  ...
+# Subtest: centavos e vencimentos no fim do mês não são perdidos
+ok 6 - centavos e vencimentos no fim do mês não são perdidos
+  ---
+  duration_ms: 174.1247
+  ...
+# Subtest: reenvio idêntico não duplica recebimentos, estoque nem auditoria
+ok 7 - reenvio idêntico não duplica recebimentos, estoque nem auditoria
+  ---
+  duration_ms: 175.3299
+  ...
+# Subtest: compras antigas sem vínculos continuam editáveis sem inventar recebimentos
+ok 8 - compras antigas sem vínculos continuam editáveis sem inventar recebimentos
+  ---
+  duration_ms: 178.1391
+  ...
+# Subtest: falha de gravação após validação desfaz estoque, pagamentos e cancelamentos
+ok 9 - falha de gravação após validação desfaz estoque, pagamentos e cancelamentos
+  ---
+  duration_ms: 195.6032
+  ...
+# Subtest: remoção devolve somente a diferença e o estorno posterior não duplica estoque
+ok 10 - remoção devolve somente a diferença e o estorno posterior não duplica estoque
+  ---
+  duration_ms: 191.8936
+  ...
+# Subtest: produto novo usa preço atual e datas inválidas são recusadas sem escrita
+ok 11 - produto novo usa preço atual e datas inválidas são recusadas sem escrita
+  ---
+  duration_ms: 215.9174
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: pagamento misto não parcela dinheiro junto com cartão
+ok 12 - pagamento misto não parcela dinheiro junto com cartão
+  ---
+  duration_ms: 211.7196
+  ...
+# Subtest: produto gratuito pode ser concluído sem pagamento fictício
+ok 13 - produto gratuito pode ser concluído sem pagamento fictício
+  ---
+  duration_ms: 186.2826
+  ...
+# Subtest: SKU repetido respeita saldo acumulado e faz rollback
+ok 14 - SKU repetido respeita saldo acumulado e faz rollback
+  ---
+  duration_ms: 181.1785
+  ...
+# Subtest: crediário 1x gera dívida e exige cliente
+ok 15 - crediário 1x gera dívida e exige cliente
+  ---
+  duration_ms: 177.4652
+  ...
+# Subtest: parcelas distribuem centavos e cartão não cria dívida da loja
+ok 16 - parcelas distribuem centavos e cartão não cria dívida da loja
+  ---
+  duration_ms: 175.1187
+  ...
+# Subtest: pagamento exato em dinheiro não falha por ponto flutuante
+ok 17 - pagamento exato em dinheiro não falha por ponto flutuante
+  ---
+  duration_ms: 173.9654
+  ...
+# Subtest: pagamentos e descontos incompatíveis não baixam estoque
+ok 18 - pagamentos e descontos incompatíveis não baixam estoque
+  ---
+  duration_ms: 186.2059
+  ...
+# Subtest: reenvio da mesma operação retorna a venda sem nova baixa
+ok 19 - reenvio da mesma operação retorna a venda sem nova baixa
+  ---
+  duration_ms: 174.3479
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: estoque recusa frações, sufixos, valores não finitos e estouro sem gravar
+ok 20 - estoque recusa frações, sufixos, valores não finitos e estouro sem gravar
+  ---
+  duration_ms: 204.7173
+  ...
+# Subtest: preço e custo exigem números monetários válidos no cadastro e alteração
+ok 21 - preço e custo exigem números monetários válidos no cadastro e alteração
+  ---
+  duration_ms: 173.3054
+  ...
+# Subtest: taxa de cartão sem cartão é recusada na venda e no editor com rollback
+ok 22 - taxa de cartão sem cartão é recusada na venda e no editor com rollback
+  ---
+  duration_ms: 188.3885
+  ...
+# Subtest: cartão simples e misto aceitam taxa e acréscimo da loja permanece independente
+ok 23 - cartão simples e misto aceitam taxa e acréscimo da loja permanece independente
+  ---
+  duration_ms: 176.2953
+  ...
+# Subtest: desconto de R$ 1 em três unidades permanece estável em revisões sucessivas
+not ok 24 - desconto de R$ 1 em três unidades permanece estável em revisões sucessivas
+  ---
+  duration_ms: 176.6852
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\tests\\integrity_regressions.test.js:78:1'
+  failureType: 'testCodeFailure'
+  error: 'quantidade is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/tests/integrity_regressions.test.js:84:147)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:526:18)
+    Test.postRun (node:internal/test_runner/test:889:19)
+    Test.run (node:internal/test_runner/test:835:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: proporção monetária arredonda uma vez mesmo se o produto intermediário exceder a precisão
+ok 25 - proporção monetária arredonda uma vez mesmo se o produto intermediário exceder a precisão
+  ---
+  duration_ms: 0.2705
+  ...
+# Subtest: cache de categorias acompanha a conexão e não permite alterar objetos armazenados
+ok 26 - cache de categorias acompanha a conexão e não permite alterar objetos armazenados
+  ---
+  duration_ms: 192.2822
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: caixa recebe estoque sem custos; administrador recebe métricas globais
+ok 27 - caixa recebe estoque sem custos; administrador recebe métricas globais
+  ---
+  duration_ms: 4.3041
+  ...
+# Subtest: data_validade é opcional no produto e gera alertas de vencimento em 3 meses
+ok 28 - data_validade é opcional no produto e gera alertas de vencimento em 3 meses
+  ---
+  duration_ms: 3.4608
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela vendas para suportar operador_nome e ON DELETE SET NULL...
+# [DB MIGRATION] Tabela vendas atualizada com operador_nome e ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela movimentacoes_estoque para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela movimentacoes_estoque atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: migração preserva acréscimos e identifica custos antigos como estimados
+ok 29 - migração preserva acréscimos e identifica custos antigos como estimados
+  ---
+  duration_ms: 461.6992
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 28
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2650.4111

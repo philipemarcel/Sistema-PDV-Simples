@@ -1,0 +1,212 @@
+-- ===================================================
+-- SCHEMA DO SISTEMA PDV - SQLITE
+-- Integridade referencial ativada e modo WAL configurado
+-- ===================================================
+
+PRAGMA foreign_keys = ON;
+
+-- 1. TABELA DE USUÁRIOS
+CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    username TEXT NOT NULL UNIQUE,
+    senha_hash TEXT NOT NULL,
+    cargo TEXT NOT NULL CHECK (cargo IN ('ADMIN', 'CAIXA')),
+    ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. TABELA DE CATEGORIAS
+CREATE TABLE IF NOT EXISTS categorias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL UNIQUE,
+    descricao TEXT,
+    ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. TABELA DE PRODUTOS
+CREATE TABLE IF NOT EXISTS produtos (
+    id TEXT PRIMARY KEY, -- Código de barras (EAN) ou SKU fornecido
+    nome TEXT NOT NULL,
+    categoria_id INTEGER NOT NULL,
+    quantidade_estoque INTEGER NOT NULL DEFAULT 0 CHECK (quantidade_estoque >= 0),
+    preco_custo REAL NOT NULL DEFAULT 0.0 CHECK (preco_custo >= 0),
+    preco_venda REAL NOT NULL CHECK (preco_venda >= 0),
+    imagem_path TEXT,
+    ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
+);
+
+-- 4. HISTÓRICO DE MOVIMENTAÇÕES DE ESTOQUE
+CREATE TABLE IF NOT EXISTS movimentacoes_estoque (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    produto_id TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN ('ENTRADA_MANUAL', 'SAIDA_MANUAL', 'VENDA', 'ESTORNO')),
+    quantidade INTEGER NOT NULL,
+    quantidade_anterior INTEGER NOT NULL,
+    quantidade_nova INTEGER NOT NULL,
+    motivo TEXT,
+    usuario_id INTEGER,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE CASCADE,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+-- 5. TABELA DE VENDAS
+CREATE TABLE IF NOT EXISTS vendas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER,
+    operador_nome TEXT,
+    total_bruto REAL NOT NULL CHECK (total_bruto >= 0),
+    total_desconto REAL NOT NULL DEFAULT 0.0 CHECK (total_desconto >= 0),
+    total_acrescimo REAL NOT NULL DEFAULT 0.0 CHECK (total_acrescimo >= 0),
+    acrescimo_cartao REAL NOT NULL DEFAULT 0.0 CHECK (acrescimo_cartao >= 0),
+    acrescimo_loja REAL NOT NULL DEFAULT 0.0 CHECK (acrescimo_loja >= 0),
+    total_liquido REAL NOT NULL CHECK (total_liquido >= 0),
+    forma_pagamento TEXT NOT NULL CHECK (forma_pagamento IN ('DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'MULTIPLO', 'CREDITO_LOJA')),
+    parcelas INTEGER NOT NULL DEFAULT 1 CHECK (parcelas >= 1),
+    cliente_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'CONCLUIDA' CHECK (status IN ('CONCLUIDA', 'CANCELADA', 'ESTORNADA')),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE SET NULL
+);
+
+-- 6. ITENS DA VENDA
+CREATE TABLE IF NOT EXISTS itens_venda (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    venda_id INTEGER NOT NULL,
+    produto_id TEXT NOT NULL,
+    quantidade INTEGER NOT NULL CHECK (quantidade > 0),
+    preco_unitario REAL NOT NULL CHECK (preco_unitario >= 0),
+    desconto_aplicado REAL NOT NULL DEFAULT 0.0 CHECK (desconto_aplicado >= 0),
+    subtotal REAL NOT NULL CHECK (subtotal >= 0),
+    FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE CASCADE,
+    FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE RESTRICT
+);
+
+-- 7. REEMBOLSOS E DEVOLUÇÕES
+CREATE TABLE IF NOT EXISTS devolucoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    venda_id INTEGER NOT NULL UNIQUE,
+    usuario_admin_id INTEGER,
+    motivo TEXT NOT NULL,
+    valor_estornado REAL NOT NULL CHECK (valor_estornado >= 0),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
+    FOREIGN KEY (usuario_admin_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+-- 8. REGRAS DE PROMOÇÕES / DESCONTOS
+CREATE TABLE IF NOT EXISTS promocoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    tipo_alvo TEXT NOT NULL CHECK (tipo_alvo IN ('PRODUTO', 'CATEGORIA')),
+    alvo_id TEXT NOT NULL,
+    tipo_desconto TEXT NOT NULL CHECK (tipo_desconto IN ('PORCENTAGEM', 'VALOR_FIXO')),
+    valor_desconto REAL NOT NULL CHECK (valor_desconto > 0),
+    data_inicio DATETIME,
+    data_fim DATETIME,
+    ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 9. CLIENTES (Cadastro para Crediário e Histórico de Compras)
+CREATE TABLE IF NOT EXISTS clientes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    apelido TEXT,
+    cpf TEXT UNIQUE,
+    telefone TEXT,
+    endereco TEXT,
+    ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 10. DETALHAMENTO DE PAGAMENTOS POR VENDA (Suporte a múltiplos métodos)
+CREATE TABLE IF NOT EXISTS venda_pagamentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    venda_id INTEGER NOT NULL,
+    forma_pagamento TEXT NOT NULL CHECK (forma_pagamento IN ('DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'CREDITO_LOJA')),
+    valor REAL NOT NULL CHECK (valor > 0),
+    parcelas INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE CASCADE
+);
+
+-- 11. PARCELAS DE CREDIÁRIO (Vendas a Prazo vinculadas a Clientes)
+CREATE TABLE IF NOT EXISTS parcelas_credito (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    venda_id INTEGER NOT NULL,
+    cliente_id INTEGER NOT NULL,
+    numero_parcela INTEGER NOT NULL,
+    total_parcelas INTEGER NOT NULL,
+    valor REAL NOT NULL CHECK (valor > 0),
+    data_vencimento DATE NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE', 'PAGA', 'ATRASADA')),
+    data_pagamento DATETIME,
+    usuario_baixa_id INTEGER,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT,
+    FOREIGN KEY (usuario_baixa_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+-- 12. AUDITORIA DE AÇÕES CRÍTICAS E DIAGNÓSTICO DO SISTEMA
+CREATE TABLE IF NOT EXISTS auditoria_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER,
+    nivel TEXT NOT NULL DEFAULT 'INFO',
+    modulo TEXT NOT NULL DEFAULT 'SISTEMA',
+    acao TEXT NOT NULL,
+    detalhes TEXT,
+    ip TEXT,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_nivel ON auditoria_logs(nivel);
+CREATE INDEX IF NOT EXISTS idx_auditoria_modulo ON auditoria_logs(modulo);
+CREATE INDEX IF NOT EXISTS idx_auditoria_criado_em ON auditoria_logs(criado_em);
+
+-- ===================================================
+-- ÍNDICES ESTRATÉGICOS (MÁXIMA VELOCIDADE DE CONSULTA)
+-- ===================================================
+CREATE INDEX IF NOT EXISTS idx_produtos_nome ON produtos(nome COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_produtos_categoria ON produtos(categoria_id);
+CREATE INDEX IF NOT EXISTS idx_produtos_ativo ON produtos(ativo);
+
+CREATE INDEX IF NOT EXISTS idx_vendas_criado_em ON vendas(criado_em);
+CREATE INDEX IF NOT EXISTS idx_vendas_status ON vendas(status);
+CREATE INDEX IF NOT EXISTS idx_vendas_usuario ON vendas(usuario_id);
+
+CREATE INDEX IF NOT EXISTS idx_itens_venda_venda_id ON itens_venda(venda_id);
+CREATE INDEX IF NOT EXISTS idx_itens_venda_produto_id ON itens_venda(produto_id);
+
+CREATE INDEX IF NOT EXISTS idx_movimentacoes_produto_data ON movimentacoes_estoque(produto_id, criado_em);
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_username ON usuarios(username);
+
+CREATE INDEX IF NOT EXISTS idx_clientes_nome ON clientes(nome COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_clientes_cpf ON clientes(cpf);
+CREATE INDEX IF NOT EXISTS idx_clientes_ativo ON clientes(ativo);
+
+CREATE INDEX IF NOT EXISTS idx_venda_pagamentos_venda ON venda_pagamentos(venda_id);
+
+CREATE INDEX IF NOT EXISTS idx_parcelas_credito_cliente ON parcelas_credito(cliente_id, status);
+CREATE INDEX IF NOT EXISTS idx_parcelas_credito_venda ON parcelas_credito(venda_id);
+CREATE INDEX IF NOT EXISTS idx_parcelas_credito_vencimento ON parcelas_credito(data_vencimento, status);
+
+CREATE INDEX IF NOT EXISTS idx_promocoes_busca ON promocoes(ativo, tipo_alvo, alvo_id);
+
+-- 12. TABELA DE CONFIGURAÇÕES GERAIS DO SISTEMA
+CREATE TABLE IF NOT EXISTS configuracoes (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL,
+    atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);

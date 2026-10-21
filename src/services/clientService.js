@@ -43,8 +43,8 @@ export class ClientService {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const countSql = `SELECT COUNT(*) as total FROM clientes c ${whereClause}`;
-    const { total } = this.db.prepare(countSql).get(...params);
+    const countSql = `SELECT COUNT(*) as total, COALESCE(SUM((SELECT SUM(pc.valor) FROM parcelas_credito pc JOIN vendas v ON v.id=pc.venda_id WHERE pc.cliente_id=c.id AND pc.status IN ('PENDENTE','ATRASADA') AND v.status='CONCLUIDA')),0) as saldo_devedor_total FROM clientes c ${whereClause}`;
+    const { total, saldo_devedor_total } = this.db.prepare(countSql).get(...params);
 
     const listSql = `
       SELECT
@@ -52,7 +52,7 @@ export class ClientService {
         c.ativo, c.criado_em, c.atualizado_em,
         (SELECT COUNT(*) FROM vendas v WHERE v.cliente_id = c.id) as total_compras,
         COALESCE((SELECT SUM(v.total_liquido) FROM vendas v WHERE v.cliente_id = c.id AND v.status = 'CONCLUIDA'), 0) as total_gasto,
-        COALESCE((SELECT SUM(pc.valor) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA')), 0) as saldo_devedor
+        COALESCE((SELECT SUM(pc.valor) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')), 0) as saldo_devedor
       FROM clientes c
       ${whereClause}
       ORDER BY c.nome COLLATE NOCASE ASC
@@ -63,6 +63,7 @@ export class ClientService {
 
     return {
       clientes,
+      metricas: {total_clientes: total, saldo_devedor_total: Math.round(saldo_devedor_total * 100)/100},
       paginacao: {
         total,
         page: pageNum,
@@ -77,7 +78,7 @@ export class ClientService {
       SELECT
         c.id, c.nome, c.apelido, c.cpf, c.telefone, c.endereco,
         c.ativo, c.criado_em, c.atualizado_em,
-        COALESCE((SELECT SUM(pc.valor) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA')), 0) as saldo_devedor
+        COALESCE((SELECT SUM(pc.valor) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')), 0) as saldo_devedor
       FROM clientes c
       WHERE c.id = ?
     `);
@@ -138,6 +139,7 @@ export class ClientService {
     }
 
     if (!newNome) throw new Error('O nome do cliente não pode ser vazio.');
+    if (cleanCpf && cleanCpf.length !== 11) throw new Error('CPF inválido. Informe apenas os 11 dígitos numéricos.');
 
     try {
       this.db.prepare(`
@@ -198,7 +200,7 @@ export class ClientService {
    * Lista parcelas em aberto de um cliente
    */
   getClientParcelas(clienteId, { status = null } = {}) {
-    const conditions = ['pc.cliente_id = ?'];
+    const conditions = ['pc.cliente_id = ?', "v.status = 'CONCLUIDA'"];
     const params = [clienteId];
 
     if (status) {
@@ -227,6 +229,7 @@ export class ClientService {
     const parcela = this.db.prepare('SELECT * FROM parcelas_credito WHERE id = ?').get(parcelaId);
     if (!parcela) throw new Error('Parcela não encontrada.');
     if (parcela.status === 'PAGA') throw new Error('Esta parcela já foi paga.');
+    if (parcela.status === 'CANCELADA' || this.db.prepare('SELECT status FROM vendas WHERE id = ?').get(parcela.venda_id)?.status !== 'CONCLUIDA') throw new Error('A parcela pertence a uma venda cancelada ou estornada.');
 
     this.db.prepare(`
       UPDATE parcelas_credito
@@ -267,9 +270,9 @@ export class ClientService {
         c.cpf, 
         c.telefone, 
         c.endereco,
-        COALESCE(SUM(CASE WHEN pc.status IN ('PENDENTE', 'ATRASADA') THEN pc.valor ELSE 0 END), 0) as saldo_devedor
+        COALESCE(SUM(CASE WHEN pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA') THEN pc.valor ELSE 0 END), 0) as saldo_devedor
       FROM clientes c
-      LEFT JOIN parcelas_credito pc ON pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA')
+      LEFT JOIN parcelas_credito pc ON pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')
       WHERE c.ativo = 1 AND (
         c.nome LIKE ? 
         OR (c.apelido IS NOT NULL AND c.apelido LIKE ?)
@@ -293,7 +296,7 @@ export class ClientService {
     this.updateOverdueParcelas();
 
     const conditions = [
-      "pc.status IN ('PENDENTE', 'ATRASADA')",
+      "pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')",
       "c.ativo = 1",
       "date(pc.data_vencimento) <= date('now', 'localtime', '+' || ? || ' days')"
     ];

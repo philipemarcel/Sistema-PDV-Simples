@@ -1,0 +1,178 @@
+
+> pdv-sistema@1.2.1 test
+> node scripts/run_tests.cjs tests/customization_preservation.test.js tests/customization.test.js tests/patchService.test.js tests/recovery_regressions.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: CustomizationService: Gestão Visual, Extração de Cores e WCAG
+    # Subtest: Deve retornar a configuração padrão quando nada foi alterado
+    ok 1 - Deve retornar a configuração padrão quando nada foi alterado
+      ---
+      duration_ms: 2.2591
+      ...
+    # Subtest: Deve salvar nova personalização e garantir calibração de contraste WCAG AA no texto
+    ok 2 - Deve salvar nova personalização e garantir calibração de contraste WCAG AA no texto
+      ---
+      duration_ms: 0.9571
+      ...
+    # Subtest: Deve gerar paleta harmônica completa calibrada a partir de uma cor primária
+    ok 3 - Deve gerar paleta harmônica completa calibrada a partir de uma cor primária
+      ---
+      duration_ms: 0.3198
+      ...
+    # Subtest: Deve extrair cores predominantes de uma imagem de logo
+    ok 4 - Deve extrair cores predominantes de uma imagem de logo
+      ---
+      duration_ms: 23.0004
+      ...
+    # Subtest: Deve restaurar o tema para o padrão original de fábrica
+    ok 5 - Deve restaurar o tema para o padrão original de fábrica
+      ---
+      duration_ms: 1.1697
+      ...
+    1..5
+ok 1 - CustomizationService: Gestão Visual, Extração de Cores e WCAG
+  ---
+  duration_ms: 32.984
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: tema padrão fica salvo e mudanças futuras dos padrões não trocam o nome existente
+ok 2 - tema padrão fica salvo e mudanças futuras dos padrões não trocam o nome existente
+  ---
+  duration_ms: 15.9787
+  ...
+# Subtest: configuração parcial é congelada sem trocar campos existentes e subtítulo vazio
+ok 3 - configuração parcial é congelada sem trocar campos existentes e subtítulo vazio
+  ---
+  duration_ms: 8.9457
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [CUSTOMIZATION_GET_ERROR] Expected property name or '}' in JSON at position 1 (line 1 column 2)
+# Subtest: patch mantém a identidade mesmo se uma migração tentar redefini-la
+ok 4 - patch mantém a identidade mesmo se uma migração tentar redefini-la
+  ---
+  duration_ms: 79.5966
+  ...
+# Subtest: pré-instalação preserva o padrão da versão antiga antes de atualizar código
+ok 5 - pré-instalação preserva o padrão da versão antiga antes de atualizar código
+  ---
+  duration_ms: 465.635
+  ...
+# Subtest: pré-instalação mantém nome salvo diferente do padrão e rejeita configuração corrompida
+ok 6 - pré-instalação mantém nome salvo diferente do padrão e rejeita configuração corrompida
+  ---
+  duration_ms: 493.1532
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: PatchService: Atualizações Incrementais sem Perda de Dados
+    # Subtest: 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+    ok 1 - 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+      ---
+      duration_ms: 36.9935
+      ...
+    # Subtest: 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+    ok 2 - 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+      ---
+      duration_ms: 30.44
+      ...
+    # Subtest: 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+    ok 3 - 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+      ---
+      duration_ms: 38.7234
+      ...
+    # Subtest: 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+    ok 4 - 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+      ---
+      duration_ms: 1.6572
+      ...
+    # Subtest: 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+    ok 5 - 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+      ---
+      duration_ms: 1.8785
+      ...
+    1..5
+ok 7 - PatchService: Atualizações Incrementais sem Perda de Dados
+  ---
+  duration_ms: 136.7389
+  type: 'suite'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [BACKUP] Backup antigo removido por rotação: Backup_Auto_3h_2026-10-01_01-00-00.pdvbackup
+# Subtest: restauração incompatível preserva banco e imagens atuais
+ok 8 - restauração incompatível preserva banco e imagens atuais
+  ---
+  duration_ms: 49.3655
+  ...
+# Subtest: rotação preserva ZIPs e arquivos não pertencentes à rotina
+ok 9 - rotação preserva ZIPs e arquivos não pertencentes à rotina
+  ---
+  duration_ms: 56.952
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: falha após substituir banco e imagens recupera estado anterior
+ok 10 - falha após substituir banco e imagens recupera estado anterior
+  ---
+  duration_ms: 139.9156
+  ...
+# Subtest: patch verifica hash e arquivos ausentes; backup inclui WAL
+ok 11 - patch verifica hash e arquivos ausentes; backup inclui WAL
+  ---
+  duration_ms: 105.4154
+  ...
+# Subtest: falha SQL no patch preserva código e dados
+ok 12 - falha SQL no patch preserva código e dados
+  ---
+  duration_ms: 29.4511
+  ...
+# Subtest: falha após escrita de código recupera arquivos e transação
+ok 13 - falha após escrita de código recupera arquivos e transação
+  ---
+  duration_ms: 42.833
+  ...
+1..13
+# tests 22
+# suites 1
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1736.7759

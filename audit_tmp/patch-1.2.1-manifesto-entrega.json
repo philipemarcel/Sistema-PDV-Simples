@@ -1,0 +1,9 @@
+{
+  "version": "1.2.1",
+  "file": "dist\\Patch_Dani_Cristina_PDV_v1.2.1.exe",
+  "bytes": 3749938,
+  "sha256": "0ae86eaccdbb67fd3409dda696417606fb626ce4c162972ef505dc792c13d85f",
+  "testsPassed": 96,
+  "reportChecksPassed": 52,
+  "appliedToUserInstallation": false
+}

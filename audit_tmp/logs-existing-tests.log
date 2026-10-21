@@ -1,0 +1,61 @@
+
+> pdv-sistema@1.2.2 test
+> node scripts/run_tests.cjs tests/systemManager.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [AUDIT_LOG ERRO] [AUTH] LOGIN_GERENCIADOR_FALHA: Senha mestre incorreta fornecida.
+# [AUDIT_LOG ERRO] [AUTH] LOGIN_GERENCIADOR_FALHA: Tentativa de login com usuário desconhecido: usuario_inexistente
+# [AUDIT_LOG ERRO] [PDV] FALHA_PROCESSAR_VENDA: Erro ao processar checkout para cliente teste
+# Subtest: SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+    # Subtest: 1. Credenciais Master e Isolamento da tabela de operadores
+    ok 1 - 1. Credenciais Master e Isolamento da tabela de operadores
+      ---
+      duration_ms: 0.9468
+      ...
+    # Subtest: 2. Autenticação Master com sucesso e falhas
+    ok 2 - 2. Autenticação Master com sucesso e falhas
+      ---
+      duration_ms: 209.5859
+      ...
+    # Subtest: 3. Atualização da Senha Mestre do Gerenciador
+    ok 3 - 3. Atualização da Senha Mestre do Gerenciador
+      ---
+      duration_ms: 501.6894
+      ...
+    # Subtest: 4. Licença do Sistema: Leitura e Ativação
+    ok 4 - 4. Licença do Sistema: Leitura e Ativação
+      ---
+      duration_ms: 0.6196
+      ...
+    # Subtest: 5. Rotina de Backup: Consulta e Configuração
+    ok 5 - 5. Rotina de Backup: Consulta e Configuração
+      ---
+      duration_ms: 0.5683
+      ...
+    # Subtest: 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+    ok 6 - 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+      ---
+      duration_ms: 1.9553
+      ...
+    # Subtest: 7. Diagnósticos do Sistema
+    ok 7 - 7. Diagnósticos do Sistema
+      ---
+      duration_ms: 1.7629
+      ...
+    1..7
+ok 1 - SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+  ---
+  duration_ms: 820.1317
+  ...
+1..1
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1463.5703

@@ -1,0 +1,556 @@
+{
+  "scope": "Auditoria somente; dados e perfil temporários",
+  "checks": [
+    {
+      "name": "Resumo: bruto",
+      "expected": 3000,
+      "actual": 3000,
+      "ok": true
+    },
+    {
+      "name": "Resumo: descontos",
+      "expected": 100,
+      "actual": 100,
+      "ok": true
+    },
+    {
+      "name": "Resumo: acréscimo loja",
+      "expected": 300,
+      "actual": 300,
+      "ok": true
+    },
+    {
+      "name": "Resumo: taxa cartão",
+      "expected": 200,
+      "actual": 200,
+      "ok": true
+    },
+    {
+      "name": "Resumo: total transacionado",
+      "expected": 3400,
+      "actual": 3400,
+      "ok": true
+    },
+    {
+      "name": "Resumo: líquido loja",
+      "expected": 3200,
+      "actual": 3200,
+      "ok": true
+    },
+    {
+      "name": "CMV histórico",
+      "expected": 1200,
+      "actual": 1200,
+      "ok": true
+    },
+    {
+      "name": "Lucro geral",
+      "expected": 2000,
+      "actual": 2000,
+      "ok": true
+    },
+    {
+      "name": "Margem geral",
+      "expected": 62.5,
+      "actual": 62.5,
+      "ok": true
+    },
+    {
+      "name": "Markup geral",
+      "expected": 166.7,
+      "actual": 166.7,
+      "ok": true
+    },
+    {
+      "name": "Ticket médio líquido",
+      "expected": 1600,
+      "actual": 1600,
+      "ok": true
+    },
+    {
+      "name": "Produtos: receita fecha com resumo",
+      "expected": 3200,
+      "actual": 2900,
+      "ok": false
+    },
+    {
+      "name": "Produtos: lucro fecha com resumo",
+      "expected": 2000,
+      "actual": 1700,
+      "ok": false
+    },
+    {
+      "name": "Categorias: receita fecha com resumo",
+      "expected": 3200,
+      "actual": 2900,
+      "ok": false
+    },
+    {
+      "name": "Categorias: participação total",
+      "expected": 100,
+      "actual": 90.6,
+      "ok": false
+    },
+    {
+      "name": "Distribuição real dos meios",
+      "expected": {
+        "CARTAO_CREDITO": 20,
+        "DINHEIRO": 4,
+        "PIX": 10
+      },
+      "actual": {
+        "MULTIPLO": 24,
+        "PIX": 10
+      },
+      "ok": false
+    },
+    {
+      "name": "Parcelamento inclui cartão em venda mista",
+      "expected": [
+        {
+          "parcelas": 4,
+          "quantidade": 1,
+          "valor_total": 20
+        }
+      ],
+      "actual": [],
+      "ok": false
+    },
+    {
+      "name": "Percentual usa a mesma base do valor exibido",
+      "expected": 29.4,
+      "actual": 31.3,
+      "ok": false
+    },
+    {
+      "name": "UI: resumo líquido",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "UI: lucro geral do modal",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "UI: comprovante contém valores da venda",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "UI: parcelamento misto visível",
+      "expected": false,
+      "actual": true,
+      "ok": false
+    },
+    {
+      "name": "UI: data do comprovante corresponde ao horário local",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "Preço médio ponderado pelas unidades",
+      "expected": 1900,
+      "actual": 1500,
+      "ok": false
+    },
+    {
+      "name": "Custo médio ponderado pelas unidades",
+      "expected": 850,
+      "actual": 850,
+      "ok": true
+    },
+    {
+      "name": "CMV com mudança de custo",
+      "expected": 8500,
+      "actual": 8500,
+      "ok": true
+    },
+    {
+      "name": "Timeline personalizada mantém os dois dias",
+      "expected": 2,
+      "actual": 1,
+      "ok": false
+    },
+    {
+      "name": "Timeline preserva soma das vendas",
+      "expected": 2000,
+      "actual": 2000,
+      "ok": true
+    },
+    {
+      "name": "Paginação: total de vendas",
+      "expected": 201,
+      "actual": 201,
+      "ok": true
+    },
+    {
+      "name": "Paginação: primeira página",
+      "expected": 50,
+      "actual": 50,
+      "ok": true
+    },
+    {
+      "name": "Modal bruto: todas as vendas",
+      "expected": 201,
+      "actual": 200,
+      "ok": false
+    },
+    {
+      "name": "Modal bruto: todas as vendas com desconto",
+      "expected": 1,
+      "actual": 0,
+      "ok": false
+    },
+    {
+      "name": "Modal bruto: todas as vendas com acréscimo",
+      "expected": 201,
+      "actual": 200,
+      "ok": false
+    },
+    {
+      "name": "CSV do serviço exporta tudo",
+      "expected": 201,
+      "actual": 201,
+      "ok": true
+    },
+    {
+      "name": "UI: botão Exportar inclui todas as vendas",
+      "expected": 201,
+      "actual": 100,
+      "ok": false
+    },
+    {
+      "name": "Crediário: parcelas somam total",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Crediário: faturamento inclui valor contratado",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Baixa de parcela não duplica faturamento",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Pedido editado atualiza o relatório",
+      "expected": 967,
+      "actual": 967,
+      "ok": true
+    },
+    {
+      "name": "Estorno: não subtrai a mesma venda duas vezes",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Estorno: valor auditado separado",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Estorno: quantidade concluída",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Relatório de vendas mantém custo histórico após recadastro",
+      "expected": 1200,
+      "actual": 1200,
+      "ok": true
+    },
+    {
+      "name": "Filtro de estoque: tabela respeita busca",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "Integridade SQLite",
+      "expected": "ok",
+      "actual": "ok",
+      "ok": true
+    },
+    {
+      "name": "Chaves estrangeiras",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    }
+  ],
+  "passed": 31,
+  "divergences": 15,
+  "details": {
+    "basic": {
+      "metrics": {
+        "itens_custo_historico_estimado": 0,
+        "total_bruto": 30,
+        "total_desconto": 1,
+        "total_acrescimo": 5,
+        "total_acrescimo_cartao": 2,
+        "total_acrescimo_loja": 3,
+        "total_estornado": 0,
+        "total_liquido_real": 32,
+        "total_transacionado": 34,
+        "quantidade_vendas": 2,
+        "quantidade_estornos": 0,
+        "metodo_predominante": {
+          "forma_pagamento": "PIX",
+          "quantidade": 1,
+          "valor_total": 10
+        }
+      },
+      "cost": {
+        "total_bruto": 30,
+        "total_desconto": 1,
+        "total_acrescimo": 5,
+        "total_acrescimo_cartao": 2,
+        "total_acrescimo_loja": 3,
+        "receita_total": 32,
+        "total_transacionado": 34,
+        "custo_total_cmv": 12,
+        "lucro_total": 20,
+        "margem_media_pct": 62.5,
+        "markup_medio_pct": 166.7,
+        "ticket_medio_liquido": 16,
+        "total_itens_vendidos": 3,
+        "preco_medio_item": 10.67,
+        "qtd_vendas": 2,
+        "categorias": [
+          {
+            "categoria_nome": "Auditoria de cálculos",
+            "quantidade_vendida": 3,
+            "custo_total_cmv": 12,
+            "receita_total": 29,
+            "lucro_bruto_real": 17,
+            "margem_lucro_pct": 58.6,
+            "participacao_pct": 90.6
+          }
+        ],
+        "metodos_pagamento": [
+          {
+            "forma_pagamento": "MULTIPLO",
+            "quantidade": 1,
+            "total_bruto": 20,
+            "total_desconto": 1,
+            "total_acrescimo": 5,
+            "total_acrescimo_cartao": 2,
+            "total_acrescimo_loja": 3,
+            "liquido_loja": 22,
+            "valor_total": 24,
+            "percentual": 68.8,
+            "ticket_medio": 22
+          },
+          {
+            "forma_pagamento": "PIX",
+            "quantidade": 1,
+            "total_bruto": 10,
+            "total_desconto": 0,
+            "total_acrescimo": 0,
+            "total_acrescimo_cartao": 0,
+            "total_acrescimo_loja": 0,
+            "liquido_loja": 10,
+            "valor_total": 10,
+            "percentual": 31.3,
+            "ticket_medio": 10
+          }
+        ],
+        "produtos": [
+          {
+            "produto_id": "BASE",
+            "produto_nome": "Produto BASE",
+            "imagem_path": null,
+            "categoria_nome": "Auditoria de cálculos",
+            "quantidade_vendida": 3,
+            "preco_custo": 4,
+            "itens_custo_estimado": 0,
+            "preco_venda_medio": 10,
+            "custo_total_cmv": 12,
+            "receita_total": 29,
+            "lucro_bruto_real": 17,
+            "margem_lucro_pct": 58.6
+          }
+        ]
+      },
+      "methods": {
+        "metodos": [
+          {
+            "forma_pagamento": "MULTIPLO",
+            "quantidade": 1,
+            "total_bruto": 20,
+            "total_desconto": 1,
+            "total_acrescimo": 5,
+            "total_acrescimo_cartao": 2,
+            "total_acrescimo_loja": 3,
+            "liquido_loja": 22,
+            "valor_total": 24,
+            "percentual": 68.8,
+            "ticket_medio": 22
+          },
+          {
+            "forma_pagamento": "PIX",
+            "quantidade": 1,
+            "total_bruto": 10,
+            "total_desconto": 0,
+            "total_acrescimo": 0,
+            "total_acrescimo_cartao": 0,
+            "total_acrescimo_loja": 0,
+            "liquido_loja": 10,
+            "valor_total": 10,
+            "percentual": 31.3,
+            "ticket_medio": 10
+          }
+        ],
+        "parcelamento_credito": []
+      }
+    },
+    "basicUi": {
+      "mainNet": "R$ 32.00",
+      "mainGross": "R$ 30.00",
+      "cost": {
+        "net": "R$ 32.00",
+        "profit": "R$ 20.00",
+        "cmv": "R$ 12.00",
+        "products": "Produto BASE\n                  Auditoria de cálculos • Cód: BASE\n                \n              \n            \n            3 un\n            R$ 4.00\n            R$ 10.00\n            R$ 12.00\n            R$ 29.00\n            R$ 17.00\n            \n              \n                58.6%",
+        "categories": "Auditoria de cálculos\n            3 un\n            R$ 12.00\n            R$ 29.00\n            R$ 17.00\n            \n              \n                58.6%\n              \n            \n            90.6%"
+      },
+      "gross": {
+        "net": "R$ 32.00",
+        "extra": "+ R$ 5.00 (Loja: R$ 3.00 | Cartão: R$ 2.00)",
+        "conversion": "106.7%"
+      },
+      "methods": {
+        "text": "Múltiplos Pagamentos\n                      + R$ 5.00 taxas/acréscimos - R$ 1.00 descontos \n                    \n                    1 transação(ões) • Ticket Médio: R$ 22.00\n                  \n                \n                \n                  R$ 24.00\n                  68.8% do total\n                \n              \n              \n                \n              \n            \n          \n            \n              \n                \n                  \n                  \n                    \n                      PIX Instantâneo\n                      \n                    \n                    1 transação(ões) • Ticket Médio: R$ 10.00\n                  \n                \n                \n                  R$ 10.00\n                  31.3% do total",
+        "installmentsHidden": true
+      },
+      "receipt": "Cliente:\n              \n              \n                Consumidor Final (Não identificado)\n              \n            \n            \n              Operador Responsável:\n              Administrador do Sistema\n            \n            \n              Forma de Pagamento:\n               Múltiplos Pagamentos\n            \n            \n            \n              \n                Detalhamento dos Valores e Métodos Utilizados:\n              \n              \n                \n              \n                 Dinheiro em Espécie\n                R$ 4.00\n              \n            \n              \n                 Cartão de Crédito (4x)\n                R$ 20.00\n              \n            \n              \n            \n          \n            \n            \n              Total Bruto:\n              R$ 20.00\n            \n            \n              Descontos Promocionais:\n              - R$ 1.00\n            \n            Acréscimo Loja / Crediário:+ R$ 3.00Taxa de Cartão Repassada (Maquininha):+ R$ 2.00\n            \n                  \n                    Total Pago pelo Cliente:\n                    R$ 24.00\n                  \n                  \n                    Receita Líquida da Loja:\n                    R$ 22.00\n                  \n                \n          \n\n          Itens da Venda\n          \n            \n              \n                Item\n                Qtd\n                Unitário\n                Desconto\n                Subtotal\n              \n            \n            \n              \n            \n              \n                \n                  \n                  \n                    Produto BASE\n                    Cód.: BASE\n                  \n                \n              \n              2 un\n              R$ 10.00\n              - R$ 1.00\n              R$ 19.00",
+      "receiptDate": "Emitido em 10/10/2026, 15:00:00",
+      "expectedDate": "10/10/2026, 12:00:00"
+    },
+    "weightedUi": "\n          \n            \n              \n                \n                \n                  Produto WEIGHT\n                  Auditoria de cálculos • Cód: WEIGHT\n                \n              \n            \n            10 un\n            R$ 8.50\n            R$ 15.00\n            R$ 85.00\n            R$ 190.00\n            R$ 105.00\n            \n              \n                55.3%\n              \n            \n          \n        ",
+    "timeline": [
+      {
+        "tempo_label": "12:00",
+        "total_vendas": 2,
+        "total_valor": 20,
+        "total_bruto": 20
+      }
+    ],
+    "timelineUi": {
+      "labels": [
+        {
+          "tempo_label": "12:00",
+          "total_vendas": 2,
+          "total_valor": 20,
+          "total_bruto": 20
+        }
+      ],
+      "chart": "\n          \n            \n              \n                \n                \n              \n            \n            \n          \n          R$ 0\n        \n          \n          R$ 8\n        \n          \n          R$ 15\n        \n          \n          R$ 23\n        \n            \n            \n            \n              12:00: R$ 20.00 (2 venda(s))\n            \n            12:00\n          \n        "
+    },
+    "bulkUi": {
+      "counts": {
+        "main": "201 vendas concluídas",
+        "mainExtras": "(200 vendas)",
+        "all": "200",
+        "discount": "0",
+        "extras": "200"
+      },
+      "csvLines": 100,
+      "csvHeader": "ID_Venda;Data_Hora;Operador;Forma_Pagamento;Parcelas;Total_Bruto_R$;Descontos_R$;Acrescimo_R$;Total_Liquido_R$;Status;Estorno_Motivo"
+    },
+    "stockBefore": {
+      "id": 3,
+      "produto_id": "BASE",
+      "produto_nome": "Produto BASE",
+      "preco_custo": 4,
+      "preco_venda": 10,
+      "imagem_path": null,
+      "estoque_atual": 791,
+      "categoria_nome": "Auditoria de cálculos",
+      "tipo": "VENDA",
+      "quantidade": 2,
+      "quantidade_anterior": 1000,
+      "quantidade_nova": 998,
+      "motivo": "Venda PDV #1",
+      "usuario_id": 1,
+      "usuario_nome": "Administrador do Sistema",
+      "usuario_cargo": "ADMIN",
+      "criado_em": "2026-10-10 15:00:00",
+      "fluxo": "SAIDA",
+      "venda_id": 1,
+      "custo_total": 8,
+      "valor_total": 20
+    },
+    "stockAfter": {
+      "id": 3,
+      "produto_id": "BASE",
+      "produto_nome": "Produto BASE",
+      "preco_custo": 8,
+      "preco_venda": 30,
+      "imagem_path": null,
+      "estoque_atual": 791,
+      "categoria_nome": "Auditoria de cálculos",
+      "tipo": "VENDA",
+      "quantidade": 2,
+      "quantidade_anterior": 1000,
+      "quantidade_nova": 998,
+      "motivo": "Venda PDV #1",
+      "usuario_id": 1,
+      "usuario_nome": "Administrador do Sistema",
+      "usuario_cargo": "ADMIN",
+      "criado_em": "2026-10-10 15:00:00",
+      "fluxo": "SAIDA",
+      "venda_id": 1,
+      "custo_total": 16,
+      "valor_total": 60
+    },
+    "stockUi": {
+      "badge": "undefined",
+      "estimated": "Custo: R$ 16.00 | Venda: R$ 60.00",
+      "quantity": "-2 un."
+    },
+    "stockAll": {
+      "total_movimentacoes": 2,
+      "total_itens_entrada": 0,
+      "total_itens_saida": 3,
+      "itens_saida_venda": 3,
+      "itens_saida_manual": 0,
+      "itens_entrada_manual": 0,
+      "itens_estorno": 0,
+      "saldo_itens": -3,
+      "custo_total_saidas": 24,
+      "valor_total_saidas": 90,
+      "custo_total_entradas": 0
+    },
+    "stockFiltered": {
+      "kpis": {
+        "total_movimentacoes": 2,
+        "total_itens_entrada": 0,
+        "total_itens_saida": 3,
+        "itens_saida_venda": 3,
+        "itens_saida_manual": 0,
+        "itens_entrada_manual": 0,
+        "itens_estorno": 0,
+        "saldo_itens": -3,
+        "custo_total_saidas": 24,
+        "valor_total_saidas": 90,
+        "custo_total_entradas": 0
+      },
+      "total": 0
+    },
+    "consoleErrors": []
+  }
+}

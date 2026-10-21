@@ -1,0 +1,607 @@
+{
+  "date": "2026-10-20T18:31:18.161Z",
+  "isolation": "Temporary database and Electron profile only; production files unchanged",
+  "observations": [
+    {
+      "name": "registro estruturado normal",
+      "stack": true,
+      "code": "AUDIT_CODE",
+      "user": 1,
+      "context": 123,
+      "passwordProtected": true,
+      "nestedTokenProtected": true,
+      "environmentFields": [
+        "node",
+        "node_version",
+        "plataforma",
+        "platform",
+        "pid",
+        "processo_pid",
+        "memoriaMb",
+        "memoria_heap_usada_mb"
+      ]
+    },
+    {
+      "name": "campos sensíveis alternativos",
+      "unprotectedKeys": [
+        "senhaAdminAtual",
+        "senha_admin",
+        "senha_hash",
+        "access_token",
+        "authorization"
+      ]
+    },
+    {
+      "name": "segredos fora de chaves reconhecidas",
+      "messageContainsSecret": true,
+      "errorTokenUnprotected": true,
+      "freeTextUnprotected": true
+    },
+    {
+      "name": "contexto circular",
+      "persisted": false
+    },
+    {
+      "name": "contexto BigInt",
+      "persisted": false
+    },
+    {
+      "name": "causa original do erro",
+      "causeSaved": false
+    },
+    {
+      "name": "listas no contexto",
+      "inputLength": 75,
+      "savedLength": 50,
+      "truncationIndicated": false
+    },
+    {
+      "name": "tamanho do registro",
+      "bytes": 250326
+    },
+    {
+      "name": "identidade mestre no gravador",
+      "persisted": false,
+      "foreignKeys": 1
+    },
+    {
+      "name": "falha no destino dos logs",
+      "persisted": false,
+      "returnsFailure": false
+    },
+    {
+      "name": "registro remoto sem sessão",
+      "reportedSuccess": true,
+      "persisted": true,
+      "suppliedUserAccepted": true
+    },
+    {
+      "name": "validação comum de venda",
+      "persisted": true,
+      "level": "ERRO",
+      "action": "FALHA_PROCESSAR_VENDA",
+      "hasStack": true
+    },
+    {
+      "name": "falha interna do relatório via IPC",
+      "errorReturned": true,
+      "persisted": false
+    },
+    {
+      "name": "mesma falha tratada pela tela de relatórios",
+      "persisted": false
+    },
+    {
+      "name": "falha no upload",
+      "errorReturned": true,
+      "persisted": false
+    },
+    {
+      "name": "console.error da interface",
+      "persisted": false
+    },
+    {
+      "name": "erro JavaScript não tratado na interface",
+      "persisted": true,
+      "stack": true,
+      "source": "file:///C:/Users/phil/Documents/Nova%20pasta/public/index.html",
+      "user": 1,
+      "context": [
+        "url",
+        "userAgent"
+      ]
+    },
+    {
+      "name": "promessa não tratada na interface",
+      "persisted": true,
+      "stack": true
+    },
+    {
+      "name": "gancho de promessa não tratada no processo principal",
+      "persisted": true,
+      "action": "PROCESSO_UNHANDLED_REJECTION"
+    },
+    {
+      "name": "evento simulado de queda do renderer",
+      "persisted": false
+    },
+    {
+      "name": "repetição do mesmo erro",
+      "attempts": 5,
+      "rowsAdded": 5
+    },
+    {
+      "name": "formato antigo de auditoria da autenticação",
+      "level": "INFO",
+      "module": "SISTEMA",
+      "inErrorFilter": true,
+      "hasTraceFlag": false
+    },
+    {
+      "name": "erro de backup pelo wrapper de compatibilidade",
+      "hasStack": false,
+      "hasTraceFlag": true,
+      "hasErrorDetails": false
+    },
+    {
+      "name": "erro enviado durante sessão mestre",
+      "masterId": 0,
+      "reportedSuccess": true,
+      "persisted": false
+    },
+    {
+      "name": "modal de investigação",
+      "found": true,
+      "visible": true,
+      "stack": true,
+      "context": "{\n  \"url\": \"file:///C:/Users/phil/Documents/Nova%20pasta/public/index.html\",\n  \"userAgent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) pdv-sistema/1.2.2 Chrome/132.0.6834.210 Electron/34.5.8 Safari/537.36\"\n}",
+      "environment": "win32 (Node v20.19.1)"
+    },
+    {
+      "name": "contagem após filtros",
+      "returned": 6,
+      "totalReported": 19,
+      "actualAll": 19
+    },
+    {
+      "name": "filtro de crediário disponível na interface",
+      "returnedOtherModules": true,
+      "modules": [
+        "CREDIARIO",
+        "AUTH",
+        "BACKUP",
+        "SISTEMA",
+        "UI",
+        "PDV",
+        "AUDIT"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "channel": "auth:login",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "auth:logout",
+      "handlesError": false,
+      "structuredError": false
+    },
+    {
+      "channel": "auth:me",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "admin:usuarios:list",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "admin:usuarios:create",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "admin:usuarios:update-senha",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "admin:usuarios:deactivate",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "admin:usuarios:delete",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "categorias:list",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "categorias:create",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "categorias:update",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "categorias:delete",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "produtos:list",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "produtos:get-by-id",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "produtos:create",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "produtos:update",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "produtos:delete",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "produtos:movimentar-estoque",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "produtos:metricas-estoque",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "produtos:visao-geral-estoque",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "produtos:upload-imagem",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "pdv:processar-venda",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "vendas:get-by-id",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "vendas:preparar-edicao",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "vendas:editar-pedido",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "vendas:estornar",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "promocoes:list",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "promocoes:get",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "promocoes:create",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "promocoes:update",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "promocoes:delete",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "clientes:list",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "clientes:search",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "clientes:get-by-id",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "clientes:create",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "clientes:update",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "clientes:deactivate",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "clientes:historico",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "clientes:parcelas",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "clientes:lembretes-vencimento",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "parcelas:pagar",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "parcelas:atualizar-vencidas",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "relatorios:vendas",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "relatorios:exportar-csv",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "relatorios:estoque-movimentacoes",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "relatorios:estoque-movimentacao-detalhe",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "relatorios:estoque-exportar-csv",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "dialog:selecionar-imagem",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "backup:gerar",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "backup:restaurar",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "backup:auto:status",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "backup:auto:listar",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "backup:auto:executar-agora",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "backup:auto:selecionar-pasta",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "backup:auto:reset-pasta",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "backup:auto:abrir-pasta",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "backup:auto:restaurar",
+      "handlesError": true,
+      "structuredError": true
+    },
+    {
+      "channel": "app:closing-backup-decision",
+      "handlesError": false,
+      "structuredError": false
+    },
+    {
+      "channel": "window:minimize",
+      "handlesError": false,
+      "structuredError": false
+    },
+    {
+      "channel": "window:maximize",
+      "handlesError": false,
+      "structuredError": false
+    },
+    {
+      "channel": "window:close",
+      "handlesError": false,
+      "structuredError": false
+    },
+    {
+      "channel": "window:is-maximized",
+      "handlesError": false,
+      "structuredError": false
+    },
+    {
+      "channel": "customizacao:get-config",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "customizacao:save-config",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "customizacao:reset-default",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "customizacao:upload-logo",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "customizacao:upload-login-bg",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "customizacao:extrair-cores",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:login",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:update-senha",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:licenca:get",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:licenca:ativar",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:backup-rotina:get",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:backup-rotina:save",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:logs:list",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:logs:limpar",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:diagnostico:get",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "gerenciador:logs:registrar",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "patch:selecionar-arquivo",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "patch:inspecionar",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "patch:aplicar",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "patch:gerar",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "patch:historico",
+      "handlesError": true,
+      "structuredError": false
+    },
+    {
+      "channel": "app:reiniciar",
+      "handlesError": true,
+      "structuredError": false
+    }
+  ],
+  "counts": {
+    "channels": 84,
+    "catching": 78,
+    "structured": 21
+  }
+}

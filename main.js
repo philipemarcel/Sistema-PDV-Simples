@@ -1,3 +1,10 @@
+import {AsyncLocalStorage} from 'node:async_hooks';
+import {randomUUID} from 'node:crypto';
+import {DiagnosticLogger, configureDiagnosticDirectory, classifyOperationError} from './src/services/diagnosticLogger.js';
+import {diagnosticContext} from './src/utils/diagnosticContext.js';
+import { BackupScheduler } from './src/services/backupScheduler.js';
+import { SessionService } from './src/services/sessionService.js';
+import { resolveMediaPath } from './src/utils/media.js';
 import { createRequire } from 'module';
 import path from 'path';
 import fs from 'fs';
@@ -7,6 +14,7 @@ import { AuthService } from './src/services/authService.js';
 import { CategoryService } from './src/services/categoryService.js';
 import { ProductService } from './src/services/productService.js';
 import { SaleService } from './src/services/saleService.js';
+import { CreditOrderService } from './src/services/creditOrderService.js';
 import { ReportService } from './src/services/reportService.js';
 import { PromotionService } from './src/services/promotionService.js';
 import { ImageService } from './src/services/imageService.js';
@@ -31,6 +39,31 @@ if (!process.env.DB_PATH) {
 if (!process.env.UPLOAD_DIR) {
   process.env.UPLOAD_DIR = path.join(baseDataDir, 'uploads');
 }
+process.env.DB_PATH = path.resolve(baseDataDir, process.env.DB_PATH);
+process.env.UPLOAD_DIR = path.resolve(baseDataDir, process.env.UPLOAD_DIR);
+if (process.env.AUTOMATED_TEST === '1' && process.env.NODE_ENV !== 'test') throw new Error('Testes do aplicativo exigem NODE_ENV=test e dados temporários.');
+if (process.env.AUTOMATED_TEST === '1') {
+  const testRoot = process.env.PDV_TEST_ROOT;
+  if (!testRoot) throw new Error('Execute os testes por npm test.');
+  for (const target of [process.env.DB_PATH, process.env.UPLOAD_DIR]) {
+    const relative = path.relative(path.resolve(testRoot), target);
+    if (relative.startsWith('..') || path.isAbsolute(relative) || !relative) throw new Error('Destino de teste fora da pasta temporária.');
+  }
+  const profile = path.join(testRoot, 'electron-profile', String(process.pid));
+  fs.mkdirSync(profile, {recursive:true});
+  app.setPath('userData', profile);
+}
+
+configureDiagnosticDirectory(path.join(app.getPath('userData'),'logs'));
+let systemManagerService = null;
+const bootstrapDiagnostics = new DiagnosticLogger();
+function recordProcessError(action, error) {
+  const result = (systemManagerService || bootstrapDiagnostics).logEvent({nivel:'CRITICO',modulo:'SISTEMA',acao:action,erro:error instanceof Error?error:new Error(String(error)),mensagem:error?.message||String(error)});
+  if(!systemManagerService) app.exit(1);
+  return result;
+}
+process.on('uncaughtException',error=>recordProcessError('PROCESSO_UNCAUGHT_EXCEPTION',error));
+process.on('unhandledRejection',error=>recordProcessError('PROCESSO_UNHANDLED_REJECTION',error));
 
 // Inicializa banco de dados SQLite
 getDatabase();
@@ -40,14 +73,16 @@ const authService = new AuthService();
 const categoryService = new CategoryService();
 const productService = new ProductService();
 const saleService = new SaleService();
+const creditOrderService = new CreditOrderService();
 const reportService = new ReportService();
 const promotionService = new PromotionService();
-const imageService = new ImageService(path.join(baseDataDir, 'uploads', 'produtos'));
+const imageService = new ImageService(path.join(process.env.UPLOAD_DIR, 'produtos'));
 const backupService = new BackupService();
 const clientService = new ClientService();
-const customizationService = new CustomizationService(null, path.join(baseDataDir, 'uploads', 'customizacao'));
-const systemManagerService = new SystemManagerService();
+const customizationService = new CustomizationService(null, path.join(process.env.UPLOAD_DIR, 'customizacao'));
+systemManagerService = new SystemManagerService();
 const patchService = new PatchService();
+const sessionService = new SessionService(authService, systemManagerService);
 
 // Configura privilégios para o protocolo local media://
 protocol.registerSchemesAsPrivileged([
@@ -55,9 +90,10 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let mainWindow = null;
+let pendingCloseDecision = null;
 
 // Garante que apenas uma instância do aplicativo rode simultaneamente
-const gotTheLock = app.requestSingleInstanceLock();
+const gotTheLock = process.env.AUTOMATED_TEST === '1' || app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
 } else {
@@ -72,12 +108,7 @@ if (!gotTheLock) {
     // Registra protocolo media:// para carregar uploads e imagens locais com segurança
     protocol.handle('media', (request) => {
       try {
-        let clean = request.url.replace(/^media:\/\/?/, '');
-        if (clean.startsWith('app/')) {
-          clean = clean.substring(4);
-        }
-        clean = decodeURIComponent(clean).replace(/^[/\\]+/, '');
-        const filePath = path.join(baseDataDir, clean);
+        const filePath = resolveMediaPath(request.url, process.env.UPLOAD_DIR, path.join(__dirname, 'public'));
         if (!fs.existsSync(filePath)) {
           console.warn('[MEDIA PROTOCOL] Arquivo não encontrado:', filePath);
           return new Response('File not found', { status: 404 });
@@ -112,31 +143,21 @@ if (!gotTheLock) {
 // ============================================================================
 // ROTINAS DE BACKUP AUTOMÁTICO (DINÂMICO CONFORME GERENCIADOR E AO FECHAR)
 // ============================================================================
-let autoBackupTimer = null;
+const backupScheduler = new BackupScheduler(async type => {
+  const result = await backupService.runAutoBackup(type);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('backup:auto-completed',result);
+  return result;
+}, error => {
+  systemManagerService.logEvent({nivel:'ERRO',modulo:'BACKUP',acao:'BACKUP_AUTO_ERRO',erro:error});
+});
 
 function startAutoBackupRoutine() {
-  if (autoBackupTimer) clearInterval(autoBackupTimer);
-  const cfg = systemManagerService.getBackupRoutineConfig();
-  const intervalHours = Math.max(1, Number(cfg.intervalo_horas) || 3);
-  const intervalMs = intervalHours * 60 * 60 * 1000;
-  console.log(`[AUTO-BACKUP] Inicializando rotina a cada ${intervalHours}h (${intervalMs}ms)`);
-  autoBackupTimer = setInterval(async () => {
-    try {
-      console.log(`[AUTO-BACKUP ${intervalHours}H] Disparando rotina de backup automático de ${intervalHours} horas...`);
-      const res = await backupService.runAutoBackup(`${intervalHours}H`);
-      console.log(`[AUTO-BACKUP ${intervalHours}H] Backup concluído com sucesso:`, res.nomeArquivo, `(${res.tamanho} bytes)`);
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('backup:auto-completed', res);
-      }
-    } catch (err) {
-      console.error(`[AUTO-BACKUP ${intervalHours}H ERROR]`, err.message);
-      systemManagerService.logAudit(null, 'BACKUP_AUTO_ERRO', err.message);
-    }
-  }, intervalMs);
+  backupScheduler.start(systemManagerService.getBackupRoutineConfig());
 }
 
 function createWindow() {
   mainWindow = new BrowserWindow({
+    show: process.env.AUTOMATED_TEST !== '1',
     width: 1280,
     height: 820,
     minWidth: 1024,
@@ -191,40 +212,48 @@ function createWindow() {
   let isClosingWithBackup = false;
 
   mainWindow.on('close', async (e) => {
-    if (isClosingWithBackup) {
-      return; // Já executou o backup de fechamento, permite encerramento
-    }
     e.preventDefault();
+    if (isClosingWithBackup) return;
     isClosingWithBackup = true;
-
+    backupScheduler.stop();
+    let shouldClose = true;
     try {
-      console.log('[AUTO-BACKUP FECHAMENTO] Realizando cópia de segurança antes de encerrar...');
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('app:closing-status', 'Salvando cópia de segurança antes de fechar...');
+      await backupScheduler.waitForIdle();
+      if (systemManagerService.getBackupRoutineConfig().backup_ao_fechar) {
+        mainWindow.webContents.send('app:closing-status','Salvando cópia de segurança antes de fechar...');
+        await backupService.runAutoBackup('FECHAMENTO');
       }
-      // Timeout de segurança de 5 segundos para garantir que a janela fecha sem travar
-      const backupPromise = backupService.runAutoBackup('FECHAMENTO');
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Timeout de 5s no backup de fechamento')), 5000)
-      );
-      await Promise.race([backupPromise, timeoutPromise]);
-      console.log('[AUTO-BACKUP FECHAMENTO] Cópia de segurança de fechamento concluída com sucesso!');
-    } catch (err) {
-      console.error('[AUTO-BACKUP FECHAMENTO ERROR]', err.message);
+    } catch (error) {
+      systemManagerService.logEvent({nivel:'ERRO',modulo:'BACKUP',acao:'BACKUP_FECHAMENTO_ERRO',erro:error});
+      shouldClose = await new Promise(resolve => {
+        pendingCloseDecision = resolve;
+        mainWindow.webContents.send('app:closing-backup-error',error.message);
+      });
     } finally {
-      if (autoBackupTimer) clearInterval(autoBackupTimer);
-      try {
+      if (shouldClose) {
         closeDatabase();
-      } catch (e) {}
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.destroy();
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.destroy();
+        app.quit();
+      } else {
+        isClosingWithBackup = false;
+        startAutoBackupRoutine();
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app:closing-status','Backup não concluído. O sistema continua aberto.');
       }
-      app.quit();
     }
   });
 
+  mainWindow.webContents.on('did-fail-load', (_event,code,description,_url,isMainFrame)=>{
+    if(isMainFrame&&code!==-3)systemManagerService.logEvent({nivel:'ERRO',modulo:'UI',acao:'FALHA_CARREGAR_INTERFACE',mensagem:description,contexto:{code},origem:'renderer'});
+  });
+  mainWindow.on('unresponsive',()=>systemManagerService.logEvent({nivel:'ERRO',modulo:'UI',acao:'INTERFACE_SEM_RESPOSTA',mensagem:'A interface parou de responder',origem:'renderer'}));
+
   mainWindow.on('closed', () => {
+    if (pendingCloseDecision) { pendingCloseDecision(false); pendingCloseDecision = null; }
     mainWindow = null;
+  });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    systemManagerService.logEvent({nivel:'CRITICO',modulo:'UI',acao:'RENDERER_ENCERRADO',mensagem:'A interface foi encerrada inesperadamente',contexto:{reason:details.reason,exitCode:details.exitCode},origem:'renderer'});
+    if (pendingCloseDecision) { pendingCloseDecision(false); pendingCloseDecision = null; }
   });
 }
 
@@ -234,28 +263,11 @@ function createWindow() {
 let currentSessionUser = null;
 
 function getUserFromToken(token) {
-  if (token) {
-    try {
-      const decoded = authService.verifyToken(token);
-      currentSessionUser = {
-        id: decoded.id,
-        nome: decoded.nome,
-        username: decoded.username,
-        cargo: decoded.cargo
-      };
-      return currentSessionUser;
-    } catch (err) {
-      console.warn('[AUTH IPC] Token inválido ou expirado:', err.message);
-    }
-  }
-  // Fallback: se houver sessão ativa iniciada pelo login no processo local Electron
-  if (currentSessionUser) {
-    return currentSessionUser;
-  }
-  return null;
+  return sessionService.getUser(token);
 }
 
 function requireAuth(token) {
+  if (backupService._restoring) throw new Error('Restauração de dados em andamento. Aguarde a conclusão.');
   const user = getUserFromToken(token);
   if (!user) {
     throw new Error('Não autorizado. Faça login novamente.');
@@ -279,95 +291,96 @@ function requireGerenciador(token) {
   return user;
 }
 
-/**
- * Registra erros de IPC de forma estruturada para investigação forense no painel do Gerenciador
- */
-function logIpcError(modulo, acao, error, context = null, token = null) {
-  let user = null;
-  try {
-    user = getUserFromToken(token);
-  } catch (e) {}
-
-  console.error(`[IPC ${modulo} ${acao} ERRO]`, error);
-
-  try {
-    systemManagerService.logEvent({
-      nivel: 'ERRO',
-      modulo,
-      acao,
-      mensagem: error?.message || 'Erro durante a execução da operação',
-      erro: error,
-      contexto: context,
-      usuarioId: user ? user.id : null
+const ipcContext = new AsyncLocalStorage();
+function ipcFailure(error) {
+  const context=ipcContext.getStore();
+  if(context && !context.recorded && context.channel!=='gerenciador:logs:registrar'){
+    context.recorded=true;
+    const saved=systemManagerService.logEvent({
+      nivel:classifyOperationError(error),
+      modulo:context.module,
+      acao:'FALHA_'+context.channel.replace(/[^a-z0-9]/gi,'_'),
+      erro:error,
+      contexto:context.parameters,
+      usuarioId:context.user?.id??null,
+      ator:context.user?{tipo:context.user.cargo,id:context.user.id}:null,
+      operacao:{
+        id:context.id,
+        canal:context.channel,
+        duracao_ms:Math.round(performance.now()-context.start),
+        sessao:context.session
+      }
     });
-  } catch (logErr) {
-    console.error('[FALHA AO GRAVAR LOG DE ERRO]', logErr.message);
+    if(saved.sucesso&&!context.sender.isDestroyed())context.sender.send('diagnostic:recorded',{message:error?.message,id:context.id});
   }
+  return {sucesso:false,erro:error?.message||'Falha na operação',diagnosticoId:context?.id};
 }
-
-// Captura global de exceções não tratadas no processo principal
-process.on('uncaughtException', (err) => {
-  console.error('[PROCESSO UNCAUGHT EXCEPTION]', err);
-  try {
-    systemManagerService.logEvent({
-      nivel: 'CRITICO',
-      modulo: 'SISTEMA',
-      acao: 'PROCESSO_UNCAUGHT_EXCEPTION',
-      mensagem: err?.message || 'Exceção não tratada no processo principal',
-      erro: err
+function handleIpc(channel, handler) {
+  ipcMain.handle(channel,async(event,...args)=>{
+    const token=typeof args.at(-1)==='string'?args.at(-1):null;
+    const modules={auth:'AUTH',admin:'AUTH',produtos:'ESTOQUE',categorias:'ESTOQUE',vendas:'PDV',pdv:'PDV',clientes:'CREDIARIO',parcelas:'CREDIARIO',relatorios:'RELATORIOS',backup:'BACKUP',customizacao:'CUSTOMIZACAO',promocoes:'PROMOCOES'};
+    const context={
+      channel,
+      module:/^vendas:(editar-pedido|preparar-edicao)$/.test(channel)?'CREDIARIO':modules[channel.split(':')[0]]||'SISTEMA',
+      parameters:diagnosticContext(args,channel),
+      user:getUserFromToken(token),
+      id:randomUUID(),
+      session:sessionService.sessionId,
+      start:performance.now(),
+      recorded:false,
+      sender:event.sender
+    };
+    return ipcContext.run(context,async()=>{
+      try{
+        const result=await handler(event,...args);
+        if(result?.sucesso===false&&result.erro&&!result.cancelado&&!context.recorded&&channel!=='gerenciador:logs:registrar'){
+          return {...result,...ipcFailure(new Error(result.erro))};
+        }
+        return result;
+      }
+      catch(error){return ipcFailure(error);}
     });
-  } catch (e) {}
-});
-
-process.on('unhandledRejection', (reason) => {
-  console.error('[PROCESSO UNHANDLED REJECTION]', reason);
-  try {
-    const err = reason instanceof Error ? reason : new Error(String(reason));
-    systemManagerService.logEvent({
-      nivel: 'CRITICO',
-      modulo: 'SISTEMA',
-      acao: 'PROCESSO_UNHANDLED_REJECTION',
-      mensagem: err?.message || 'Promessa rejeitada não tratada no processo',
-      erro: err
-    });
-  } catch (e) {}
-});
+  });
+}
 
 // ============================================================================
 // CANAIS IPC: AUTENTICAÇÃO E USUÁRIOS
 // ============================================================================
-ipcMain.handle('auth:login', async (event, { username, senha }) => {
+handleIpc('auth:login', async (event, { username, senha }) => {
   try {
     const cleanUser = (username || '').trim().toLowerCase();
     if (cleanUser === 'gerenciador') {
       const masterRes = systemManagerService.login(username, senha);
+      sessionService.start(masterRes);
       currentSessionUser = masterRes.usuario;
       return { sucesso: true, dados: masterRes };
     }
     const result = authService.login(username, senha);
+    sessionService.start(result);
     currentSessionUser = result.usuario;
     return { sucesso: true, dados: result };
   } catch (error) {
-    logIpcError('AUTH', 'FALHA_LOGIN', error, { username });
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('auth:logout', async () => {
+handleIpc('auth:logout', async () => {
+  sessionService.end();
   currentSessionUser = null;
   return { sucesso: true };
 });
 
-ipcMain.handle('auth:me', async (event, token) => {
+handleIpc('auth:me', async (event, token) => {
   try {
     const user = requireAuth(token);
     return { sucesso: true, usuario: user };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('admin:usuarios:list', async (event, token) => {
+handleIpc('admin:usuarios:list', async (event, token) => {
   try {
     requireAdmin(token);
     const db = getDatabase();
@@ -379,11 +392,11 @@ ipcMain.handle('admin:usuarios:list', async (event, token) => {
     `).all();
     return { sucesso: true, usuarios };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('admin:usuarios:create', async (event, { nome, username, senha, cargo }, token) => {
+handleIpc('admin:usuarios:create', async (event, { nome, username, senha, cargo }, token) => {
   try {
     const adminUser = requireAdmin(token);
     if (!nome || !username || !senha || !cargo) {
@@ -411,12 +424,12 @@ ipcMain.handle('admin:usuarios:create', async (event, { nome, username, senha, c
       usuario: { id: info.lastInsertRowid, nome: nome.trim(), username: username.trim().toLowerCase(), cargo, ativo: 1 }
     };
   } catch (error) {
-    logIpcError('AUTH', 'FALHA_CRIAR_USUARIO', error, { nome, username, cargo }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('admin:usuarios:update-senha', async (event, { targetUserId, novaSenha, adminSenha, senhaAdminAtual }, token) => {
+handleIpc('admin:usuarios:update-senha', async (event, { targetUserId, novaSenha, adminSenha, senhaAdminAtual }, token) => {
   try {
     const adminUser = requireAdmin(token);
 
@@ -451,12 +464,12 @@ ipcMain.handle('admin:usuarios:update-senha', async (event, { targetUserId, nova
     authService.logAudit(adminUser.id, 'ALTERACAO_SENHA_USUARIO', `Alterada senha do usuário ID ${targetUserId} (${user.username})`);
     return { sucesso: true, mensagem: `Senha do usuário ${user.username} alterada com sucesso.` };
   } catch (error) {
-    logIpcError('AUTH', 'FALHA_ALTERAR_SENHA_USUARIO', error, { targetUserId }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('admin:usuarios:deactivate', async (event, { targetUserId }, token) => {
+handleIpc('admin:usuarios:deactivate', async (event, { targetUserId }, token) => {
   try {
     const adminUser = requireAdmin(token);
     const db = getDatabase();
@@ -467,11 +480,11 @@ ipcMain.handle('admin:usuarios:deactivate', async (event, { targetUserId }, toke
     authService.logAudit(adminUser.id, 'INATIVACAO_USUARIO', `Inativado usuário ID ${targetUserId} (${user.username})`);
     return { sucesso: true, mensagem: `Usuário @${user.username} inativado com sucesso.` };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('admin:usuarios:delete', async (event, { targetUserId }, token) => {
+handleIpc('admin:usuarios:delete', async (event, { targetUserId }, token) => {
   try {
     const adminUser = requireAdmin(token);
     const db = getDatabase();
@@ -510,78 +523,78 @@ ipcMain.handle('admin:usuarios:delete', async (event, { targetUserId }, token) =
 
     return { sucesso: true, mensagem: `Operador @${user.username} excluído com sucesso.` };
   } catch (error) {
-    logIpcError('AUTH', 'FALHA_EXCLUIR_USUARIO', error, { targetUserId }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: CATEGORIAS
 // ============================================================================
-ipcMain.handle('categorias:list', async (event, token) => {
+handleIpc('categorias:list', async (event, token) => {
   try {
     requireAuth(token);
     const categorias = categoryService.listCategories(false);
     return { sucesso: true, categorias };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('categorias:create', async (event, dados, token) => {
+handleIpc('categorias:create', async (event, dados, token) => {
   try {
     requireAdmin(token);
     const cat = categoryService.createCategory(dados);
     return { sucesso: true, categoria: cat };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('categorias:update', async (event, { id, dados }, token) => {
+handleIpc('categorias:update', async (event, { id, dados }, token) => {
   try {
     requireAdmin(token);
     const cat = categoryService.updateCategory(id, dados);
     return { sucesso: true, categoria: cat };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('categorias:delete', async (event, id, token) => {
+handleIpc('categorias:delete', async (event, id, token) => {
   try {
     requireAdmin(token);
     categoryService.deleteCategory(id);
     return { sucesso: true };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: PRODUTOS & ESTOQUE
 // ============================================================================
-ipcMain.handle('produtos:list', async (event, params, token) => {
+handleIpc('produtos:list', async (event, params, token) => {
   try {
     const user = requireAuth(token);
     const result = productService.listProducts(params, user.cargo);
     return { sucesso: true, ...result };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('produtos:get-by-id', async (event, id, token) => {
+handleIpc('produtos:get-by-id', async (event, id, token) => {
   try {
     const user = requireAuth(token);
     const produto = productService.getProductById(id, user.cargo);
     return { sucesso: true, produto };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('produtos:create', async (event, dados, token) => {
+handleIpc('produtos:create', async (event, dados, token) => {
   try {
     const user = requireAdmin(token);
     const produto = productService.createProduct({ ...dados, usuario_id: user.id }, user.cargo);
@@ -597,23 +610,23 @@ ipcMain.handle('produtos:create', async (event, dados, token) => {
     } catch (e) {}
     return { sucesso: true, produto };
   } catch (error) {
-    logIpcError('ESTOQUE', 'FALHA_CRIAR_PRODUTO', error, dados, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('produtos:update', async (event, { id, dados }, token) => {
+handleIpc('produtos:update', async (event, { id, dados }, token) => {
   try {
     const user = requireAdmin(token);
     const produto = productService.updateProduct(id, dados, user.cargo);
     return { sucesso: true, produto };
   } catch (error) {
-    logIpcError('ESTOQUE', 'FALHA_EDITAR_PRODUTO', error, { id, dados }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('produtos:delete', async (event, id, token) => {
+handleIpc('produtos:delete', async (event, id, token) => {
   try {
     const user = requireAdmin(token);
     productService.deleteProduct(id);
@@ -629,12 +642,12 @@ ipcMain.handle('produtos:delete', async (event, id, token) => {
     } catch (e) {}
     return { sucesso: true };
   } catch (error) {
-    logIpcError('ESTOQUE', 'FALHA_EXCLUIR_PRODUTO', error, { id }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('produtos:movimentar-estoque', async (event, { produto_id, tipo, quantidade, motivo }, token) => {
+handleIpc('produtos:movimentar-estoque', async (event, { produto_id, tipo, quantidade, motivo }, token) => {
   try {
     const user = requireAdmin(token);
     const result = productService.moveStock({ produto_id, tipo, quantidade, motivo, usuario_id: user.id });
@@ -648,37 +661,37 @@ ipcMain.handle('produtos:movimentar-estoque', async (event, { produto_id, tipo, 
         usuarioId: user.id
       });
     } catch (e) {}
-    return { sucesso: true, ...result };
+    return { sucesso: true, movimentacao: result, ...result };
   } catch (error) {
-    logIpcError('ESTOQUE', 'FALHA_MOVIMENTAR_ESTOQUE', error, { produto_id, tipo, quantidade, motivo }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('produtos:metricas-estoque', async (event, token) => {
+handleIpc('produtos:metricas-estoque', async (event, token) => {
   try {
     const user = requireAdmin(token);
     const metricas = productService.getStockMetrics(user.cargo);
     return { sucesso: true, metricas };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('produtos:visao-geral-estoque', async (event, token) => {
+handleIpc('produtos:visao-geral-estoque', async (event, token) => {
   try {
-    requireAuth(token);
-    const dados = productService.getStockOverview();
+    const user = requireAuth(token);
+    const dados = productService.getStockOverview(user.cargo);
     return { sucesso: true, dados };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAL IPC: UPLOAD E PROCESSAMENTO DE IMAGEM WEBP VIA SHARP
 // ============================================================================
-ipcMain.handle('produtos:upload-imagem', async (event, { base64Data, filename }, token) => {
+handleIpc('produtos:upload-imagem', async (event, { base64Data, filename }, token) => {
   try {
     requireAdmin(token);
     if (!base64Data) {
@@ -690,15 +703,14 @@ ipcMain.handle('produtos:upload-imagem', async (event, { base64Data, filename },
     const url = await imageService.processAndSave(buffer, filename || 'produto');
     return { sucesso: true, url };
   } catch (error) {
-    console.error('[IMAGE_UPLOAD_ERROR]', error.message);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: FRENTE DE CAIXA (PDV), VENDAS & ESTORNO
 // ============================================================================
-ipcMain.handle('pdv:processar-venda', async (event, dados, token) => {
+handleIpc('pdv:processar-venda', async (event, dados, token) => {
   try {
     const user = requireAuth(token);
     const venda = saleService.createSale({ ...dados, usuario_id: user.id });
@@ -718,27 +730,50 @@ ipcMain.handle('pdv:processar-venda', async (event, dados, token) => {
         usuarioId: user.id
       });
     } catch (e) {}
-    return { sucesso: true, dados: venda };
+    const dadosPublicos = user.cargo === 'CAIXA' ? {...venda, itens:venda.itens.map(({preco_custo_unitario,...item})=>item)} : venda;
+    return { sucesso: true, dados: dadosPublicos };
   } catch (error) {
-    logIpcError('PDV', 'FALHA_PROCESSAR_VENDA', error, dados, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('vendas:get-by-id', async (event, id, token) => {
+handleIpc('vendas:get-by-id', async (event, id, token) => {
   try {
     requireAuth(token);
     const venda = saleService.getSaleById(id);
     return { sucesso: true, venda };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('vendas:estornar', async (event, { vendaId, adminSenha, justificativa }, token) => {
+handleIpc('vendas:preparar-edicao', async (event, id, token) => {
+  try {
+    requireAdmin(token);
+    return { sucesso: true, pedido: creditOrderService.prepareOrder(id) };
+  } catch (error) { return ipcFailure(error); }
+});
+
+handleIpc('vendas:editar-pedido', async (event, dados, token) => {
   try {
     const user = requireAdmin(token);
-    const resultado = saleService.refundSale(vendaId, adminSenha, justificativa, user.id);
+    return { sucesso: true, pedido: creditOrderService.updateOrder({ ...dados, usuario_id: user.id }) };
+  } catch (error) {
+
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('vendas:estornar', async (event, dados, token) => {
+  const { vendaId, adminSenha, justificativa, motivo, senhaAdminAtual } = dados;
+  const refundReason = motivo ?? justificativa;
+  try {
+    const user = requireAdmin(token);
+    if (!authService.verifyAdminPassword(user.id, senhaAdminAtual ?? adminSenha)) {
+      throw new Error('Senha do administrador incorreta.');
+    }
+    const resultado = saleService.refundSale({ venda_id: vendaId, motivo: refundReason, admin_id: user.id });
     try {
       systemManagerService.logEvent({
         nivel: 'AVISO',
@@ -751,184 +786,184 @@ ipcMain.handle('vendas:estornar', async (event, { vendaId, adminSenha, justifica
     } catch (e) {}
     return { sucesso: true, ...resultado };
   } catch (error) {
-    logIpcError('PDV', 'FALHA_ESTORNAR_VENDA', error, { vendaId, justificativa }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: PROMOÇÕES DINÂMICAS
 // ============================================================================
-ipcMain.handle('promocoes:list', async (event, token) => {
+handleIpc('promocoes:list', async (event, token) => {
   try {
     requireAuth(token);
     const promocoes = promotionService.listPromotions();
     return { sucesso: true, promocoes };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('promocoes:get', async (event, id, token) => {
+handleIpc('promocoes:get', async (event, id, token) => {
   try {
     requireAuth(token);
     const promocao = promotionService.getPromotionById(id);
     return { sucesso: true, promocao };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('promocoes:create', async (event, dados, token) => {
+handleIpc('promocoes:create', async (event, dados, token) => {
   try {
     requireAdmin(token);
     const promo = promotionService.createPromotion(dados);
     return { sucesso: true, promocao: promo };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('promocoes:update', async (event, dados, token) => {
+handleIpc('promocoes:update', async (event, dados, token) => {
   try {
     requireAdmin(token);
     const promo = promotionService.updatePromotion(dados);
     return { sucesso: true, promocao: promo };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('promocoes:delete', async (event, id, token) => {
+handleIpc('promocoes:delete', async (event, id, token) => {
   try {
     requireAdmin(token);
     promotionService.deletePromotion(id);
     return { sucesso: true };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: CLIENTES & CREDIÁRIO
 // ============================================================================
-ipcMain.handle('clientes:list', async (event, params, token) => {
+handleIpc('clientes:list', async (event, params, token) => {
   try {
     requireAuth(token);
     const result = clientService.listClients(params);
     return { sucesso: true, ...result };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:search', async (event, busca, token) => {
+handleIpc('clientes:search', async (event, busca, token) => {
   try {
     requireAuth(token);
     const clientes = clientService.searchClients(busca);
     return { sucesso: true, clientes };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:get-by-id', async (event, id, token) => {
+handleIpc('clientes:get-by-id', async (event, id, token) => {
   try {
     requireAuth(token);
     const cliente = clientService.getClientById(id);
     return { sucesso: true, cliente };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:create', async (event, dados, token) => {
+handleIpc('clientes:create', async (event, dados, token) => {
   try {
     requireAuth(token);
     const cliente = clientService.createClient(dados);
     return { sucesso: true, cliente };
   } catch (error) {
-    logIpcError('CREDIARIO', 'FALHA_CRIAR_CLIENTE', error, dados, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:update', async (event, { id, dados }, token) => {
+handleIpc('clientes:update', async (event, { id, dados }, token) => {
   try {
     requireAuth(token);
     const cliente = clientService.updateClient(id, dados);
     return { sucesso: true, cliente };
   } catch (error) {
-    logIpcError('CREDIARIO', 'FALHA_EDITAR_CLIENTE', error, { id, dados }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:deactivate', async (event, id, token) => {
+handleIpc('clientes:deactivate', async (event, id, token) => {
   try {
     requireAdmin(token);
     const resultado = clientService.deactivateClient(id);
     return { sucesso: true, ...resultado };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:historico', async (event, { id, params }, token) => {
+handleIpc('clientes:historico', async (event, { id, params }, token) => {
   try {
     requireAuth(token);
     const historico = clientService.getClientHistory(id, params);
     return { sucesso: true, ...historico };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:parcelas', async (event, { id, status }, token) => {
+handleIpc('clientes:parcelas', async (event, { id, status }, token) => {
   try {
     requireAuth(token);
     const parcelas = clientService.getClientParcelas(id, { status });
     return { sucesso: true, parcelas };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('clientes:lembretes-vencimento', async (event, params, token) => {
+handleIpc('clientes:lembretes-vencimento', async (event, params, token) => {
   try {
     requireAuth(token);
     const lembretes = clientService.getUpcomingDueParcelas(params);
     return { sucesso: true, lembretes };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('parcelas:pagar', async (event, { parcelaId }, token) => {
+handleIpc('parcelas:pagar', async (event, { parcelaId }, token) => {
   try {
     const user = requireAuth(token);
     const resultado = clientService.payParcela(parcelaId, user.id);
     return { sucesso: true, ...resultado };
   } catch (error) {
-    logIpcError('CREDIARIO', 'FALHA_PAGAR_PARCELA', error, { parcelaId }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('parcelas:atualizar-vencidas', async (event, token) => {
+handleIpc('parcelas:atualizar-vencidas', async (event, token) => {
   try {
     requireAuth(token);
     const resultado = clientService.updateOverdueParcelas();
     return { sucesso: true, ...resultado };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: RELATÓRIOS & DASHBOARD ANALÍTICO
 // ============================================================================
-ipcMain.handle('relatorios:vendas', async (event, params, token) => {
+handleIpc('relatorios:vendas', async (event, params, token) => {
   try {
     const user = requireAuth(token);
     const dados = reportService.getSalesReport(params);
@@ -956,50 +991,50 @@ ipcMain.handle('relatorios:vendas', async (event, params, token) => {
     }
     return { sucesso: true, dados };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('relatorios:exportar-csv', async (event, params, token) => {
+handleIpc('relatorios:exportar-csv', async (event, params, token) => {
   try {
     requireAdmin(token);
     const csv = reportService.exportSalesReportCsv(params);
     return { sucesso: true, csv };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('relatorios:estoque-movimentacoes', async (event, params, token) => {
+handleIpc('relatorios:estoque-movimentacoes', async (event, params, token) => {
   try {
-    const user = requireAuth(token);
+    requireAdmin(token);
     const dados = reportService.getStockMovementsReport(params);
     return { sucesso: true, dados };
   } catch (error) {
-    logIpcError('RELATORIOS', 'FALHA_RELATORIO_ESTOQUE_MOVIMENTACOES', error, params, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('relatorios:estoque-movimentacao-detalhe', async (event, id, token) => {
+handleIpc('relatorios:estoque-movimentacao-detalhe', async (event, id, token) => {
   try {
-    const user = requireAuth(token);
+    requireAdmin(token);
     const dados = reportService.getStockMovementDetails(id);
     return { sucesso: true, dados };
   } catch (error) {
-    logIpcError('RELATORIOS', 'FALHA_DETALHE_MOVIMENTACAO_ESTOQUE', error, { id }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('relatorios:estoque-exportar-csv', async (event, params, token) => {
+handleIpc('relatorios:estoque-exportar-csv', async (event, params, token) => {
   try {
-    requireAuth(token);
+    requireAdmin(token);
     const csv = reportService.exportStockMovementsCsv(params);
     return { sucesso: true, csv };
   } catch (error) {
-    logIpcError('RELATORIOS', 'FALHA_EXPORTAR_CSV_ESTOQUE', error, params, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
@@ -1007,7 +1042,7 @@ ipcMain.handle('relatorios:estoque-exportar-csv', async (event, params, token) =
 // ============================================================================
 // CANAL IPC: DIÁLOGO NATIVO DE ARQUIVO (SELEÇÃO DE IMAGEM)
 // ============================================================================
-ipcMain.handle('dialog:selecionar-imagem', async () => {
+handleIpc('dialog:selecionar-imagem', async () => {
   try {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Selecione a foto do produto',
@@ -1028,14 +1063,14 @@ ipcMain.handle('dialog:selecionar-imagem', async () => {
 
     return { sucesso: true, base64, filename };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: BACKUP E RESTAURAÇÃO DE DADOS (ADMIN)
 // ============================================================================
-ipcMain.handle('backup:gerar', async (event, token) => {
+handleIpc('backup:gerar', async (event, token) => {
   try {
     requireAdmin(token);
 
@@ -1061,12 +1096,12 @@ ipcMain.handle('backup:gerar', async (event, token) => {
     const backupResult = await backupService.generateBackup(result.filePath);
     return backupResult;
   } catch (error) {
-    logIpcError('BACKUP', 'FALHA_GERAR_BACKUP', error, null, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('backup:restaurar', async (event, token) => {
+handleIpc('backup:restaurar', async (event, token) => {
   try {
     requireAdmin(token);
 
@@ -1087,48 +1122,46 @@ ipcMain.handle('backup:restaurar', async (event, token) => {
     const restoreResult = await backupService.restoreBackup(backupFilePath);
     return restoreResult;
   } catch (error) {
-    logIpcError('BACKUP', 'FALHA_RESTAURAR_BACKUP', error, null, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: ROTINAS DE BACKUP AUTOMÁTICO E CONFIGURAÇÃO DE DIRETÓRIO (ADMIN)
 // ============================================================================
-ipcMain.handle('backup:auto:status', async (event, token) => {
+handleIpc('backup:auto:status', async (event, token) => {
   try {
     requireAdmin(token);
     const status = backupService.getAutoBackupStatus();
     return { sucesso: true, ...status };
   } catch (error) {
-    console.error('[BACKUP_AUTO_STATUS_ERROR]', error);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('backup:auto:listar', async (event, token) => {
+handleIpc('backup:auto:listar', async (event, token) => {
   try {
     requireAdmin(token);
     const backups = backupService.listAutoBackups();
     return { sucesso: true, backups };
   } catch (error) {
-    console.error('[BACKUP_AUTO_LISTAR_ERROR]', error);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('backup:auto:executar-agora', async (event, token) => {
+handleIpc('backup:auto:executar-agora', async (event, token) => {
   try {
     requireAdmin(token);
     const res = await backupService.runAutoBackup('MANUAL');
     return { sucesso: true, backup: res };
   } catch (error) {
-    logIpcError('BACKUP', 'FALHA_AUTO_BACKUP_EXECUCAO', error, null, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('backup:auto:selecionar-pasta', async (event, token) => {
+handleIpc('backup:auto:selecionar-pasta', async (event, token) => {
   try {
     requireAdmin(token);
     const result = await dialog.showOpenDialog(mainWindow, {
@@ -1145,23 +1178,21 @@ ipcMain.handle('backup:auto:selecionar-pasta', async (event, token) => {
     const pastaAtualizada = backupService.setAutoBackupDir(novaPasta);
     return { sucesso: true, pastaDestino: pastaAtualizada };
   } catch (error) {
-    console.error('[BACKUP_AUTO_SELECIONAR_PASTA_ERROR]', error);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('backup:auto:reset-pasta', async (event, token) => {
+handleIpc('backup:auto:reset-pasta', async (event, token) => {
   try {
     requireAdmin(token);
     const pastaPadrao = backupService.resetAutoBackupDir();
     return { sucesso: true, pastaDestino: pastaPadrao };
   } catch (error) {
-    console.error('[BACKUP_AUTO_RESET_PASTA_ERROR]', error);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('backup:auto:abrir-pasta', async (event, token) => {
+handleIpc('backup:auto:abrir-pasta', async (event, token) => {
   try {
     requireAdmin(token);
     const pasta = backupService.getAutoBackupDir();
@@ -1174,12 +1205,11 @@ ipcMain.handle('backup:auto:abrir-pasta', async (event, token) => {
     }
     return { sucesso: true, pasta };
   } catch (error) {
-    console.error('[BACKUP_AUTO_ABRIR_PASTA_ERROR]', error);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('backup:auto:restaurar', async (event, caminhoArquivo, token) => {
+handleIpc('backup:auto:restaurar', async (event, caminhoArquivo, token) => {
   try {
     requireAdmin(token);
     if (!caminhoArquivo || !fs.existsSync(caminhoArquivo)) {
@@ -1188,21 +1218,29 @@ ipcMain.handle('backup:auto:restaurar', async (event, caminhoArquivo, token) => 
     const restoreResult = await backupService.restoreBackup(caminhoArquivo);
     return restoreResult;
   } catch (error) {
-    logIpcError('BACKUP', 'FALHA_AUTO_BACKUP_RESTAURAR', error, { caminhoArquivo }, token);
-    return { sucesso: false, erro: error.message };
+
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CONTROLES DE JANELA BORDERLESS (Minimizar, Maximizar, Fechar)
 // ============================================================================
-ipcMain.handle('window:minimize', () => {
+handleIpc('app:closing-backup-decision', (event, shouldClose) => {
+  if (!pendingCloseDecision || !mainWindow || event.sender !== mainWindow.webContents || typeof shouldClose !== 'boolean') return { sucesso:false };
+  const resolve = pendingCloseDecision;
+  pendingCloseDecision = null;
+  resolve(shouldClose);
+  return { sucesso:true };
+});
+
+handleIpc('window:minimize', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.minimize();
   }
 });
 
-ipcMain.handle('window:maximize', () => {
+handleIpc('window:maximize', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMaximized()) {
       mainWindow.unmaximize();
@@ -1215,49 +1253,49 @@ ipcMain.handle('window:maximize', () => {
   return false;
 });
 
-ipcMain.handle('window:close', () => {
+handleIpc('window:close', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.close();
   }
 });
 
-ipcMain.handle('window:is-maximized', () => {
+handleIpc('window:is-maximized', () => {
   return (mainWindow && !mainWindow.isDestroyed()) ? mainWindow.isMaximized() : false;
 });
 
 // ============================================================================
 // CANAIS IPC: PERSONALIZAÇÃO VISUAL, CORES E TEMAS (EXCLUSIVO GERENCIADOR)
 // ============================================================================
-ipcMain.handle('customizacao:get-config', async () => {
+handleIpc('customizacao:get-config', async () => {
   try {
     const config = customizationService.getThemeConfig();
     return { sucesso: true, dados: config };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('customizacao:save-config', async (event, config, token) => {
+handleIpc('customizacao:save-config', async (event, config, token) => {
   try {
     const user = requireGerenciador(token);
     const updated = customizationService.saveThemeConfig(config, user.id);
     return { sucesso: true, dados: updated };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('customizacao:reset-default', async (event, token) => {
+handleIpc('customizacao:reset-default', async (event, token) => {
   try {
     const user = requireGerenciador(token);
     const dados = customizationService.resetToDefault(user.id);
     return { sucesso: true, dados };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('customizacao:upload-logo', async (event, { base64Data, filename }, token) => {
+handleIpc('customizacao:upload-logo', async (event, { base64Data, filename }, token) => {
   try {
     requireGerenciador(token);
     if (!base64Data) {
@@ -1268,12 +1306,11 @@ ipcMain.handle('customizacao:upload-logo', async (event, { base64Data, filename 
     const resultado = await customizationService.saveLogo(buffer, filename || 'logo');
     return { sucesso: true, ...resultado };
   } catch (error) {
-    console.error('[CUSTOMIZACAO_UPLOAD_LOGO_ERROR]', error.message);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('customizacao:upload-login-bg', async (event, { base64Data, filename }, token) => {
+handleIpc('customizacao:upload-login-bg', async (event, { base64Data, filename }, token) => {
   try {
     requireGerenciador(token);
     if (!base64Data) {
@@ -1284,12 +1321,11 @@ ipcMain.handle('customizacao:upload-login-bg', async (event, { base64Data, filen
     const resultado = await customizationService.saveLoginBackground(buffer, filename || 'login_bg');
     return { sucesso: true, ...resultado };
   } catch (error) {
-    console.error('[CUSTOMIZACAO_UPLOAD_LOGIN_BG_ERROR]', error.message);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('customizacao:extrair-cores', async (event, { base64Data }, token) => {
+handleIpc('customizacao:extrair-cores', async (event, { base64Data }, token) => {
   try {
     requireGerenciador(token);
     if (!base64Data) {
@@ -1300,123 +1336,127 @@ ipcMain.handle('customizacao:extrair-cores', async (event, { base64Data }, token
     const resultado = await customizationService.extractColorsFromBuffer(buffer);
     return { sucesso: true, ...resultado };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: GERENCIADOR DE SISTEMA (NÍVEL MASTER • INFRAESTRUTURA & LICENÇA)
 // ============================================================================
-ipcMain.handle('gerenciador:login', async (event, { username, senha }) => {
+handleIpc('gerenciador:login', async (event, { username, senha }) => {
   try {
     const result = systemManagerService.login(username, senha);
+    sessionService.start(result);
     currentSessionUser = result.usuario;
     return { sucesso: true, dados: result };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:update-senha', async (event, { senhaAtual, novaSenha, novoUsername }, token) => {
+handleIpc('gerenciador:update-senha', async (event, { senhaAtual, novaSenha, novoUsername }, token) => {
   try {
     requireGerenciador(token);
     const res = systemManagerService.updateMasterPassword(senhaAtual, novaSenha, novoUsername);
     return { sucesso: true, ...res };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:licenca:get', async (event, token) => {
+handleIpc('gerenciador:licenca:get', async (event, token) => {
   try {
     requireGerenciador(token);
     const licenca = systemManagerService.getLicenseInfo();
     return { sucesso: true, licenca };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:licenca:ativar', async (event, { chave, titular, documento }, token) => {
+handleIpc('gerenciador:licenca:ativar', async (event, { chave, titular, documento }, token) => {
   try {
     requireGerenciador(token);
     const licenca = systemManagerService.activateLicense(chave, titular, documento);
     return { sucesso: true, licenca, mensagem: 'Chave de licença ativada com sucesso!' };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:backup-rotina:get', async (event, token) => {
+handleIpc('gerenciador:backup-rotina:get', async (event, token) => {
   try {
     requireGerenciador(token);
     const config = systemManagerService.getBackupRoutineConfig();
     return { sucesso: true, config };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:backup-rotina:save', async (event, cfg, token) => {
+handleIpc('gerenciador:backup-rotina:save', async (event, cfg, token) => {
   try {
     requireGerenciador(token);
     const config = systemManagerService.saveBackupRoutineConfig(cfg);
     startAutoBackupRoutine(); // Re-sincroniza o temporizador em tempo de execução
     return { sucesso: true, config, mensagem: 'Rotina de backup atualizada e sincronizada com sucesso!' };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:logs:list', async (event, options, token) => {
+handleIpc('gerenciador:logs:list', async (event, options, token) => {
   try {
     requireGerenciador(token);
     const dados = systemManagerService.getSystemLogs(options);
     return { sucesso: true, ...dados };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:logs:limpar', async (event, dias, token) => {
+handleIpc('gerenciador:logs:limpar', async (event, dias, token) => {
   try {
     requireGerenciador(token);
     const res = systemManagerService.clearOldLogs(dias);
     return { sucesso: true, ...res };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:diagnostico:get', async (event, token) => {
+handleIpc('gerenciador:diagnostico:get', async (event, token) => {
   try {
     requireGerenciador(token);
     const diagnostico = systemManagerService.getSystemDiagnostics();
     return { sucesso: true, diagnostico };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('gerenciador:logs:registrar', async (event, payload, token) => {
+const remoteLogWindow={start:Date.now(),count:0};
+handleIpc('gerenciador:logs:registrar', async (event, payload, token) => {
   try {
-    let user = null;
-    try { user = getUserFromToken(token); } catch (e) {}
-    systemManagerService.logEvent({
-      ...payload,
-      usuarioId: user ? user.id : (payload?.usuarioId || null)
-    });
-    return { sucesso: true };
+    if(event.sender!==mainWindow?.webContents)return {sucesso:false,erro:'Origem de diagnóstico inválida.'};
+    const user=getUserFromToken(token);
+    const allowed=['FRONTEND_WINDOW_ERROR','FRONTEND_UNHANDLED_REJECTION','FRONTEND_CAUGHT_ERROR'];
+    if(!payload||!allowed.includes(payload.acao))return {sucesso:false,erro:'Tipo de diagnóstico inválido.'};
+    const now=Date.now();
+    if(now-remoteLogWindow.start>60000){remoteLogWindow.start=now;remoteLogWindow.count=0;}
+    if(++remoteLogWindow.count>60)return {sucesso:false,erro:'Limite de diagnósticos por minuto atingido.'};
+    return systemManagerService.logEvent({nivel:'ERRO',modulo:'UI',acao:payload.acao,mensagem:payload.mensagem,erro:payload.erro,
+      contexto:{tela:payload.contexto?.tela,modal:payload.contexto?.modal,operacao:payload.contexto?.operacao},
+      origem:'renderer',usuarioId:user?.id??null,ator:{tipo:user?.cargo||'ANONIMO',id:user?.id??null},operacao:{sessao:user?sessionService.sessionId:null}});
   } catch (error) {
-    console.error('[ERRO REGISTRAR LOG REMOTO]', error.message);
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
 // ============================================================================
 // CANAIS IPC: ATUALIZAÇÕES INCREMENTAIS & PATCHES (SEM PERDA DE DADOS)
 // ============================================================================
-ipcMain.handle('patch:selecionar-arquivo', async () => {
+handleIpc('patch:selecionar-arquivo', async () => {
   try {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Selecionar Pacote de Atualização (Patch)',
@@ -1440,56 +1480,56 @@ ipcMain.handle('patch:selecionar-arquivo', async () => {
       info
     };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('patch:inspecionar', async (event, caminho) => {
+handleIpc('patch:inspecionar', async (event, caminho) => {
   try {
     const info = await patchService.inspectPatch(caminho);
     return { sucesso: true, info };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('patch:aplicar', async (event, caminho, token) => {
+handleIpc('patch:aplicar', async (event, caminho, token) => {
   try {
     requireGerenciador(token);
     const user = getUserFromToken(token);
     const resultado = await patchService.applyPatch(caminho, user ? user.id : 0);
     return resultado;
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('patch:gerar', async (event, opcoes, token) => {
+handleIpc('patch:gerar', async (event, opcoes, token) => {
   try {
     requireGerenciador(token);
     const resultado = await patchService.createPatchPackage(opcoes);
     return resultado;
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('patch:historico', async (event, token) => {
+handleIpc('patch:historico', async (event, token) => {
   try {
     requireGerenciador(token);
     const info = patchService.getCurrentVersionInfo();
     return { sucesso: true, dados: info };
   } catch (error) {
-    return { sucesso: false, erro: error.message };
+    return ipcFailure(error);
   }
 });
 
-ipcMain.handle('app:reiniciar', async () => {
+handleIpc('app:reiniciar', async () => {
   try {
     app.relaunch();
     app.exit(0);
   } catch (e) {
-    console.error('[REINICIAR_APP_ERRO]', e);
+    return ipcFailure(e);
   }
 });
 

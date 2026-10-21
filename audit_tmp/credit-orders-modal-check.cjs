@@ -1,0 +1,43 @@
+const {app,BrowserWindow}=require('electron');
+const fs=require('node:fs'),path=require('node:path');
+app.setPath('userData',path.join(__dirname,'electron-credit-orders-qa'));
+app.commandLine.appendSwitch('force-device-scale-factor','1');
+app.whenReady().then(async()=>{
+  const win=new BrowserWindow({show:false,width:1080,height:1400,webPreferences:{sandbox:true}});
+  const errors=[];win.webContents.on('console-message',(_event,level,message)=>{if(level>=3)errors.push(message);});
+  await win.loadFile(path.join(__dirname,'credit-orders-rendered.html'));
+  await new Promise(resolve=>setTimeout(resolve,700));
+  const frame=win.webContents.mainFrame.frames[0],ev=code=>frame.executeJavaScript(code);
+  const check=async(code,expected)=>{const value=await ev(code);if(value!==expected)throw Error('Expected '+expected+', got '+value);console.log('PASS',expected);};
+  const shot=async name=>{await new Promise(resolve=>setTimeout(resolve,300));fs.writeFileSync(path.join(__dirname,'credit-modal-'+name+'.png'),(await win.webContents.capturePage()).toPNG());};
+  await check(`document.querySelector('[data-modal]').getAttribute('role')`,'dialog');
+  await check(`document.querySelector('.co-main').inert`,true);
+  await shot('payments');
+  await ev(`document.querySelector('[data-close-modal]').dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true}));`);
+  await check(`document.activeElement===document.querySelector('[data-modal] summary:last-of-type')`,false);
+  await check(`document.activeElement.hasAttribute('data-review')`,true);
+  await ev(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));`);
+  await check(`document.querySelector('[data-modal-stage]').hidden`,true);
+  await check(`document.querySelector('.co-main').inert`,false);
+  await check(`document.activeElement.hasAttribute('data-open-order')`,true);
+  await shot('closed');
+  await ev(`document.querySelector('[data-open-order]').click();document.querySelector('[aria-label="Aumentar Camisa de algodão"]').click();document.querySelector('[data-next="payments"]').click();document.querySelector('[data-complete-credit]').click();`);
+  await check(`document.querySelector('[data-credit]').textContent.includes('370,00')`,true);
+  await check(`document.querySelector('[data-schedule]').textContent.includes('123,34')`,true);
+  await ev(`document.querySelector('[data-review]').click();document.querySelector('[data-save]').click();`);
+  await check(`document.querySelector('[data-review-error]').textContent.includes('motivo')`,true);
+  await ev(`document.querySelector('[data-reason]').value='Troca de produto';document.querySelector('[data-receipt-confirm]').checked=true;document.querySelector('[data-save]').click();`);
+  await check(`document.querySelector('[data-status]').textContent.includes('Nenhum pedido real')`,true);
+  await shot('review');
+  await ev(`document.documentElement.style.colorScheme='dark';`);
+  await check(`getComputedStyle(document.querySelector('[data-modal]')).backgroundColor`,'rgb(255, 255, 255)');
+  await ev(`document.querySelector('[data-next="payments"]').click();`);
+  for(const width of [736,320]){
+    win.setSize(width+50,1900);await new Promise(resolve=>setTimeout(resolve,400));
+    const geometry=await ev(`(()=>{const modal=document.querySelector('[data-modal]');return {viewport:innerWidth,width:modal.clientWidth,scroll:modal.scrollWidth,body:document.body.scrollWidth};})()`);
+    if(geometry.scroll>geometry.width||geometry.body>geometry.viewport)throw Error('Overflow '+JSON.stringify(geometry));
+    console.log('responsive',JSON.stringify(geometry));await shot(String(width));
+  }
+  if(errors.length)throw Error(errors.join('\n'));
+  win.destroy();app.exit(0);
+}).catch(error=>{console.error(error);app.exit(1);});

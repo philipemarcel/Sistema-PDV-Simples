@@ -1,0 +1,48 @@
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[SEED] Usuários padrão criados: admin e caixa1
+[SEED] Usuários padrão criados: admin e caixa1
+[DB MIGRATION] Atualizando tabela vendas para suportar operador_nome e ON DELETE SET NULL...
+[DB MIGRATION] Tabela vendas atualizada com operador_nome e ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+{
+  "databaseReadOnly": {
+    "integrity": [
+      {
+        "integrity_check": "ok"
+      }
+    ],
+    "foreignKeyErrors": 0,
+    "counts": {
+      "usuarios": 2,
+      "categorias": 3,
+      "produtos": 1,
+      "vendas": 1,
+      "itens_venda": 1,
+      "parcelas_credito": 4
+    }
+  },
+  "invalidTokenBeforeSession": null,
+  "invalidTokenAfterAdminSession": "ADMIN",
+  "noTokenAfterAdminSession": "ADMIN",
+  "disabledUserStillAuthorized": "ADMIN",
+  "cashierCostDisclosure": {
+    "list": 4,
+    "detail": 4,
+    "overview": 20,
+    "metricsPresent": false
+  },
+  "migrationBefore": {
+    "acrescimo_cartao": 40,
+    "acrescimo_loja": 10,
+    "total_acrescimo": 50
+  },
+  "migrationAfter": {
+    "acrescimo_cartao": 50,
+    "acrescimo_loja": 0,
+    "total_acrescimo": 50
+  }
+}

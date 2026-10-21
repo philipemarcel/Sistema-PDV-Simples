@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import { toCents, fromCents, positiveInteger, splitCents, validateCardFee } from '../utils/money.js';
 import { getDatabase } from '../config/database.js';
 import { PromotionService } from './promotionService.js';
 
@@ -16,255 +18,120 @@ export class SaleService {
    * Em caso de qualquer erro ou estoque insuficiente, o SQLite desfaz 100%
    * das operações via Rollback automático.
    */
-  createSale({ usuario_id, cliente_id = null, itens = [], forma_pagamento, pagamentos = [], parcelas = 1, valor_pago = null, acrescimo = 0, total_acrescimo = 0, acrescimo_cartao = undefined, acrescimo_loja = undefined }) {
-    if (!usuario_id) {
-      throw new Error('Usuário/Operador responsável pela venda é obrigatório.');
-    }
+  createSale(input) {
+    const { usuario_id, cliente_id = null, itens = [], forma_pagamento, pagamentos = [],
+      parcelas = 1, valor_pago = null, acrescimo = 0, total_acrescimo = 0,
+      acrescimo_cartao, acrescimo_loja, idempotency_key = null, a_prazo = false } = input;
+    if (!usuario_id) throw new Error('Usuário/Operador responsável pela venda é obrigatório.');
+    if (!Array.isArray(itens) || !itens.length) throw new Error('A venda deve conter pelo menos um item.');
+    const methods = ['DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'CREDITO_LOJA'];
+    if (![...methods, 'MULTIPLO'].includes(forma_pagamento)) throw new Error('Forma de pagamento inválida.');
+    const count = positiveInteger(parcelas, 'Parcelas');
+    if (count > 120) throw new Error('Número de parcelas inválido.');
+    if (['DINHEIRO', 'CARTAO_DEBITO'].includes(forma_pagamento) && count !== 1) throw new Error('Essa forma de pagamento não permite parcelamento.');
+    if (!Array.isArray(pagamentos)) throw new Error('Lista de pagamentos inválida.');
+    if ((forma_pagamento === 'CREDITO_LOJA' || (forma_pagamento === 'PIX' && (a_prazo === true || count > 1))) && !cliente_id) throw new Error('Vendas a prazo exigem um cliente vinculado.');
+    if (idempotency_key !== null && (typeof idempotency_key !== 'string' || !idempotency_key.trim() || idempotency_key.length > 128)) throw new Error('Identificador da venda inválido.');
+    const requestHash = crypto.createHash('sha256').update(JSON.stringify(input)).digest('hex');
 
-    if (!Array.isArray(itens) || itens.length === 0) {
-      throw new Error('A venda deve conter pelo menos um item.');
-    }
-
-    const formasValidas = ['DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'MULTIPLO', 'CREDITO_LOJA'];
-    if (!formasValidas.includes(forma_pagamento)) {
-      throw new Error(`Forma de pagamento inválida. Escolha entre: ${formasValidas.join(', ')}.`);
-    }
-
-    const parcelasNum = Math.max(1, parseInt(parcelas, 10) || 1);
-    if (!['CARTAO_CREDITO', 'PIX', 'CREDITO_LOJA', 'MULTIPLO'].includes(forma_pagamento) && parcelasNum > 1) {
-      throw new Error('Parcelamento permitido apenas para pagamento com Cartão de Crédito, PIX, Crediário ou Múltiplos.');
-    }
-
-    // Executa tudo dentro de uma Transação ACID no SQLite
     return this.db.transaction(() => {
-      let totalBruto = 0;
-      let totalDesconto = 0;
-      const itensProcessados = [];
-
-      // 1. Validação de estoque e cálculo de preços item por item
+      if (idempotency_key) {
+        const previous = this.db.prepare('SELECT * FROM venda_requisicoes WHERE chave = ?').get(idempotency_key);
+        if (previous) {
+          if (previous.usuario_id !== usuario_id || previous.request_hash !== requestHash) throw new Error('Identificador já utilizado por uma venda diferente.');
+          return JSON.parse(previous.resposta);
+        }
+      }
+      const operator = this.db.prepare('SELECT nome, ativo FROM usuarios WHERE id = ?').get(usuario_id);
+      if (!operator || operator.ativo !== 1) throw new Error('Operador inexistente ou inativo.');
+      if (cliente_id) {
+        const client = this.db.prepare('SELECT ativo FROM clientes WHERE id = ?').get(cliente_id);
+        if (!client || client.ativo !== 1) throw new Error('Cliente inexistente ou inativo.');
+      }
+      const grouped = new Map();
       for (const item of itens) {
-        const { produto_id, quantidade, desconto = 0 } = item;
-
-        if (!produto_id) {
-          throw new Error('ID do produto não informado em um dos itens.');
-        }
-
-        const qtd = parseInt(quantidade, 10);
-        if (isNaN(qtd) || qtd <= 0) {
-          throw new Error(`Quantidade inválida para o produto ${produto_id}.`);
-        }
-
-        // Busca o produto com bloqueio de leitura
-        const prod = this.db.prepare(`
-          SELECT id, nome, categoria_id, preco_venda, quantidade_estoque, ativo
-          FROM produtos
-          WHERE id = ?
-        `).get(produto_id);
-
-        if (!prod) {
-          throw new Error(`Produto com código/SKU "${produto_id}" não foi encontrado.`);
-        }
-
-        if (prod.ativo !== 1) {
-          throw new Error(`O produto "${prod.nome}" está inativo para vendas.`);
-        }
-
-        // Verificação estrita de estoque (Evita concorrência e estoque negativo)
-        if (prod.quantidade_estoque < qtd) {
-          throw new Error(
-            `Estoque insuficiente para o produto "${prod.nome}". Solicitado: ${qtd}, Disponível em estoque: ${prod.quantidade_estoque}.`
-          );
-        }
-
-        const precoUnit = prod.preco_venda;
-        const subtotalBruto = precoUnit * qtd;
-
-        // Se não foi passado desconto manual, verifica se há promoção ativa para o produto ou categoria
-        let descValor = Math.max(0, parseFloat(desconto) || 0);
-        if (descValor === 0) {
-          const promoCheck = this.promotionService.calculateBestDiscount(prod.id, prod.categoria_id, precoUnit);
-          if (promoCheck.desconto > 0) {
-            descValor = promoCheck.desconto * qtd;
-          }
-        }
-
-        const subtotalLiquido = Math.max(0, subtotalBruto - descValor);
-
-        totalBruto += subtotalBruto;
-        totalDesconto += descValor;
-
-        itensProcessados.push({
-          produto_id: prod.id,
-          nome: prod.nome,
-          quantidade: qtd,
-          quantidade_anterior: prod.quantidade_estoque,
-          quantidade_nova: prod.quantidade_estoque - qtd,
-          preco_unitario: precoUnit,
-          desconto_aplicado: descValor,
-          subtotal: subtotalLiquido
-        });
+        if (!item?.produto_id) throw new Error('ID do produto não informado em um dos itens.');
+        const quantity = positiveInteger(item.quantidade);
+        const discount = toCents(item.desconto ?? 0, 'Desconto');
+        const product = this.db.prepare('SELECT id, nome, categoria_id, preco_venda, preco_custo, quantidade_estoque, ativo FROM produtos WHERE id = ?').get(item.produto_id);
+        if (!product || product.ativo !== 1) throw new Error('Produto não encontrado ou inativo: ' + item.produto_id);
+        const unit = toCents(product.preco_venda, 'Preço');
+        const effectiveDiscount = discount || toCents(this.promotionService.calculateBestDiscount(product.id, product.categoria_id, product.preco_venda).desconto) * quantity;
+        if (effectiveDiscount > unit * quantity) throw new Error('O desconto não pode superar o valor do item.');
+        const row = grouped.get(product.id) || { product, quantity: 0, discount: 0, unit };
+        row.quantity += quantity;
+        row.discount += effectiveDiscount;
+        if (!Number.isSafeInteger(row.quantity) || !Number.isSafeInteger(row.unit * row.quantity)) throw new Error('Quantidade ou valor excede o limite permitido.');
+        if (row.quantity > product.quantidade_estoque) throw new Error('Estoque insuficiente para o produto "' + product.nome + '". Solicitado: ' + row.quantity + ', Disponível em estoque: ' + product.quantidade_estoque + '.');
+        grouped.set(product.id, row);
       }
-
-      // Separação contábil: Taxas de cartão repassadas vs Acréscimos próprios da loja
-      let acrescimoCartaoValor = 0;
-      let acrescimoLojaValor = 0;
-      const acrescimoInformado = Math.max(0, parseFloat(acrescimo || total_acrescimo) || 0);
-
+      const processed = [...grouped.values()].map(({ product, quantity, discount, unit }) => ({
+        produto_id: product.id, nome: product.nome, quantidade: quantity,
+        quantidade_anterior: product.quantidade_estoque, quantidade_nova: product.quantidade_estoque - quantity,
+        preco_unitario: fromCents(unit), preco_custo_unitario: fromCents(toCents(product.preco_custo, 'Custo')),
+        desconto_aplicado: fromCents(discount), desconto_base_centavos: discount, quantidade_base_desconto: quantity,
+        subtotal: fromCents(unit * quantity - discount)
+      }));
+      const gross = [...grouped.values()].reduce((sum, row) => sum + row.unit * row.quantity, 0);
+      const discount = [...grouped.values()].reduce((sum, row) => sum + row.discount, 0);
+      let cardExtra = 0, storeExtra = 0;
       if (acrescimo_cartao !== undefined || acrescimo_loja !== undefined) {
-        acrescimoCartaoValor = Math.max(0, parseFloat(acrescimo_cartao) || 0);
-        acrescimoLojaValor = Math.max(0, parseFloat(acrescimo_loja) || 0);
+        cardExtra = toCents(acrescimo_cartao ?? 0, 'Acréscimo de cartão');
+        storeExtra = toCents(acrescimo_loja ?? 0, 'Acréscimo da loja');
       } else {
-        if (forma_pagamento === 'CARTAO_CREDITO' || forma_pagamento === 'CARTAO_DEBITO') {
-          acrescimoCartaoValor = acrescimoInformado;
-          acrescimoLojaValor = 0;
-        } else if (forma_pagamento === 'CREDITO_LOJA' || forma_pagamento === 'PIX' || forma_pagamento === 'DINHEIRO') {
-          acrescimoLojaValor = acrescimoInformado;
-          acrescimoCartaoValor = 0;
-        } else if (forma_pagamento === 'MULTIPLO') {
-          const hasCartao = Array.isArray(pagamentos) && pagamentos.some(p => p.forma_pagamento === 'CARTAO_CREDITO' || p.forma_pagamento === 'CARTAO_DEBITO');
-          if (hasCartao) {
-            acrescimoCartaoValor = acrescimoInformado;
-          } else {
-            acrescimoLojaValor = acrescimoInformado;
-          }
-        }
+        const extra = toCents(acrescimo || total_acrescimo, 'Acréscimo');
+        const hasCard = forma_pagamento.startsWith('CARTAO_') || pagamentos.some(p => String(p.forma_pagamento).startsWith('CARTAO_'));
+        if (hasCard) cardExtra = extra; else storeExtra = extra;
       }
-
-      const acrescimoValor = parseFloat((acrescimoCartaoValor + acrescimoLojaValor).toFixed(2));
-      const totalLiquido = Math.max(0, (totalBruto - totalDesconto) + acrescimoValor);
-
-      // Validação de troco se pagamento for dinheiro
-      let troco = 0;
+      const total = gross - discount + cardExtra + storeExtra;
+      if (!Number.isSafeInteger(total)) throw new Error('Valor da venda excede o limite permitido.');
+      let change = 0;
       if (forma_pagamento === 'DINHEIRO' && valor_pago !== null && valor_pago !== undefined) {
-        const pago = parseFloat(valor_pago);
-        if (pago < totalLiquido) {
-          throw new Error(`Valor pago em dinheiro (R$ ${pago.toFixed(2)}) é inferior ao total da venda (R$ ${totalLiquido.toFixed(2)}).`);
-        }
-        troco = pago - totalLiquido;
+        const paid = toCents(valor_pago, 'Valor recebido');
+        if (paid < total) throw new Error('Valor pago em dinheiro é inferior ao total da venda.');
+        change = paid - total;
       }
+      const detail = pagamentos.length ? pagamentos.map(p => ({ ...p })).filter(p => !(total === 0 && pagamentos.length === 1 && forma_pagamento !== 'MULTIPLO' && p.forma_pagamento === forma_pagamento && toCents(p.valor, 'Pagamento') === 0)) : (total > 0 ? [{ forma_pagamento, valor: fromCents(total), parcelas: count, a_prazo }] : []);
+      if (forma_pagamento === 'MULTIPLO' && !detail.length) throw new Error('Informe os pagamentos da venda.');
+      let paidSum = 0;
+      const paymentRows = detail.map(p => {
+        if (!methods.includes(p.forma_pagamento)) throw new Error('Forma de pagamento do detalhamento inválida.');
+        if (forma_pagamento !== 'MULTIPLO' && p.forma_pagamento !== forma_pagamento) throw new Error('Detalhamento incompatível com a forma de pagamento.');
+        const cents = toCents(p.valor, 'Pagamento');
+        if (cents <= 0) throw new Error('Pagamento deve ser maior que zero.');
+        const installments = positiveInteger(p.parcelas ?? (forma_pagamento === 'MULTIPLO' ? 1 : count), 'Parcelas');
+        if (installments > 120 || (['DINHEIRO', 'CARTAO_DEBITO'].includes(p.forma_pagamento) && installments !== 1)) throw new Error('Parcelamento inválido.');
+        const onCredit = p.forma_pagamento === 'CREDITO_LOJA' || (p.forma_pagamento === 'PIX' && (installments > 1 || p.a_prazo === true || a_prazo === true));
+        if (onCredit && !cliente_id) throw new Error('Vendas a prazo exigem um cliente vinculado.');
+        paidSum += cents;
+        return { ...p, cents, installments, onCredit };
+      });
+      if (paidSum !== total) throw new Error('A soma dos pagamentos não corresponde ao total da venda.');
+      validateCardFee(cardExtra, paymentRows);
 
-      // 2. Registra o cabeçalho da venda com nome textual do operador
-      let operadorNome = 'Caixa';
-      if (usuario_id) {
-        const uRow = this.db.prepare('SELECT nome FROM usuarios WHERE id = ?').get(usuario_id);
-        if (uRow && uRow.nome) operadorNome = uRow.nome;
+      const id = this.db.prepare("INSERT INTO vendas(usuario_id,operador_nome,cliente_id,total_bruto,total_desconto,total_acrescimo,acrescimo_cartao,acrescimo_loja,total_liquido,forma_pagamento,parcelas,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,'CONCLUIDA')").run(usuario_id, operator.nome, cliente_id, fromCents(gross), fromCents(discount), fromCents(cardExtra + storeExtra), fromCents(cardExtra), fromCents(storeExtra), fromCents(total), forma_pagamento, count).lastInsertRowid;
+      for (const item of processed) {
+        this.db.prepare('INSERT INTO itens_venda(venda_id,produto_id,quantidade,preco_unitario,preco_custo_unitario,desconto_aplicado,desconto_base_centavos,quantidade_base_desconto,subtotal) VALUES(?,?,?,?,?,?,?,?,?)').run(id,item.produto_id,item.quantidade,item.preco_unitario,item.preco_custo_unitario,item.desconto_aplicado,item.desconto_base_centavos,item.quantidade_base_desconto,item.subtotal);
+        this.db.prepare('UPDATE produtos SET quantidade_estoque = ?, atualizado_em = CURRENT_TIMESTAMP WHERE id = ?').run(item.quantidade_nova,item.produto_id);
+        this.db.prepare("INSERT INTO movimentacoes_estoque(produto_id,tipo,quantidade,quantidade_anterior,quantidade_nova,motivo,usuario_id) VALUES(?,'VENDA',?,?,?,?,?)").run(item.produto_id,item.quantidade,item.quantidade_anterior,item.quantidade_nova,'Venda PDV #' + id,usuario_id);
       }
-
-      const insertVenda = this.db.prepare(`
-        INSERT INTO vendas (
-          usuario_id, operador_nome, cliente_id, total_bruto, total_desconto, total_acrescimo, acrescimo_cartao, acrescimo_loja, total_liquido, forma_pagamento, parcelas, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONCLUIDA')
-      `);
-      const infoVenda = insertVenda.run(
-        usuario_id,
-        operadorNome,
-        cliente_id || null,
-        totalBruto,
-        totalDesconto,
-        acrescimoValor,
-        acrescimoCartaoValor,
-        acrescimoLojaValor,
-        totalLiquido,
-        forma_pagamento,
-        parcelasNum
-      );
-      const vendaId = infoVenda.lastInsertRowid;
-
-      // 3. Insere itens da venda, baixa o estoque e registra histórico
-      const insertItem = this.db.prepare(`
-        INSERT INTO itens_venda (
-          venda_id, produto_id, quantidade, preco_unitario, desconto_aplicado, subtotal
-        ) VALUES (?, ?, ?, ?, ?, ?)
-      `);
-
-      const updateEstoque = this.db.prepare(`
-        UPDATE produtos
-        SET quantidade_estoque = ?, atualizado_em = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `);
-
-      const insertMovimentacao = this.db.prepare(`
-        INSERT INTO movimentacoes_estoque (
-          produto_id, tipo, quantidade, quantidade_anterior, quantidade_nova, motivo, usuario_id
-        ) VALUES (?, 'VENDA', ?, ?, ?, ?, ?)
-      `);
-
-      for (const it of itensProcessados) {
-        // Insere item da venda
-        insertItem.run(
-          vendaId,
-          it.produto_id,
-          it.quantidade,
-          it.preco_unitario,
-          it.desconto_aplicado,
-          it.subtotal
-        );
-
-        // Subtrai do estoque
-        updateEstoque.run(it.quantidade_nova, it.produto_id);
-
-        // Registra movimentação de auditoria
-        insertMovimentacao.run(
-          it.produto_id,
-          it.quantidade,
-          it.quantidade_anterior,
-          it.quantidade_nova,
-          `Venda PDV #${vendaId}`,
-          usuario_id
-        );
-      }
-
-      // 4. Registra detalhamento de pagamentos (suporte a múltiplos métodos e parcelamentos)
-      if (Array.isArray(pagamentos) && pagamentos.length > 0) {
-        const insertPagto = this.db.prepare(`
-          INSERT INTO venda_pagamentos (venda_id, forma_pagamento, valor, parcelas)
-          VALUES (?, ?, ?, ?)
-        `);
-        const insertParcela = this.db.prepare(`
-          INSERT INTO parcelas_credito (
-            venda_id, cliente_id, numero_parcela, total_parcelas, valor, data_vencimento, status
-          ) VALUES (?, ?, ?, ?, ?, date('now', '+' || ? || ' months', 'localtime'), 'PENDENTE')
-        `);
-
-        for (const p of pagamentos) {
-          let pValor = parseFloat(p.valor) || 0;
-          if (pagamentos.length === 1 && forma_pagamento !== 'MULTIPLO') {
-            pValor = totalLiquido;
-          }
-          if (p.forma_pagamento && pValor > 0) {
-            const pParcelas = parseInt(p.parcelas) || 1;
-            insertPagto.run(vendaId, p.forma_pagamento, pValor, pParcelas);
-            
-            if (pParcelas > 1) {
-              if (!cliente_id) {
-                throw new Error('Vendas parceladas a prazo exigem um cliente vinculado.');
-              }
-              const valorParcela = parseFloat((pValor / pParcelas).toFixed(2));
-              for (let i = 1; i <= pParcelas; i++) {
-                insertParcela.run(vendaId, cliente_id, i, pParcelas, valorParcela, i);
-              }
-            }
-          }
+      for (const payment of paymentRows) {
+        const paymentId = this.db.prepare('INSERT INTO venda_pagamentos(venda_id,forma_pagamento,valor,parcelas,a_prazo) VALUES(?,?,?,?,?)').run(id,payment.forma_pagamento,fromCents(payment.cents),payment.installments,payment.onCredit ? 1 : 0).lastInsertRowid;
+        if (payment.onCredit) {
+          splitCents(payment.cents,payment.installments).forEach((cents,index) => {
+            const today = new Date();
+            const day = today.getDate();
+            const due = new Date(today.getFullYear(), today.getMonth() + index + 1, 1);
+            due.setDate(Math.min(day, new Date(due.getFullYear(), due.getMonth() + 1, 0).getDate()));
+            const date = due.getFullYear() + '-' + String(due.getMonth()+1).padStart(2,'0') + '-' + String(due.getDate()).padStart(2,'0');
+            this.db.prepare("INSERT INTO parcelas_credito(venda_id,cliente_id,numero_parcela,total_parcelas,valor,data_vencimento,status,venda_pagamento_id) VALUES(?,?,?,?,?,?,'PENDENTE',?)").run(id,cliente_id,index+1,payment.installments,fromCents(cents),date,paymentId);
+          });
         }
       }
-
-      return {
-        id: vendaId,
-        venda_id: vendaId,
-        cliente_id: cliente_id || null,
-        total_bruto: totalBruto,
-        total_desconto: totalDesconto,
-        total_acrescimo: acrescimoValor,
-        acrescimo_cartao: acrescimoCartaoValor,
-        acrescimo_loja: acrescimoLojaValor,
-        liquido_loja: parseFloat((totalBruto - totalDesconto + acrescimoLojaValor).toFixed(2)),
-        total_liquido: totalLiquido,
-        forma_pagamento,
-        parcelas: parcelasNum,
-        troco: parseFloat(troco.toFixed(2)),
-        itens: itensProcessados
-      };
-    })();
+      const result = { id, venda_id: id, cliente_id, total_bruto: fromCents(gross), total_desconto: fromCents(discount), total_acrescimo: fromCents(cardExtra+storeExtra), acrescimo_cartao: fromCents(cardExtra), acrescimo_loja: fromCents(storeExtra), liquido_loja: fromCents(gross-discount+storeExtra), total_liquido: fromCents(total), forma_pagamento, parcelas: count, troco: fromCents(change), itens: processed };
+      if (idempotency_key) this.db.prepare('INSERT INTO venda_requisicoes(chave,usuario_id,request_hash,venda_id,resposta) VALUES(?,?,?,?,?)').run(idempotency_key,usuario_id,requestHash,id,JSON.stringify(result));
+      return result;
+    }).immediate();
   }
 
   /**
@@ -281,12 +148,14 @@ export class SaleService {
         throw new Error('Venda não encontrada.');
       }
 
-      if (venda.status === 'ESTORNADA') {
+      if (venda.status !== 'CONCLUIDA') {
         throw new Error('Esta venda já foi estornada anteriormente.');
       }
 
       // 1. Atualiza status da venda para ESTORNADA
       this.db.prepare(`UPDATE vendas SET status = 'ESTORNADA' WHERE id = ?`).run(venda_id);
+
+      this.db.prepare("UPDATE parcelas_credito SET status = 'CANCELADA' WHERE venda_id = ?").run(venda_id);
 
       // 2. Insere registro de devolução contábil
       this.db.prepare(`
@@ -366,7 +235,7 @@ export class SaleService {
         COALESCE(p.nome, 'Produto') as nome,
         COALESCE(p.nome, 'Produto') as produto_nome, 
         p.imagem_path,
-        iv.quantidade, iv.preco_unitario, iv.desconto_aplicado, iv.subtotal
+        iv.quantidade, iv.preco_unitario, iv.desconto_aplicado, iv.desconto_base_centavos, iv.quantidade_base_desconto, iv.subtotal
       FROM itens_venda iv
       LEFT JOIN produtos p ON p.id = iv.produto_id
       WHERE iv.venda_id = ?
@@ -380,7 +249,7 @@ export class SaleService {
     `).get(id);
 
     const pagamentosDetalhe = this.db.prepare(`
-      SELECT forma_pagamento, valor, COALESCE(parcelas, 1) as parcelas FROM venda_pagamentos WHERE venda_id = ? ORDER BY id ASC
+      SELECT forma_pagamento, valor, COALESCE(parcelas, 1) as parcelas, a_prazo FROM venda_pagamentos WHERE venda_id = ? ORDER BY id ASC
     `).all(id);
 
     return { 

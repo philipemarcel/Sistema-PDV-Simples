@@ -1,0 +1,24 @@
+12038:                    <div class="dash-product-item" data-product-name="${nomeEsc}" onclick="openProdutoFromDash(this.dataset.productName)" style="cursor: pointer;" title="Clique para ver ${nomeEsc} no estoque">
+12591:              <button type="button" class="btn-qty-mini" onclick="updateCartItemQty('${item.produto_id}', -1)">-</button>
+12593:              <button type="button" class="btn-qty-mini" onclick="updateCartItemQty('${item.produto_id}', 1)">+</button>
+12601:            <button class="btn-table-action" onclick="removeCartItem('${item.produto_id}')" style="color: var(--danger-red); padding: 4px 8px;">${AppIcons.trash}</button>
+13099:            <button class="btn-table-action" onclick="deleteCategory(${c.id})" style="color: var(--danger-red);"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+13256:          <div class="vg-cat-card ${isActive ? 'active' : ''}" onclick="selecionarCategoriaVisaoGeral('${cat.categoria_id}')">
+13400:            <span class="badge-category" style="cursor: pointer;" onclick="selecionarCategoriaVisaoGeral('${p.categoria_id || 'SEM_CATEGORIA'}')" title="Clique para filtrar apenas esta categoria">${escapeHtml(p.categoria_nome || 'Sem categoria')}</span>
+14436:          <button class="btn-table-action" onclick="openSaleDetails(${v.id})" title="Ver Comprovante Completo">
+14442:            <button class="btn-table-action" onclick="openRefundModal(${v.id}, ${v.total_liquido}, '${v.forma_pagamento}')" style="color: var(--danger-red); border-color: #fecaca; background: #fff;" title="Estornar com Sudo Mode">
+15233:              <button type="button" class="btn-action-secondary" style="padding: 4px 10px; font-size: 11px;" onclick="closeModal('modalGrossVsDiscountReport'); openSaleDetails(${v.id});">
+15819:            <button type="button" class="btn-table-action" onclick="openSaleDetails(${m.venda_id})" title="Ver Comprovante da Venda #${m.venda_id}" style="color: #2563eb;">
+15865:                  onclick="openStockMovementDetailsModal(${m.id})" title="Ver raio-x completo desta movimentação">
+16091:            <button class="btn-table-action" onclick="openEditPromotionModal(${p.id})" title="Editar promoção">
+16094:            <button class="btn-table-action" onclick="deletePromotion(${p.id})" style="color: var(--danger-red);" title="Excluir promoção">
+17073:                  onclick="restaurarBackupAutomaticoEspecifico('${caminhoEscaped}', '${nomeEscaped}')">
+17393:              <button class="btn-table-action" onclick="openClienteDetalhe(${c.id})" title="Ver histórico e parcelas">
+17396:              <button class="btn-table-action" onclick="openEditClienteModal(${c.id})" title="Editar dados cadastrais">
+17566:            <button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${l.parcela_id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px; margin-right: 4px;" title="Confirmar recebimento e dar baixa">
+17569:            <button type="button" class="btn-table-action" onclick="openClienteDetalhe(${l.cliente_id})" style="padding: 5px 8px; color: var(--text-main);" title="Ver histórico completo do cliente">
+17716:              <button class="btn-table-action" onclick="openSaleDetails(${v.id})" title="Ver itens comprados, valores e comprovante da venda">
+17765:              ${!paga && !cancelada ? `<button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${p.id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px;" title="Confirmar recebimento e dar baixa">
+18666:                  onclick="selecionarCorExtraida('${hex}')" title="Usar ${hex} como Cor Primária">
+18683:          <div class="preset-card-item ${isActive ? 'active' : ''}" onclick="aplicarPresetTema('${p.key}')">
+19359:                <button type="button" class="btn-investigar-log ${isErro ? 'btn-investigar-erro' : ''}" onclick="abrirModalInvestigarLog(${l.id})" title="Investigar diagnóstico detalhado deste evento">

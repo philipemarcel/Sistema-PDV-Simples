@@ -47,7 +47,7 @@ export class PromotionService {
     }));
   }
 
-  createPromotion({ nome, tipo_alvo, alvo_id, tipo_desconto, valor_desconto, data_inicio = null, data_fim = null }) {
+  _validatePromotion({nome,tipo_alvo,alvo_id,tipo_desconto,valor_desconto}) {
     if (!nome || !nome.trim()) throw new Error('O nome da promoção é obrigatório.');
     if (!['PRODUTO', 'CATEGORIA'].includes(tipo_alvo)) throw new Error('tipo_alvo deve ser "PRODUTO" ou "CATEGORIA".');
     
@@ -58,12 +58,18 @@ export class PromotionService {
 
     if (!['PORCENTAGEM', 'VALOR_FIXO'].includes(tipo_desconto)) throw new Error('tipo_desconto deve ser "PORCENTAGEM" ou "VALOR_FIXO".');
 
-    const valor = parseFloat(valor_desconto);
-    if (isNaN(valor) || valor <= 0) throw new Error('O valor do desconto deve ser maior que zero.');
+    const valor = Number(valor_desconto);
+    if (!Number.isFinite(valor) || valor <= 0) throw new Error('O valor do desconto deve ser maior que zero.');
 
     if (tipo_desconto === 'PORCENTAGEM' && valor > 100) {
       throw new Error('Desconto percentual não pode exceder 100%.');
     }
+
+    return {alvoIdStr,valor};
+  }
+
+  createPromotion({ nome, tipo_alvo, alvo_id, tipo_desconto, valor_desconto, data_inicio = null, data_fim = null }) {
+    const {alvoIdStr,valor} = this._validatePromotion({nome,tipo_alvo,alvo_id,tipo_desconto,valor_desconto});
 
     const stmt = this.db.prepare(`
       INSERT INTO promocoes (
@@ -106,22 +112,7 @@ export class PromotionService {
     const promoExistente = this.db.prepare('SELECT id FROM promocoes WHERE id = ?').get(id);
     if (!promoExistente) throw new Error('Promoção não encontrada.');
 
-    if (!nome || !nome.trim()) throw new Error('O nome da promoção é obrigatório.');
-    if (!['PRODUTO', 'CATEGORIA'].includes(tipo_alvo)) throw new Error('tipo_alvo deve ser "PRODUTO" ou "CATEGORIA".');
-    
-    const alvoIdStr = Array.isArray(alvo_id)
-      ? alvo_id.map(s => String(s).trim()).filter(Boolean).join(',')
-      : String(alvo_id || '').trim();
-    if (!alvoIdStr) throw new Error('Identificador do produto ou categoria (alvo_id) é obrigatório.');
-
-    if (!['PORCENTAGEM', 'VALOR_FIXO'].includes(tipo_desconto)) throw new Error('tipo_desconto deve ser "PORCENTAGEM" ou "VALOR_FIXO".');
-
-    const valor = parseFloat(valor_desconto);
-    if (isNaN(valor) || valor <= 0) throw new Error('O valor do desconto deve ser maior que zero.');
-
-    if (tipo_desconto === 'PORCENTAGEM' && valor > 100) {
-      throw new Error('Desconto percentual não pode exceder 100%.');
-    }
+    const {alvoIdStr,valor} = this._validatePromotion({nome,tipo_alvo,alvo_id,tipo_desconto,valor_desconto});
 
     const stmt = this.db.prepare(`
       UPDATE promocoes SET

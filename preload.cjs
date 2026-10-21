@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('api', {
   // Frente de Caixa & Vendas
   processarVenda: (dados, token) => ipcRenderer.invoke('pdv:processar-venda', dados, token),
   getVendaById: (id, token) => ipcRenderer.invoke('vendas:get-by-id', id, token),
+  prepararEdicaoPedido: (id, token) => ipcRenderer.invoke('vendas:preparar-edicao', id, token),
+  editarPedido: (dados, token) => ipcRenderer.invoke('vendas:editar-pedido', dados, token),
   estornarVenda: (dados, token) => ipcRenderer.invoke('vendas:estornar', dados, token),
 
   // Promoções
@@ -73,6 +75,12 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('app:closing-status', handler);
     return () => ipcRenderer.removeListener('app:closing-status', handler);
   },
+  onClosingBackupError: (callback) => {
+    const handler = (event, message) => callback(message);
+    ipcRenderer.on('app:closing-backup-error', handler);
+    return () => ipcRenderer.removeListener('app:closing-backup-error', handler);
+  },
+  resolveClosingBackup: (shouldClose) => ipcRenderer.invoke('app:closing-backup-decision', shouldClose),
 
   // Gestão de Usuários - Inativação e Exclusão
   deactivateUsuario: (dados, token) => ipcRenderer.invoke('admin:usuarios:deactivate', dados, token),
@@ -121,6 +129,11 @@ contextBridge.exposeInMainWorld('api', {
   limparSystemLogs: (dias, token) => ipcRenderer.invoke('gerenciador:logs:limpar', dias, token),
   getSystemDiagnostics: (token) => ipcRenderer.invoke('gerenciador:diagnostico:get', token),
   registrarLog: (payload, token) => ipcRenderer.invoke('gerenciador:logs:registrar', payload, token),
+  onOperationDiagnostic: (callback) => {
+    const handler = (_event, data) => callback(data);
+    ipcRenderer.on('diagnostic:recorded', handler);
+    return () => ipcRenderer.removeListener('diagnostic:recorded', handler);
+  },
 
   // Atualizações Incrementais (Patches)
   selecionarArquivoPatch: () => ipcRenderer.invoke('patch:selecionar-arquivo'),

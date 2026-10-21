@@ -1,0 +1,282 @@
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+{
+  "duplicateStock": {
+    "initialStock": 5,
+    "totalSold": 8,
+    "afterSale": {
+      "quantidade_estoque": 1
+    },
+    "moves": [
+      {
+        "quantidade": 4,
+        "quantidade_anterior": 5,
+        "quantidade_nova": 1
+      },
+      {
+        "quantidade": 4,
+        "quantidade_anterior": 5,
+        "quantidade_nova": 1
+      }
+    ],
+    "afterRefund": {
+      "quantidade_estoque": 9
+    }
+  },
+  "refundIPC": "ID da venda para estorno é obrigatório.",
+  "creditOneInstallment": {
+    "sale": {
+      "id": 1,
+      "venda_id": 1,
+      "cliente_id": 1,
+      "total_bruto": 10,
+      "total_desconto": 0,
+      "total_acrescimo": 0,
+      "acrescimo_cartao": 0,
+      "acrescimo_loja": 0,
+      "liquido_loja": 10,
+      "total_liquido": 10,
+      "forma_pagamento": "CREDITO_LOJA",
+      "parcelas": 1,
+      "troco": 0,
+      "itens": [
+        {
+          "produto_id": "P1",
+          "nome": "Produto 1",
+          "quantidade": 1,
+          "quantidade_anterior": 5,
+          "quantidade_nova": 4,
+          "preco_unitario": 10,
+          "desconto_aplicado": 0,
+          "subtotal": 10
+        }
+      ]
+    },
+    "parcelas": [],
+    "client": {
+      "id": 1,
+      "nome": "Cliente",
+      "apelido": null,
+      "cpf": null,
+      "telefone": null,
+      "endereco": null,
+      "ativo": 1,
+      "criado_em": "2026-10-13 15:38:04",
+      "atualizado_em": "2026-10-13 15:38:04",
+      "saldo_devedor": 0
+    }
+  },
+  "creditRefund": {
+    "total": 10,
+    "before": {
+      "client": {
+        "id": 1,
+        "nome": "Cliente",
+        "apelido": null,
+        "cpf": null,
+        "telefone": null,
+        "endereco": null,
+        "ativo": 1,
+        "criado_em": "2026-10-13 15:38:04",
+        "atualizado_em": "2026-10-13 15:38:04",
+        "saldo_devedor": 9.99
+      },
+      "parcelas": [
+        {
+          "valor": 3.33,
+          "status": "PENDENTE"
+        },
+        {
+          "valor": 3.33,
+          "status": "PENDENTE"
+        },
+        {
+          "valor": 3.33,
+          "status": "PENDENTE"
+        }
+      ]
+    },
+    "after": {
+      "client": {
+        "id": 1,
+        "nome": "Cliente",
+        "apelido": null,
+        "cpf": null,
+        "telefone": null,
+        "endereco": null,
+        "ativo": 1,
+        "criado_em": "2026-10-13 15:38:04",
+        "atualizado_em": "2026-10-13 15:38:04",
+        "saldo_devedor": 9.99
+      },
+      "parcelas": [
+        {
+          "id": 1,
+          "venda_id": 1,
+          "numero_parcela": 1,
+          "total_parcelas": 3,
+          "valor": 3.33,
+          "data_vencimento": "2026-11-13",
+          "status": "PENDENTE",
+          "data_pagamento": null,
+          "criado_em": "2026-10-13 15:38:04",
+          "venda_total": 10,
+          "venda_data": "2026-10-13 15:38:04"
+        },
+        {
+          "id": 2,
+          "venda_id": 1,
+          "numero_parcela": 2,
+          "total_parcelas": 3,
+          "valor": 3.33,
+          "data_vencimento": "2026-12-13",
+          "status": "PENDENTE",
+          "data_pagamento": null,
+          "criado_em": "2026-10-13 15:38:04",
+          "venda_total": 10,
+          "venda_data": "2026-10-13 15:38:04"
+        },
+        {
+          "id": 3,
+          "venda_id": 1,
+          "numero_parcela": 3,
+          "total_parcelas": 3,
+          "valor": 3.33,
+          "data_vencimento": "2027-01-13",
+          "status": "PENDENTE",
+          "data_pagamento": null,
+          "criado_em": "2026-10-13 15:38:04",
+          "venda_total": 10,
+          "venda_data": "2026-10-13 15:38:04"
+        }
+      ]
+    }
+  },
+  "overDiscount": {
+    "sale": {
+      "id": 1,
+      "venda_id": 1,
+      "cliente_id": null,
+      "total_bruto": 20,
+      "total_desconto": 20,
+      "total_acrescimo": 0,
+      "acrescimo_cartao": 0,
+      "acrescimo_loja": 0,
+      "liquido_loja": 0,
+      "total_liquido": 0,
+      "forma_pagamento": "PIX",
+      "parcelas": 1,
+      "troco": 0,
+      "itens": [
+        {
+          "produto_id": "P1",
+          "nome": "Produto 1",
+          "quantidade": 1,
+          "quantidade_anterior": 5,
+          "quantidade_nova": 4,
+          "preco_unitario": 10,
+          "desconto_aplicado": 20,
+          "subtotal": 0
+        },
+        {
+          "produto_id": "P2",
+          "nome": "Produto 2",
+          "quantidade": 1,
+          "quantidade_anterior": 10,
+          "quantidade_nova": 9,
+          "preco_unitario": 10,
+          "desconto_aplicado": 0,
+          "subtotal": 10
+        }
+      ]
+    },
+    "sumItemSubtotals": 10,
+    "reportMetrics": {
+      "total_bruto": 20,
+      "total_desconto": 20,
+      "total_acrescimo": 0,
+      "total_acrescimo_cartao": 0,
+      "total_acrescimo_loja": 0,
+      "total_estornado": 0,
+      "total_liquido_real": 0,
+      "total_transacionado": 0,
+      "quantidade_vendas": 1,
+      "quantidade_estornos": 0,
+      "metodo_predominante": {
+        "forma_pagamento": "PIX",
+        "quantidade": 1,
+        "valor_total": 0
+      }
+    }
+  },
+  "costHistory": {
+    "sale": 1,
+    "before": {
+      "cmv": 4,
+      "profit": 6
+    },
+    "after": {
+      "cmv": 8,
+      "profit": 2
+    }
+  },
+  "csvLimit": {
+    "salesInReport": 101,
+    "saleCsvRows": 100,
+    "movementsInReport": 101,
+    "movementCsvRows": 100
+  },
+  "customDate": {
+    "utcTime": {
+      "criado_em": "2026-10-13 01:00:00",
+      "localTime": "2026-10-12 22:00:00"
+    },
+    "rowsOnCorrectLocalDay": 0,
+    "rowsOnUtcDay": 1
+  },
+  "paymentMismatch": {
+    "total": 10,
+    "sumPayments": 1
+  },
+  "cashFloatingPoint": {
+    "error": "Valor pago em dinheiro (R$ 3.30) é inferior ao total da venda (R$ 3.30).",
+    "expectedTotal": 3.3,
+    "jsTotal": 3.3000000000000003,
+    "stockAfter": {
+      "quantidade_estoque": 5
+    }
+  },
+  "cpfCreateValidation": "CPF inválido. Informe apenas os 11 dígitos numéricos.",
+  "cpfEdit": {
+    "id": 1,
+    "nome": "Cliente",
+    "apelido": null,
+    "cpf": "123",
+    "telefone": null,
+    "endereco": null,
+    "ativo": 1,
+    "criado_em": "2026-10-13 15:38:04",
+    "atualizado_em": "2026-10-13 15:38:04",
+    "saldo_devedor": 0
+  }
+}

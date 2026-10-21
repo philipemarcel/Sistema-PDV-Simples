@@ -1,0 +1,32 @@
+
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[SEED] Usuários padrão criados: admin e caixa1
+[AUDIT_LOG ERRO] [PDV] AUDIT_VALID: AUDIT_VALID: falha controlada
+[LOG_EVENT_ERROR] Maximum call stack size exceeded
+[LOG_EVENT_ERROR] Do not know how to serialize a BigInt
+[AUDIT_LOG ERRO] [SISTEMA] AUDIT_CAUSE: AUDIT_OUTER
+[LOG_EVENT_ERROR] FOREIGN KEY constraint failed
+[LOG_EVENT_ERROR] AUDIT_DB_UNAVAILABLE
+[AUDIT_LOG CRITICO] [AUDIT] AUDIT_WITHOUT_SESSION: Evento fictício
+[IPC PDV FALHA_PROCESSAR_VENDA ERRO] Error: A venda deve conter pelo menos um item.
+    at SaleService.createSale (file:///C:/Users/phil/Documents/Nova%20pasta/src/services/saleService.js:26:55)
+    at file:///C:/Users/phil/Documents/Nova%20pasta/main.js:699:31
+    at WebContents.<anonymous> (node:electron/js2c/browser_init:2:87444)
+    at WebContents.emit (node:events:524:28)
+[AUDIT_LOG ERRO] [PDV] FALHA_PROCESSAR_VENDA: A venda deve conter pelo menos um item.
+[IMAGE_UPLOAD_ERROR] Nenhuma imagem enviada.
+[AUDIT_LOG ERRO] [UI] FRONTEND_WINDOW_ERROR: Uncaught TypeError: AUDIT_UI_UNCAUGHT
+[AUDIT_LOG ERRO] [UI] FRONTEND_UNHANDLED_REJECTION: AUDIT_UI_REJECTION
+[PROCESSO UNHANDLED REJECTION] Error: AUDIT_MAIN_REJECTION
+    at Module.runTests (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/logs-audit.mjs:83:64)
+    at async WebContents.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/main.js:175:13)
+[AUDIT_LOG CRITICO] [SISTEMA] PROCESSO_UNHANDLED_REJECTION: AUDIT_MAIN_REJECTION
+[AUDIT_LOG ERRO] [UI] AUDIT_REPEAT: AUDIT_VALID: falha controlada
+[AUDIT_LOG ERRO] [UI] AUDIT_REPEAT: AUDIT_VALID: falha controlada
+[AUDIT_LOG ERRO] [UI] AUDIT_REPEAT: AUDIT_VALID: falha controlada
+[AUDIT_LOG ERRO] [UI] AUDIT_REPEAT: AUDIT_VALID: falha controlada
+[AUDIT_LOG ERRO] [UI] AUDIT_REPEAT: AUDIT_VALID: falha controlada
+[AUDIT_LOG ERRO] [BACKUP] BACKUP_AUTO_ERRO: AUDIT_BACKUP_FAIL
+[LOG_EVENT_ERROR] FOREIGN KEY constraint failed
+LOGS_AUDIT_OK 27 scenarios

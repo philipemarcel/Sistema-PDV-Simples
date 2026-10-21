@@ -1,0 +1,38 @@
+const {app,BrowserWindow}=require('electron');
+const fs=require('node:fs'),path=require('node:path');
+app.setPath('userData',path.join(__dirname,'electron-credit-orders-qa'));
+app.commandLine.appendSwitch('force-device-scale-factor','1');
+app.whenReady().then(async()=>{
+  const win=new BrowserWindow({show:false,width:1080,height:1300,webPreferences:{sandbox:true}});
+  const errors=[];win.webContents.on('console-message',(_e,level,message)=>{if(level>=3)errors.push(message);});
+  await win.loadFile(path.join(__dirname,'credit-orders-rendered.html'));await new Promise(r=>setTimeout(r,700));
+  const frame=win.webContents.mainFrame.frames[0],ev=code=>frame.executeJavaScript(code);
+  await ev(`document.documentElement.style.colorScheme='light';`);
+  const shot=async name=>{await new Promise(r=>setTimeout(r,300));fs.writeFileSync(path.join(__dirname,'credit-orders-'+name+'.png'),(await win.webContents.capturePage()).toPNG());};
+  const assert=async(code,expected)=>{const result=await ev(code);if(!result.includes(expected))throw Error('Expected '+expected+', got '+result);console.log('PASS',expected);};
+  await shot('items');
+  await ev(`document.querySelector('[data-design="complete"] [aria-label="Aumentar Camisa de algodão"]').click();document.querySelector('[data-design="complete"] [data-next="payments"]').click();`);
+  await assert(`document.querySelector('[data-design="complete"] [data-balance-value]').textContent`,'120,00');
+  await ev(`document.querySelector('[data-design="complete"] [data-complete-credit]').click();`);
+  await assert(`document.querySelector('[data-design="complete"] [data-credit]').textContent`,'370,00');
+  await assert(`document.querySelector('[data-design="complete"] [data-schedule]').textContent`,'123,34');
+  await shot('payments');
+  await ev(`document.querySelector('[data-design="complete"] [data-review]').click();document.querySelector('[data-design="complete"] [data-save]').click();`);
+  await assert(`document.querySelector('[data-design="complete"] [data-review-error]').textContent`,'motivo');
+  await ev(`document.querySelector('[data-design="complete"] [data-reason]').value='Troca de produto e ajuste do pagamento';document.querySelector('[data-design="complete"] [data-save]').click();`);
+  await assert(`document.querySelector('[data-design="complete"] [data-review-error]').textContent`,'recebimento');
+  await ev(`document.querySelector('[data-design="complete"] [data-receipt-confirm]').checked=true;document.querySelector('[data-design="complete"] [data-save]').click();`);
+  await assert(`document.querySelector('[data-design="complete"] [data-status]').textContent`,'Nenhum pedido real');
+  await shot('review');
+  await ev(`(()=>{const button=[...document.querySelectorAll('button')].find(b=>!b.closest('.co-app')&&b.textContent==='Pagamento guiado');button.click();})()`);
+  await shot('guided');
+  console.log('stage',await ev(`JSON.stringify([...document.querySelectorAll('.co-app')].map(a=>({width:a.offsetWidth,height:a.offsetHeight})))`));
+  await ev(`document.documentElement.style.colorScheme='dark';`);
+  await assert(`getComputedStyle(document.querySelector('[data-design="guided"]')).backgroundColor`,'rgb(248, 250, 252)');
+  await assert(`getComputedStyle(document.querySelector('[data-design="guided"] .co-input')).backgroundColor`,'rgb(255, 255, 255)');
+  await assert(`getComputedStyle(document.querySelector('[data-design="guided"]')).colorScheme`,'light');
+  await assert(`getComputedStyle(document.querySelector('[data-design="guided"] [data-credit]')).fontFamily`,'JetBrains Mono');
+  await shot('dark');
+  for(const width of [736,320]){win.setSize(width+50,1300);await new Promise(r=>setTimeout(r,450));console.log('responsive',await ev(`JSON.stringify({viewport:innerWidth,body:document.body.scrollWidth,app:document.querySelector('[data-design="guided"]').scrollWidth})`));}
+  console.log('errors',JSON.stringify(errors));win.destroy();app.exit(0);
+}).catch(e=>{console.error(e);app.exit(1);});

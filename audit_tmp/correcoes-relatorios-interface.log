@@ -1,0 +1,5 @@
+
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[SEED] Usuários padrão criados: admin e caixa1
+REPORTS_SMOKE_OK 52

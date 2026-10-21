@@ -1,0 +1,19 @@
+Diagnóstico da mesa GAOMON M10K Pro — 14/10/2026
+
+Sintoma informado: pressão em zero no teste do driver GAOMON e ausência de pressão no Krita.
+Estado inicial: GAOMON 16.0.0.194 instalado; VEIKK 3.5.10.3 instalado.
+As bibliotecas WinTab de 32 e 64 bits do Windows pertenciam à VEIKK.
+O painel GAOMON reconhecia a M10K Pro; Windows Ink habilitado; Desativar Nib desmarcado.
+
+Ações autorizadas pelo usuário:
+- Desinstalador VEIKK executado; código de saída 0.
+- Driver GAOMON 16.0.0.220 baixado do domínio oficial driver.gaomon.net.
+- Assinatura digital do instalador validada antes da execução.
+- Instalação concluída; versão conferida no registro e no executável instalado.
+- Bibliotecas WinTab de 32 e 64 bits conferidas por SHA256: idênticas às do novo driver GAOMON.
+- Dispositivo virtual VEIKK não consta mais entre os dispositivos HID conectados.
+- Processos GaomonTablet, TabletServer e TabletDriver ativos após instalação.
+
+Backups nesta pasta: configurações GAOMON, kritarc e bibliotecas WinTab anteriores.
+Validação física pendente: fazer traços leves e fortes no teste de pressão GAOMON.
+A causa da ausência de pressão não fica definitivamente confirmada até o teste físico.

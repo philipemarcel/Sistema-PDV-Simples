@@ -222,7 +222,8 @@ export class CustomizationService {
 
   /**
    * Obtém a configuração de personalização atual do sistema.
-   * Se não houver configuração salva, retorna o tema padrão.
+   * Materializa o tema efetivo, inclusive valores padrão ainda não salvos.
+   * Assim uma atualização dos padrões do código não troca a identidade da loja.
    */
   getThemeConfig() {
     try {
@@ -231,12 +232,9 @@ export class CustomizationService {
       `);
       const row = stmt.get();
 
-      if (!row || !row.valor) {
-        return { ...DEFAULT_THEME_CONFIG };
-      }
-
-      const parsed = JSON.parse(row.valor);
-      return {
+      const parsed = row?.valor ? JSON.parse(row.valor) : {};
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Personalização salva inválida.');
+      const effective = {
         ...DEFAULT_THEME_CONFIG,
         ...parsed,
         colors: {
@@ -244,9 +242,15 @@ export class CustomizationService {
           ...(parsed.colors || {})
         }
       };
+      const serialized = JSON.stringify(effective);
+      if (!row || serialized !== JSON.stringify(parsed)) {
+        this.db.prepare(`INSERT INTO configuracoes(chave,valor) VALUES('customizacao_tema',?)
+          ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor,atualizado_em=CURRENT_TIMESTAMP`).run(serialized);
+      }
+      return structuredClone(effective);
     } catch (err) {
       console.error('[CUSTOMIZATION_GET_ERROR]', err.message);
-      return { ...DEFAULT_THEME_CONFIG };
+      throw new Error('Não foi possível carregar a personalização da loja: ' + err.message);
     }
   }
 
@@ -323,7 +327,7 @@ export class CustomizationService {
       } catch (e) {}
     }
 
-    return { ...DEFAULT_THEME_CONFIG };
+    return this.getThemeConfig();
   }
 
   /**

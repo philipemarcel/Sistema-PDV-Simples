@@ -1,0 +1,56 @@
+{
+  "navigation": [
+    {
+      "tab": "dashboard",
+      "visible": true
+    },
+    {
+      "tab": "caixa",
+      "visible": true
+    },
+    {
+      "tab": "clientes",
+      "visible": true
+    },
+    {
+      "tab": "estoque",
+      "visible": true
+    },
+    {
+      "tab": "promocoes",
+      "visible": true
+    },
+    {
+      "tab": "relatorios",
+      "visible": true
+    },
+    {
+      "tab": "usuarios",
+      "visible": true
+    },
+    {
+      "tab": "backup",
+      "visible": true
+    }
+  ],
+  "handlers": {
+    "inspected": 216,
+    "missing": [],
+    "duplicateIds": []
+  },
+  "xss": {
+    "executed": true,
+    "inserted": true
+  },
+  "access": {
+    "role": "CAIXA",
+    "productCostHidden": true,
+    "movementReportAllowed": true,
+    "movementCost": 4,
+    "detailAllowed": true,
+    "detailCost": 4,
+    "csvAllowed": true,
+    "csvHasCost": true
+  },
+  "consoleErrors": []
+}

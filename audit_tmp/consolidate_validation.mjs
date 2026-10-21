@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+const file='src/services/promotionService.js';let source=fs.readFileSync(file,'utf8');
+const first=source.indexOf('    if (!nome || !nome.trim())'),end=source.indexOf('    const stmt =',first);
+let validation=source.slice(first,end).replace('const valor = parseFloat(valor_desconto);','const valor = Number(valor_desconto);').replace('isNaN(valor)','!Number.isFinite(valor)');
+const replacement='    const {alvoIdStr,valor} = this._validatePromotion({nome,tipo_alvo,alvo_id,tipo_desconto,valor_desconto});\n\n';
+source=source.slice(0,first)+replacement+source.slice(end);
+const second=source.indexOf('    if (!nome || !nome.trim())'),secondEnd=source.indexOf('    const stmt =',second);
+source=source.slice(0,second)+replacement+source.slice(secondEnd);
+const insertion=source.indexOf('  createPromotion(');
+source=source.slice(0,insertion)+'  _validatePromotion({nome,tipo_alvo,alvo_id,tipo_desconto,valor_desconto}) {\n'+validation+'    return {alvoIdStr,valor};\n  }\n\n'+source.slice(insertion);
+fs.writeFileSync(file,source);
+const ui='public/index.html';let html=fs.readFileSync(ui,'utf8');
+html=html.replace('>3 Horas</span>`;',">${escapeHtml(b.tipo === 'DIARIO' ? 'Diário' : (/^\\d+H$/.test(b.tipo) ? b.tipo.replace('H',' Horas') : 'Periódico'))}</span>`;");
+html=html.replace(/^          const caminhoEscaped = b\.caminho[^\n]+\r?\n/gm,'').replace(/^          const nomeEscaped = b\.nome[^\n]+\r?\n/gm,'');
+fs.writeFileSync(ui,html);

@@ -1,0 +1,22 @@
+
+> pdv-sistema@1.2.1 test
+> node scripts/run_tests.cjs tests/application.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: interface Electron e IPC: venda única, crediário, estorno, estoque e permissões
+ok 1 - interface Electron e IPC: venda única, crediário, estorno, estoque e permissões
+  ---
+  duration_ms: 5532.7837
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6095.5618

@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+if (!process.env.PDV_TEST_ROOT) throw new Error('Execute os testes por npm test para garantir o isolamento dos dados.');
+const temp = path.join(process.env.PDV_TEST_ROOT,String(process.pid));
+fs.mkdirSync(temp,{recursive:true});
+process.env.DB_PATH = path.join(temp,'pdv.db');
+process.env.UPLOAD_DIR = path.join(temp,'uploads');
+process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
+const { getDatabase } = await import('../src/config/database.js');
+const { seedUsers } = await import('../src/db/seed.js');
+seedUsers(getDatabase());

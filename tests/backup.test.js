@@ -14,6 +14,7 @@ test('BackupService: Geração e Restauração de Cópia de Segurança', async (
   const uploadsDir = path.join(tempDir, 'uploads', 'produtos');
   fs.mkdirSync(uploadsDir, { recursive: true });
 
+  closeDatabase();
   process.env.DB_PATH = dbPath;
   process.env.UPLOAD_DIR = path.join(tempDir, 'uploads');
 

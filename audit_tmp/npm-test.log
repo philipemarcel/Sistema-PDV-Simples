@@ -1,0 +1,328 @@
+
+> pdv-sistema@1.1.0 test
+> node --test tests/**/*.test.js
+
+node:internal/modules/esm/resolve:271
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\src\app.js' imported from C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\tests\auth.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:861:10)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:746:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:162:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:252:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+}
+
+Node.js v24.15.0
+✖ tests\auth.test.js (189.2951ms)
+✖ BackupService: Geração e Restauração de Cópia de Segurança (22.817ms)
+✖ CustomizationService: Gestão Visual, Extração de Cores e WCAG (16.3444ms)
+node:internal/modules/esm/resolve:271
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\src\app.js' imported from C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\tests\inventory.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:861:10)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:746:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:162:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:252:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+}
+
+Node.js v24.15.0
+✖ tests\inventory.test.js (222.557ms)
+▶ PatchService: Atualizações Incrementais sem Perda de Dados
+  ✖ 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+  ✖ 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+  ✖ 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+  ✖ 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+  ✖ 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+✖ PatchService: Atualizações Incrementais sem Perda de Dados (19.4738ms)
+node:internal/modules/esm/resolve:271
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\src\app.js' imported from C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\tests\reports_promotions.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:861:10)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:746:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:162:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:252:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+}
+
+Node.js v24.15.0
+✖ tests\reports_promotions.test.js (219.0581ms)
+node:internal/modules/esm/resolve:271
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\src\app.js' imported from C:\Users\phil\Documents\Nova pasta\audit_tmp\test_project\tests\sales.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:861:10)
+    at defaultResolve (node:internal/modules/esm/resolve:988:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:697:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:714:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:746:52)
+    at #resolve (node:internal/modules/esm/loader:679:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:599:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:162:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:252:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+}
+
+Node.js v24.15.0
+✖ tests\sales.test.js (213.3944ms)
+▶ Relatório de Movimentações de Estoque (Entradas & Saídas)
+  ✖ 1. Deve listar todas as movimentações de estoque com KPIs consolidados
+  ✖ 2. Deve filtrar corretamente apenas ENTRADAS de estoque
+  ✖ 3. Deve filtrar corretamente apenas SAÍDAS de estoque
+  ✖ 4. Deve filtrar especificamente por SAÍDA POR VENDA (PDV)
+  ✖ 5. Deve filtrar especificamente por SAÍDA MANUAL (Ajuste / Baixa)
+  ✖ 6. Deve filtrar por busca textual (nome do produto ou código)
+  ✖ 7. Deve carregar detalhes completos de uma movimentação com dados de Venda vinculada
+  ✖ 8. Deve exportar extrato de movimentações em CSV formatado com BOM UTF-8
+✖ Relatório de Movimentações de Estoque (Entradas & Saídas) (17.9187ms)
+▶ Visão Geral do Estoque e Panorama por Categorias
+  ✖ deve retornar a estrutura completa de totais, categorias e produtos
+  ✖ deve calcular corretamente a quantidade de unidades físicas por categoria
+  ✖ deve contabilizar alertas de estoque esgotado e estoque baixo nos totais
+  ✖ deve manter o alias getStockMetrics() compatível com getInventoryMetrics()
+✖ Visão Geral do Estoque e Panorama por Categorias (16.5504ms)
+✖ SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs (9.3751ms)
+ℹ tests 24
+ℹ suites 3
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 17
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 573.899
+
+✖ failing tests:
+
+test at tests\auth.test.js:1:1
+✖ tests\auth.test.js (189.2951ms)
+  'test failed'
+
+test at tests\backup.test.js:9:1
+✖ BackupService: Geração e Restauração de Cópia de Segurança (22.817ms)
+  Error: The module '\\?\C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\build\Release\better_sqlite3.node'
+  was compiled against a different Node.js version using
+  NODE_MODULE_VERSION 132. This version of Node.js requires
+  NODE_MODULE_VERSION 137. Please try re-compiling or re-installing
+  the module (for instance, using `npm rebuild` or `npm install`).
+      at Object..node (node:internal/modules/cjs/loader:1988:18)
+      at Module.load (node:internal/modules/cjs/loader:1553:32)
+      at Module._load (node:internal/modules/cjs/loader:1355:12)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.require (node:internal/modules/cjs/loader:1576:12)
+      at require (node:internal/modules/helpers:153:16)
+      at bindings (C:\Users\phil\Documents\Nova pasta\node_modules\bindings\bindings.js:112:48)
+      at new Database (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\database.js:48:64)
+      at getDatabase (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/config/database.js:371:14)
+      at TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/backup.test.js:20:14) {
+    code: 'ERR_DLOPEN_FAILED'
+  }
+
+test at tests\customization.test.js:8:1
+✖ CustomizationService: Gestão Visual, Extração de Cores e WCAG (16.3444ms)
+  Error: The module '\\?\C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\build\Release\better_sqlite3.node'
+  was compiled against a different Node.js version using
+  NODE_MODULE_VERSION 132. This version of Node.js requires
+  NODE_MODULE_VERSION 137. Please try re-compiling or re-installing
+  the module (for instance, using `npm rebuild` or `npm install`).
+      at Object..node (node:internal/modules/cjs/loader:1988:18)
+      at Module.load (node:internal/modules/cjs/loader:1553:32)
+      at Module._load (node:internal/modules/cjs/loader:1355:12)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.require (node:internal/modules/cjs/loader:1576:12)
+      at require (node:internal/modules/helpers:153:16)
+      at bindings (C:\Users\phil\Documents\Nova pasta\node_modules\bindings\bindings.js:112:48)
+      at new Database (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\database.js:48:64)
+      at getDatabase (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/config/database.js:371:14)
+      at TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/customization.test.js:9:14) {
+    code: 'ERR_DLOPEN_FAILED'
+  }
+
+test at tests\inventory.test.js:1:1
+✖ tests\inventory.test.js (222.557ms)
+  'test failed'
+
+test at tests\patchService.test.js:60:3
+✖ 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+  'test did not finish before its parent and was cancelled'
+
+test at tests\patchService.test.js:84:3
+✖ 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+  'test did not finish before its parent and was cancelled'
+
+test at tests\patchService.test.js:94:3
+✖ 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+  'test did not finish before its parent and was cancelled'
+
+test at tests\patchService.test.js:117:3
+✖ 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+  'test did not finish before its parent and was cancelled'
+
+test at tests\patchService.test.js:129:3
+✖ 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+  'test did not finish before its parent and was cancelled'
+
+test at tests\patchService.test.js:10:1
+✖ PatchService: Atualizações Incrementais sem Perda de Dados (19.4738ms)
+  Error: The module '\\?\C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\build\Release\better_sqlite3.node'
+  was compiled against a different Node.js version using
+  NODE_MODULE_VERSION 132. This version of Node.js requires
+  NODE_MODULE_VERSION 137. Please try re-compiling or re-installing
+  the module (for instance, using `npm rebuild` or `npm install`).
+      at Object..node (node:internal/modules/cjs/loader:1988:18)
+      at Module.load (node:internal/modules/cjs/loader:1553:32)
+      at Module._load (node:internal/modules/cjs/loader:1355:12)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.require (node:internal/modules/cjs/loader:1576:12)
+      at require (node:internal/modules/helpers:153:16)
+      at bindings (C:\Users\phil\Documents\Nova pasta\node_modules\bindings\bindings.js:112:48)
+      at new Database (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\database.js:48:64)
+      at getDatabase (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/config/database.js:371:14)
+      at SuiteContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/patchService.test.js:19:14) {
+    code: 'ERR_DLOPEN_FAILED'
+  }
+
+test at tests\reports_promotions.test.js:1:1
+✖ tests\reports_promotions.test.js (219.0581ms)
+  'test failed'
+
+test at tests\sales.test.js:1:1
+✖ tests\sales.test.js (213.3944ms)
+  'test failed'
+
+test at tests\stockMovementsReport.test.js:100:3
+✖ 1. Deve listar todas as movimentações de estoque com KPIs consolidados
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:112:3
+✖ 2. Deve filtrar corretamente apenas ENTRADAS de estoque
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:122:3
+✖ 3. Deve filtrar corretamente apenas SAÍDAS de estoque
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:132:3
+✖ 4. Deve filtrar especificamente por SAÍDA POR VENDA (PDV)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:142:3
+✖ 5. Deve filtrar especificamente por SAÍDA MANUAL (Ajuste / Baixa)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:152:3
+✖ 6. Deve filtrar por busca textual (nome do produto ou código)
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:164:3
+✖ 7. Deve carregar detalhes completos de uma movimentação com dados de Venda vinculada
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:188:3
+✖ 8. Deve exportar extrato de movimentações em CSV formatado com BOM UTF-8
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockMovementsReport.test.js:8:1
+✖ Relatório de Movimentações de Estoque (Entradas & Saídas) (17.9187ms)
+  Error: The module '\\?\C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\build\Release\better_sqlite3.node'
+  was compiled against a different Node.js version using
+  NODE_MODULE_VERSION 132. This version of Node.js requires
+  NODE_MODULE_VERSION 137. Please try re-compiling or re-installing
+  the module (for instance, using `npm rebuild` or `npm install`).
+      at Object..node (node:internal/modules/cjs/loader:1988:18)
+      at Module.load (node:internal/modules/cjs/loader:1553:32)
+      at Module._load (node:internal/modules/cjs/loader:1355:12)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.require (node:internal/modules/cjs/loader:1576:12)
+      at require (node:internal/modules/helpers:153:16)
+      at bindings (C:\Users\phil\Documents\Nova pasta\node_modules\bindings\bindings.js:112:48)
+      at new Database (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\database.js:48:64)
+      at getDatabase (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/config/database.js:371:14)
+      at SuiteContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/stockMovementsReport.test.js:18:10) {
+    code: 'ERR_DLOPEN_FAILED'
+  }
+
+test at tests\stockOverview.test.js:73:3
+✖ deve retornar a estrutura completa de totais, categorias e produtos
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockOverview.test.js:85:3
+✖ deve calcular corretamente a quantidade de unidades físicas por categoria
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockOverview.test.js:99:3
+✖ deve contabilizar alertas de estoque esgotado e estoque baixo nos totais
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockOverview.test.js:106:3
+✖ deve manter o alias getStockMetrics() compatível com getInventoryMetrics()
+  'test did not finish before its parent and was cancelled'
+
+test at tests\stockOverview.test.js:6:1
+✖ Visão Geral do Estoque e Panorama por Categorias (16.5504ms)
+  Error: The module '\\?\C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\build\Release\better_sqlite3.node'
+  was compiled against a different Node.js version using
+  NODE_MODULE_VERSION 132. This version of Node.js requires
+  NODE_MODULE_VERSION 137. Please try re-compiling or re-installing
+  the module (for instance, using `npm rebuild` or `npm install`).
+      at Object..node (node:internal/modules/cjs/loader:1988:18)
+      at Module.load (node:internal/modules/cjs/loader:1553:32)
+      at Module._load (node:internal/modules/cjs/loader:1355:12)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.require (node:internal/modules/cjs/loader:1576:12)
+      at require (node:internal/modules/helpers:153:16)
+      at bindings (C:\Users\phil\Documents\Nova pasta\node_modules\bindings\bindings.js:112:48)
+      at new Database (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\database.js:48:64)
+      at getDatabase (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/config/database.js:371:14)
+      at SuiteContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/stockOverview.test.js:16:10) {
+    code: 'ERR_DLOPEN_FAILED'
+  }
+
+test at tests\systemManager.test.js:6:1
+✖ SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs (9.3751ms)
+  Error: The module '\\?\C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\build\Release\better_sqlite3.node'
+  was compiled against a different Node.js version using
+  NODE_MODULE_VERSION 132. This version of Node.js requires
+  NODE_MODULE_VERSION 137. Please try re-compiling or re-installing
+  the module (for instance, using `npm rebuild` or `npm install`).
+      at Object..node (node:internal/modules/cjs/loader:1988:18)
+      at Module.load (node:internal/modules/cjs/loader:1553:32)
+      at Module._load (node:internal/modules/cjs/loader:1355:12)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+      at Module.require (node:internal/modules/cjs/loader:1576:12)
+      at require (node:internal/modules/helpers:153:16)
+      at bindings (C:\Users\phil\Documents\Nova pasta\node_modules\bindings\bindings.js:112:48)
+      at new Database (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\database.js:48:64)
+      at getDatabase (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/config/database.js:371:14)
+      at TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/systemManager.test.js:7:14) {
+    code: 'ERR_DLOPEN_FAILED'
+  }

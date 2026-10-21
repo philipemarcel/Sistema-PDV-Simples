@@ -1,0 +1,87 @@
+
+> pdv-sistema@1.2.2 test
+> node scripts/run_tests.cjs tests/systemManager.test.js tests/auth.test.js tests/application.test.js tests/reports_ui.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: interface Electron e IPC: venda única, crediário, estorno, estoque e permissões
+ok 1 - interface Electron e IPC: venda única, crediário, estorno, estoque e permissões
+  ---
+  duration_ms: 14971.1576
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: login seguro, token inventado e logout
+ok 2 - login seguro, token inventado e logout
+  ---
+  duration_ms: 205.9708
+  ...
+# Subtest: cargo vigente, bloqueio e mudança de senha invalidam privilégios
+ok 3 - cargo vigente, bloqueio e mudança de senha invalidam privilégios
+  ---
+  duration_ms: 99.0655
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: relatórios no Electron: conciliação, modais, paginação, datas e exportação completa
+ok 4 - relatórios no Electron: conciliação, modais, paginação, datas e exportação completa
+  ---
+  duration_ms: 13941.1874
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+    # Subtest: 1. Credenciais Master e Isolamento da tabela de operadores
+    ok 1 - 1. Credenciais Master e Isolamento da tabela de operadores
+      ---
+      duration_ms: 1.0177
+      ...
+    # Subtest: 2. Autenticação Master com sucesso e falhas
+    ok 2 - 2. Autenticação Master com sucesso e falhas
+      ---
+      duration_ms: 208.6267
+      ...
+    # Subtest: 3. Atualização da Senha Mestre do Gerenciador
+    ok 3 - 3. Atualização da Senha Mestre do Gerenciador
+      ---
+      duration_ms: 650.9469
+      ...
+    # Subtest: 4. Licença do Sistema: Leitura e Ativação
+    ok 4 - 4. Licença do Sistema: Leitura e Ativação
+      ---
+      duration_ms: 2.7708
+      ...
+    # Subtest: 5. Rotina de Backup: Consulta e Configuração
+    ok 5 - 5. Rotina de Backup: Consulta e Configuração
+      ---
+      duration_ms: 2.2872
+      ...
+    # Subtest: 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+    ok 6 - 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+      ---
+      duration_ms: 7.1837
+      ...
+    # Subtest: 7. Diagnósticos do Sistema
+    ok 7 - 7. Diagnósticos do Sistema
+      ---
+      duration_ms: 2.8258
+      ...
+    1..7
+ok 5 - SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+  ---
+  duration_ms: 982.23
+  ...
+1..5
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15682.5975

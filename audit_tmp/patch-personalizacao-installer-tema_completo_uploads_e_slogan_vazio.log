@@ -1,0 +1,327 @@
+﻿2026-10-20 17:08:16.480   Log opened. (Time zone: UTC-03:00)
+2026-10-20 17:08:16.480   Setup version: Inno Setup version 6.7.1
+2026-10-20 17:08:16.480   Original Setup EXE: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\Patch_Preservacao_Isolado.exe
+2026-10-20 17:08:16.480   Setup command line: /SL5="$170960,2521451,875008,C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\Patch_Preservacao_Isolado.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS "/DIR=C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao" "/LOG=C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-personalizacao-installer-tema_completo_uploads_e_slogan_vazio.log"
+2026-10-20 17:08:16.481   Windows version: 10.0.26200
+2026-10-20 17:08:16.481   Windows architecture: x64 (64-bit)
+2026-10-20 17:08:16.481   Machine types supported by system: x86 x64
+2026-10-20 17:08:16.481   User privileges: None
+2026-10-20 17:08:16.486   Administrative install mode: No
+2026-10-20 17:08:16.486   Install mode root key: HKEY_CURRENT_USER
+2026-10-20 17:08:16.486   64-bit install mode: Yes
+2026-10-20 17:08:16.486   RedirectionGuard status for current process: Enabled in enforcing mode
+2026-10-20 17:08:16.489   Created temporary directory: C:\Users\phil\AppData\Local\Packages\sandbox.{c69cc75d-5044-4a0d-ad7a-290745c3e44e}\AC\Temp\is-9TGRWT4HVY.tmp
+2026-10-20 17:08:16.496   -- DLL function import --
+2026-10-20 17:08:16.496   Function and DLL name: SetEnvironmentVariableW@kernel32.dll
+2026-10-20 17:08:16.496   Importing the DLL function. Dest DLL name: kernel32.dll
+2026-10-20 17:08:16.496   Successfully imported the DLL function. Delay loaded? No
+2026-10-20 17:08:16.496   -- DLL function import --
+2026-10-20 17:08:16.496   Function and DLL name: SetEnvironmentVariableW@kernel32.dll
+2026-10-20 17:08:16.496   Importing the DLL function. Dest DLL name: kernel32.dll
+2026-10-20 17:08:16.496   Successfully imported the DLL function. Delay loaded? No
+2026-10-20 17:08:16.766   Extracting temporary file: C:\Users\phil\AppData\Local\Packages\sandbox.{c69cc75d-5044-4a0d-ad7a-290745c3e44e}\AC\Temp\is-9TGRWT4HVY.tmp\preserve_customization.cjs
+2026-10-20 17:08:17.322   Starting the installation process.
+2026-10-20 17:08:17.330   -- File entry --
+2026-10-20 17:08:17.330   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\main.js
+2026-10-20 17:08:17.336   Time stamp of our file: 2026-10-20 16:01:40.000
+2026-10-20 17:08:17.336   Dest file exists.
+2026-10-20 17:08:17.337   Time stamp of existing file: 2026-10-20 16:01:40.045
+2026-10-20 17:08:17.337   Installing the file.
+2026-10-20 17:08:17.354   Successfully installed the file.
+2026-10-20 17:08:17.355   -- File entry --
+2026-10-20 17:08:17.355   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\preload.cjs
+2026-10-20 17:08:17.356   Time stamp of our file: 2026-10-20 15:51:34.000
+2026-10-20 17:08:17.356   Dest file exists.
+2026-10-20 17:08:17.356   Time stamp of existing file: 2026-10-20 15:51:34.742
+2026-10-20 17:08:17.357   Installing the file.
+2026-10-20 17:08:17.364   Successfully installed the file.
+2026-10-20 17:08:17.365   -- File entry --
+2026-10-20 17:08:17.365   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\package.json
+2026-10-20 17:08:17.367   Time stamp of our file: 2026-10-20 17:02:44.000
+2026-10-20 17:08:17.367   Dest file exists.
+2026-10-20 17:08:17.367   Time stamp of existing file: 2026-10-20 17:02:44.713
+2026-10-20 17:08:17.367   Installing the file.
+2026-10-20 17:08:17.373   Successfully installed the file.
+2026-10-20 17:08:17.373   -- File entry --
+2026-10-20 17:08:17.374   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\credit-order.css
+2026-10-20 17:08:17.375   Time stamp of our file: 2026-10-13 20:21:10.000
+2026-10-20 17:08:17.375   Dest file exists.
+2026-10-20 17:08:17.375   Time stamp of existing file: 2026-10-13 20:21:11.820
+2026-10-20 17:08:17.376   Installing the file.
+2026-10-20 17:08:17.383   Successfully installed the file.
+2026-10-20 17:08:17.383   -- File entry --
+2026-10-20 17:08:17.385   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\credit-order.js
+2026-10-20 17:08:17.386   Time stamp of our file: 2026-10-20 14:36:10.000
+2026-10-20 17:08:17.386   Dest file exists.
+2026-10-20 17:08:17.387   Time stamp of existing file: 2026-10-20 14:36:11.026
+2026-10-20 17:08:17.387   Installing the file.
+2026-10-20 17:08:17.394   Successfully installed the file.
+2026-10-20 17:08:17.394   -- File entry --
+2026-10-20 17:08:17.395   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\diagnostics.js
+2026-10-20 17:08:17.396   Time stamp of our file: 2026-10-20 16:01:02.000
+2026-10-20 17:08:17.396   Dest file exists.
+2026-10-20 17:08:17.396   Time stamp of existing file: 2026-10-20 16:01:02.736
+2026-10-20 17:08:17.397   Installing the file.
+2026-10-20 17:08:17.403   Successfully installed the file.
+2026-10-20 17:08:17.403   -- File entry --
+2026-10-20 17:08:17.404   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\index.html
+2026-10-20 17:08:17.405   Time stamp of our file: 2026-10-20 16:01:04.000
+2026-10-20 17:08:17.406   Dest file exists.
+2026-10-20 17:08:17.406   Time stamp of existing file: 2026-10-20 16:01:04.618
+2026-10-20 17:08:17.406   Installing the file.
+2026-10-20 17:08:17.439   Successfully installed the file.
+2026-10-20 17:08:17.439   -- File entry --
+2026-10-20 17:08:17.440   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\modal-dialog.js
+2026-10-20 17:08:17.440   Time stamp of our file: 2026-10-13 19:25:40.000
+2026-10-20 17:08:17.440   Dest file exists.
+2026-10-20 17:08:17.441   Time stamp of existing file: 2026-10-13 19:25:41.883
+2026-10-20 17:08:17.442   Installing the file.
+2026-10-20 17:08:17.448   Successfully installed the file.
+2026-10-20 17:08:17.448   -- File entry --
+2026-10-20 17:08:17.448   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\sqlite-date.js
+2026-10-20 17:08:17.449   Time stamp of our file: 2026-10-20 14:18:28.000
+2026-10-20 17:08:17.449   Dest file exists.
+2026-10-20 17:08:17.450   Time stamp of existing file: 2026-10-20 14:18:28.998
+2026-10-20 17:08:17.450   Installing the file.
+2026-10-20 17:08:17.456   Successfully installed the file.
+2026-10-20 17:08:17.456   -- File entry --
+2026-10-20 17:08:17.457   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\brand_dc_logo.png
+2026-10-20 17:08:17.458   Time stamp of our file: 2026-09-20 04:31:24.000
+2026-10-20 17:08:17.458   Dest file exists.
+2026-10-20 17:08:17.458   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.458   -- File entry --
+2026-10-20 17:08:17.458   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\logo.png
+2026-10-20 17:08:17.459   Time stamp of our file: 2026-10-06 15:34:54.000
+2026-10-20 17:08:17.459   Dest file exists.
+2026-10-20 17:08:17.459   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.459   -- File entry --
+2026-10-20 17:08:17.459   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\logo_cropped.png
+2026-10-20 17:08:17.460   Time stamp of our file: 2026-09-20 04:30:14.000
+2026-10-20 17:08:17.460   Dest file exists.
+2026-10-20 17:08:17.460   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.460   -- File entry --
+2026-10-20 17:08:17.461   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\logo_dusty_rose.png
+2026-10-20 17:08:17.462   Time stamp of our file: 2026-09-20 04:54:40.000
+2026-10-20 17:08:17.462   Dest file exists.
+2026-10-20 17:08:17.462   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.463   -- File entry --
+2026-10-20 17:08:17.463   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\logo_vector_gradient.png
+2026-10-20 17:08:17.464   Time stamp of our file: 2026-10-06 15:34:54.000
+2026-10-20 17:08:17.464   Dest file exists.
+2026-10-20 17:08:17.464   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.464   -- File entry --
+2026-10-20 17:08:17.465   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\phystems_logo.png
+2026-10-20 17:08:17.465   Time stamp of our file: 2026-10-06 15:31:58.000
+2026-10-20 17:08:17.465   Dest file exists.
+2026-10-20 17:08:17.465   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.466   -- File entry --
+2026-10-20 17:08:17.466   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\phystems_logo_transparent.png
+2026-10-20 17:08:17.467   Time stamp of our file: 2026-10-06 15:34:54.000
+2026-10-20 17:08:17.467   Dest file exists.
+2026-10-20 17:08:17.467   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.467   -- File entry --
+2026-10-20 17:08:17.468   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\phystems_p_icon.png
+2026-10-20 17:08:17.468   Time stamp of our file: 2026-10-06 15:34:54.000
+2026-10-20 17:08:17.468   Dest file exists.
+2026-10-20 17:08:17.468   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.468   -- File entry --
+2026-10-20 17:08:17.469   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\login-bg.jpg
+2026-10-20 17:08:17.470   Time stamp of our file: 2026-10-06 15:31:36.000
+2026-10-20 17:08:17.470   Dest file exists.
+2026-10-20 17:08:17.470   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.470   -- File entry --
+2026-10-20 17:08:17.471   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\phystems_tech_bg.jpg
+2026-10-20 17:08:17.471   Time stamp of our file: 2026-10-06 15:31:36.000
+2026-10-20 17:08:17.472   Dest file exists.
+2026-10-20 17:08:17.472   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.472   -- File entry --
+2026-10-20 17:08:17.474   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\public\favicon.ico
+2026-10-20 17:08:17.476   Time stamp of our file: 2026-09-13 20:16:56.000
+2026-10-20 17:08:17.476   Dest file exists.
+2026-10-20 17:08:17.476   Skipping due to "onlyifdoesntexist" flag.
+2026-10-20 17:08:17.476   -- File entry --
+2026-10-20 17:08:17.478   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\config\database.js
+2026-10-20 17:08:17.479   Time stamp of our file: 2026-10-20 13:46:28.000
+2026-10-20 17:08:17.479   Dest file exists.
+2026-10-20 17:08:17.479   Time stamp of existing file: 2026-10-20 13:46:28.185
+2026-10-20 17:08:17.479   Installing the file.
+2026-10-20 17:08:17.567   Successfully installed the file.
+2026-10-20 17:08:17.567   -- File entry --
+2026-10-20 17:08:17.568   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\config\env.js
+2026-10-20 17:08:17.569   Time stamp of our file: 2026-10-13 13:14:20.000
+2026-10-20 17:08:17.569   Dest file exists.
+2026-10-20 17:08:17.569   Time stamp of existing file: 2026-10-13 13:14:21.835
+2026-10-20 17:08:17.569   Installing the file.
+2026-10-20 17:08:17.575   Successfully installed the file.
+2026-10-20 17:08:17.576   -- File entry --
+2026-10-20 17:08:17.578   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\config\version.js
+2026-10-20 17:08:17.579   Time stamp of our file: 2026-10-13 13:01:20.000
+2026-10-20 17:08:17.579   Dest file exists.
+2026-10-20 17:08:17.579   Time stamp of existing file: 2026-10-13 13:01:21.553
+2026-10-20 17:08:17.579   Installing the file.
+2026-10-20 17:08:17.583   Successfully installed the file.
+2026-10-20 17:08:17.583   -- File entry --
+2026-10-20 17:08:17.583   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\db\schema.sql
+2026-10-20 17:08:17.585   Time stamp of our file: 2026-10-20 13:46:26.000
+2026-10-20 17:08:17.585   Dest file exists.
+2026-10-20 17:08:17.585   Time stamp of existing file: 2026-10-20 13:46:27.734
+2026-10-20 17:08:17.585   Installing the file.
+2026-10-20 17:08:17.590   Successfully installed the file.
+2026-10-20 17:08:17.590   -- File entry --
+2026-10-20 17:08:17.592   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\db\seed.js
+2026-10-20 17:08:17.593   Time stamp of our file: 2026-09-13 16:49:32.000
+2026-10-20 17:08:17.593   Dest file exists.
+2026-10-20 17:08:17.593   Time stamp of existing file: 2026-09-13 16:49:33.040
+2026-10-20 17:08:17.593   Installing the file.
+2026-10-20 17:08:17.598   Successfully installed the file.
+2026-10-20 17:08:17.598   -- File entry --
+2026-10-20 17:08:17.598   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\authService.js
+2026-10-20 17:08:17.599   Time stamp of our file: 2026-10-20 15:49:52.000
+2026-10-20 17:08:17.599   Dest file exists.
+2026-10-20 17:08:17.600   Time stamp of existing file: 2026-10-20 15:49:53.133
+2026-10-20 17:08:17.600   Installing the file.
+2026-10-20 17:08:17.606   Successfully installed the file.
+2026-10-20 17:08:17.606   -- File entry --
+2026-10-20 17:08:17.607   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\backupScheduler.js
+2026-10-20 17:08:17.607   Time stamp of our file: 2026-10-13 13:10:10.000
+2026-10-20 17:08:17.607   Dest file exists.
+2026-10-20 17:08:17.607   Time stamp of existing file: 2026-10-13 13:10:10.893
+2026-10-20 17:08:17.608   Installing the file.
+2026-10-20 17:08:17.612   Successfully installed the file.
+2026-10-20 17:08:17.612   -- File entry --
+2026-10-20 17:08:17.613   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\backupService.js
+2026-10-20 17:08:17.614   Time stamp of our file: 2026-10-13 13:33:32.000
+2026-10-20 17:08:17.614   Dest file exists.
+2026-10-20 17:08:17.615   Time stamp of existing file: 2026-10-13 13:33:32.052
+2026-10-20 17:08:17.615   Installing the file.
+2026-10-20 17:08:17.622   Successfully installed the file.
+2026-10-20 17:08:17.623   -- File entry --
+2026-10-20 17:08:17.623   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\categoryService.js
+2026-10-20 17:08:17.624   Time stamp of our file: 2026-10-20 13:47:06.000
+2026-10-20 17:08:17.624   Dest file exists.
+2026-10-20 17:08:17.624   Time stamp of existing file: 2026-10-20 13:47:06.984
+2026-10-20 17:08:17.624   Installing the file.
+2026-10-20 17:08:17.630   Successfully installed the file.
+2026-10-20 17:08:17.630   -- File entry --
+2026-10-20 17:08:17.630   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\clientService.js
+2026-10-20 17:08:17.632   Time stamp of our file: 2026-10-13 13:13:04.000
+2026-10-20 17:08:17.632   Dest file exists.
+2026-10-20 17:08:17.632   Time stamp of existing file: 2026-10-13 13:13:05.258
+2026-10-20 17:08:17.632   Installing the file.
+2026-10-20 17:08:17.637   Successfully installed the file.
+2026-10-20 17:08:17.637   -- File entry --
+2026-10-20 17:08:17.638   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\creditOrderService.js
+2026-10-20 17:08:17.639   Time stamp of our file: 2026-10-20 13:45:50.000
+2026-10-20 17:08:17.639   Dest file exists.
+2026-10-20 17:08:17.639   Time stamp of existing file: 2026-10-20 13:45:50.818
+2026-10-20 17:08:17.639   Installing the file.
+2026-10-20 17:08:17.646   Successfully installed the file.
+2026-10-20 17:08:17.647   -- File entry --
+2026-10-20 17:08:17.647   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\customizationService.js
+2026-10-20 17:08:17.648   Time stamp of our file: 2026-10-20 14:30:14.000
+2026-10-20 17:08:17.648   Dest file exists.
+2026-10-20 17:08:17.648   Time stamp of existing file: 2026-10-20 17:08:12.790
+2026-10-20 17:08:17.648   Installing the file.
+2026-10-20 17:08:17.654   Successfully installed the file.
+2026-10-20 17:08:17.655   -- File entry --
+2026-10-20 17:08:17.655   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\diagnosticLogger.js
+2026-10-20 17:08:17.657   Time stamp of our file: 2026-10-20 16:01:02.000
+2026-10-20 17:08:17.657   Dest file exists.
+2026-10-20 17:08:17.657   Time stamp of existing file: 2026-10-20 16:01:02.032
+2026-10-20 17:08:17.657   Installing the file.
+2026-10-20 17:08:17.664   Successfully installed the file.
+2026-10-20 17:08:17.664   -- File entry --
+2026-10-20 17:08:17.665   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\imageService.js
+2026-10-20 17:08:17.665   Time stamp of our file: 2026-09-15 02:02:06.000
+2026-10-20 17:08:17.665   Dest file exists.
+2026-10-20 17:08:17.666   Time stamp of existing file: 2026-09-15 02:02:07.034
+2026-10-20 17:08:17.666   Installing the file.
+2026-10-20 17:08:17.670   Successfully installed the file.
+2026-10-20 17:08:17.671   -- File entry --
+2026-10-20 17:08:17.671   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\patchService.js
+2026-10-20 17:08:17.672   Time stamp of our file: 2026-10-20 17:04:52.000
+2026-10-20 17:08:17.672   Dest file exists.
+2026-10-20 17:08:17.672   Time stamp of existing file: 2026-10-20 17:04:52.685
+2026-10-20 17:08:17.673   Installing the file.
+2026-10-20 17:08:17.680   Successfully installed the file.
+2026-10-20 17:08:17.680   -- File entry --
+2026-10-20 17:08:17.681   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\productService.js
+2026-10-20 17:08:17.682   Time stamp of our file: 2026-10-20 13:45:48.000
+2026-10-20 17:08:17.682   Dest file exists.
+2026-10-20 17:08:17.682   Time stamp of existing file: 2026-10-20 13:45:49.283
+2026-10-20 17:08:17.683   Installing the file.
+2026-10-20 17:08:17.689   Successfully installed the file.
+2026-10-20 17:08:17.689   -- File entry --
+2026-10-20 17:08:17.690   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\promotionService.js
+2026-10-20 17:08:17.691   Time stamp of our file: 2026-10-13 13:28:50.000
+2026-10-20 17:08:17.691   Dest file exists.
+2026-10-20 17:08:17.691   Time stamp of existing file: 2026-10-13 13:28:51.312
+2026-10-20 17:08:17.691   Installing the file.
+2026-10-20 17:08:17.698   Successfully installed the file.
+2026-10-20 17:08:17.698   -- File entry --
+2026-10-20 17:08:17.699   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\reportCalculations.js
+2026-10-20 17:08:17.699   Time stamp of our file: 2026-10-20 14:18:28.000
+2026-10-20 17:08:17.699   Dest file exists.
+2026-10-20 17:08:17.700   Time stamp of existing file: 2026-10-20 14:18:28.493
+2026-10-20 17:08:17.700   Installing the file.
+2026-10-20 17:08:17.705   Successfully installed the file.
+2026-10-20 17:08:17.705   -- File entry --
+2026-10-20 17:08:17.705   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\reportService.js
+2026-10-20 17:08:17.707   Time stamp of our file: 2026-10-20 14:19:22.000
+2026-10-20 17:08:17.707   Dest file exists.
+2026-10-20 17:08:17.707   Time stamp of existing file: 2026-10-20 14:19:23.627
+2026-10-20 17:08:17.707   Installing the file.
+2026-10-20 17:08:17.714   Successfully installed the file.
+2026-10-20 17:08:17.714   -- File entry --
+2026-10-20 17:08:17.715   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\saleService.js
+2026-10-20 17:08:17.715   Time stamp of our file: 2026-10-20 13:45:50.000
+2026-10-20 17:08:17.715   Dest file exists.
+2026-10-20 17:08:17.715   Time stamp of existing file: 2026-10-20 13:45:50.304
+2026-10-20 17:08:17.716   Installing the file.
+2026-10-20 17:08:17.721   Successfully installed the file.
+2026-10-20 17:08:17.722   -- File entry --
+2026-10-20 17:08:17.723   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\sessionService.js
+2026-10-20 17:08:17.723   Time stamp of our file: 2026-10-20 15:50:48.000
+2026-10-20 17:08:17.723   Dest file exists.
+2026-10-20 17:08:17.724   Time stamp of existing file: 2026-10-20 15:50:49.210
+2026-10-20 17:08:17.724   Installing the file.
+2026-10-20 17:08:17.730   Successfully installed the file.
+2026-10-20 17:08:17.730   -- File entry --
+2026-10-20 17:08:17.730   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\services\systemManagerService.js
+2026-10-20 17:08:17.731   Time stamp of our file: 2026-10-20 15:57:54.000
+2026-10-20 17:08:17.731   Dest file exists.
+2026-10-20 17:08:17.732   Time stamp of existing file: 2026-10-20 15:57:55.825
+2026-10-20 17:08:17.733   Installing the file.
+2026-10-20 17:08:17.739   Successfully installed the file.
+2026-10-20 17:08:17.739   -- File entry --
+2026-10-20 17:08:17.740   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\utils\archive.js
+2026-10-20 17:08:17.740   Time stamp of our file: 2026-10-13 13:01:20.000
+2026-10-20 17:08:17.740   Dest file exists.
+2026-10-20 17:08:17.740   Time stamp of existing file: 2026-10-13 13:01:21.199
+2026-10-20 17:08:17.740   Installing the file.
+2026-10-20 17:08:17.745   Successfully installed the file.
+2026-10-20 17:08:17.746   -- File entry --
+2026-10-20 17:08:17.746   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\utils\diagnosticContext.js
+2026-10-20 17:08:17.747   Time stamp of our file: 2026-10-20 15:58:54.000
+2026-10-20 17:08:17.747   Dest file exists.
+2026-10-20 17:08:17.747   Time stamp of existing file: 2026-10-20 15:58:55.357
+2026-10-20 17:08:17.747   Installing the file.
+2026-10-20 17:08:17.752   Successfully installed the file.
+2026-10-20 17:08:17.752   -- File entry --
+2026-10-20 17:08:17.753   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\utils\media.js
+2026-10-20 17:08:17.754   Time stamp of our file: 2026-10-13 13:06:02.000
+2026-10-20 17:08:17.754   Dest file exists.
+2026-10-20 17:08:17.755   Time stamp of existing file: 2026-10-13 13:06:02.961
+2026-10-20 17:08:17.755   Installing the file.
+2026-10-20 17:08:17.760   Successfully installed the file.
+2026-10-20 17:08:17.760   -- File entry --
+2026-10-20 17:08:17.760   Dest filename: C:\Users\phil\Documents\Nova pasta\audit_tmp\patch-preservacao-6fIbit\instalacao\resources\app\src\utils\money.js
+2026-10-20 17:08:17.761   Time stamp of our file: 2026-10-20 14:18:28.000
+2026-10-20 17:08:17.761   Dest file exists.
+2026-10-20 17:08:17.762   Time stamp of existing file: 2026-10-20 14:18:28.049
+2026-10-20 17:08:17.762   Installing the file.
+2026-10-20 17:08:17.767   Successfully installed the file.
+2026-10-20 17:08:17.767   Installation process succeeded.
+2026-10-20 17:08:17.768   Need to restart Windows? No
+2026-10-20 17:08:17.779   Deinitializing Setup.
+2026-10-20 17:08:17.868   Log closed.

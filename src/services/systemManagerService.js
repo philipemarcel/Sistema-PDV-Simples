@@ -1,3 +1,5 @@
+import {DiagnosticLogger, sanitizeDiagnostic, auditClassification, diagnosticDirectory} from './diagnosticLogger.js';
+import { getAppVersion } from '../config/version.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import fs from 'fs';
@@ -33,6 +35,7 @@ export const DEFAULT_BACKUP_ROUTINE = {
 export class SystemManagerService {
   constructor(db = null) {
     this._customDb = db;
+    this._diagnostics = new DiagnosticLogger({getDatabase:()=>this.db});
     this.ensureDefaultsInitialized();
   }
 
@@ -82,7 +85,7 @@ export class SystemManagerService {
         `).run(JSON.stringify(DEFAULT_BACKUP_ROUTINE));
       }
     } catch (err) {
-      console.error('[SYSTEM_MANAGER_INIT_ERROR]', err.message);
+      this.logEvent({nivel:'CRITICO',modulo:'SISTEMA',acao:'FALHA_INICIALIZAR_GERENCIADOR',erro:err});
     }
   }
 
@@ -239,11 +242,13 @@ export class SystemManagerService {
 
     const current = this.getBackupRoutineConfig();
     const updated = {
-      intervalo_horas: Number(cfg.intervalo_horas) || current.intervalo_horas,
+      intervalo_horas: cfg.intervalo_horas === undefined ? current.intervalo_horas : Number(cfg.intervalo_horas),
       horario_diario: cfg.horario_diario || current.horario_diario || '22:00',
       backup_ao_fechar: cfg.backup_ao_fechar !== undefined ? (cfg.backup_ao_fechar ? 1 : 0) : current.backup_ao_fechar,
-      max_arquivos_retencao: Number(cfg.max_arquivos_retencao) || current.max_arquivos_retencao || 30
+      max_arquivos_retencao: cfg.max_arquivos_retencao === undefined ? current.max_arquivos_retencao : Number(cfg.max_arquivos_retencao)
     };
+
+    if (!Number.isInteger(updated.intervalo_horas) || updated.intervalo_horas < 1 || updated.intervalo_horas > 168 || !Number.isInteger(updated.max_arquivos_retencao) || updated.max_arquivos_retencao < 1 || updated.max_arquivos_retencao > 1000 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(updated.horario_diario)) throw new Error('Intervalo, horário diário ou retenção de backup inválidos.');
 
     this.db.prepare(`
       INSERT INTO configuracoes (chave, valor, atualizado_em)
@@ -256,132 +261,16 @@ export class SystemManagerService {
     return updated;
   }
 
-  /**
-  /**
-   * Sanitiza contexto removendo credenciais sensíveis (senhas, tokens, hashes)
-   */
-  _sanitizeContext(obj) {
-    if (!obj || typeof obj !== 'object') return obj;
-    if (Array.isArray(obj)) {
-      return obj.slice(0, 50).map(item => this._sanitizeContext(item));
-    }
-    const clean = {};
-    const sensitiveKeys = ['senha', 'password', 'adminsenha', 'senhapadrao', 'novasenha', 'senhaatual', 'confirmasenha', 'token', 'secret', 'hash'];
-    for (const [k, v] of Object.entries(obj)) {
-      if (sensitiveKeys.includes(k.toLowerCase())) {
-        clean[k] = '[PROTEGIDO]';
-      } else if (typeof v === 'object' && v !== null) {
-        clean[k] = this._sanitizeContext(v);
-      } else {
-        clean[k] = v;
-      }
-    }
-    return clean;
-  }
+  _sanitizeContext(obj) { return sanitizeDiagnostic(obj); }
 
-  /**
-   * Registra log detalhado e estruturado para diagnóstico forense e investigação
-   */
-  logEvent({
-    nivel = 'INFO',
-    modulo = 'SISTEMA',
-    acao,
-    mensagem = null,
-    erro = null,
-    contexto = null,
-    usuarioId = null,
-    ip = '127.0.0.1'
-  }) {
-    try {
-      const sanitizedContext = contexto ? this._sanitizeContext(contexto) : null;
-      let errorDetails = null;
-
-      if (erro) {
-        if (erro instanceof Error) {
-          errorDetails = {
-            nome: erro.name,
-            name: erro.name,
-            mensagem: erro.message,
-            message: erro.message,
-            stack: erro.stack || null,
-            codigo: erro.code || null,
-            code: erro.code || null
-          };
-        } else if (typeof erro === 'object') {
-          errorDetails = {
-            ...erro,
-            nome: erro.name || erro.nome,
-            name: erro.name || erro.nome,
-            mensagem: erro.message || erro.mensagem,
-            message: erro.message || erro.mensagem,
-            stack: erro.stack || null,
-            codigo: erro.code || erro.codigo || null,
-            code: erro.code || erro.codigo || null
-          };
-        } else {
-          errorDetails = { mensagem: String(erro), message: String(erro) };
-        }
-      }
-
-      const finalMsg = mensagem || (errorDetails ? errorDetails.mensagem : acao);
-      const safeNivel = ['INFO', 'AVISO', 'ERRO', 'CRITICO'].includes(String(nivel).toUpperCase())
-        ? String(nivel).toUpperCase()
-        : 'INFO';
-      const safeModulo = String(modulo || 'SISTEMA').toUpperCase();
-      const safeAcao = String(acao || 'EVENTO').toUpperCase();
-
-      const memoryUsage = process.memoryUsage ? process.memoryUsage() : null;
-      const memMb = memoryUsage ? Number((memoryUsage.heapUsed / (1024 * 1024)).toFixed(1)) : 0;
-
-      const payload = {
-        mensagem: finalMsg,
-        modulo: safeModulo,
-        nivel: safeNivel,
-        acao: safeAcao,
-        timestamp: new Date().toISOString(),
-        erro: errorDetails,
-        contexto: sanitizedContext,
-        ambiente: {
-          node: process.version,
-          node_version: process.version,
-          plataforma: process.platform,
-          platform: process.platform,
-          pid: process.pid,
-          processo_pid: process.pid,
-          memoriaMb: memMb,
-          memoria_heap_usada_mb: memMb
-        }
-      };
-
-      const detalhesJson = JSON.stringify(payload);
-
-      const stmt = this.db.prepare(`
-        INSERT INTO auditoria_logs (usuario_id, nivel, modulo, acao, detalhes, ip)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `);
-      stmt.run(
-        usuarioId,
-        safeNivel,
-        safeModulo,
-        safeAcao,
-        detalhesJson,
-        ip
-      );
-
-      if (safeNivel === 'ERRO' || safeNivel === 'CRITICO') {
-        console.error(`[AUDIT_LOG ${safeNivel}] [${safeModulo}] ${safeAcao}: ${finalMsg}`);
-      }
-    } catch (err) {
-      console.error('[LOG_EVENT_ERROR]', err.message);
-    }
-  }
+  logEvent(input) { return this._diagnostics.logEvent(input); }
 
   /**
    * Obtém logs do sistema (auditoria de segurança, operações sensíveis e erros)
    */
   getSystemLogs(options = {}) {
-    const limit = Math.min(200, Math.max(10, Number(options.limit) || 100));
-    const offset = Math.max(0, Number(options.offset) || 0);
+    const limit = Math.min(200, Math.max(10, Math.trunc(Number(options.limit)) || 100));
+    const offset = Math.max(0, Math.trunc(Number(options.offset)) || 0);
     const tipo = options.tipo || 'TODOS';
     const busca = options.busca ? `%${options.busca.trim()}%` : null;
 
@@ -395,7 +284,7 @@ export class SystemManagerService {
     const params = [];
 
     if (tipo === 'ERROS') {
-      query += ` AND (a.nivel IN ('ERRO', 'CRITICO') OR a.acao LIKE '%ERRO%' OR a.acao LIKE '%FALHA%')`;
+      query += ` AND (a.nivel IN ('ERRO', 'CRITICO') OR (a.nivel = 'INFO' AND (a.acao LIKE '%ERRO%' OR a.acao LIKE '%FALHA%')))`;
     } else if (tipo === 'AVISOS') {
       query += ` AND a.nivel = 'AVISO'`;
     } else if (tipo === 'SEGURANCA') {
@@ -404,6 +293,8 @@ export class SystemManagerService {
       query += ` AND a.modulo = 'PDV'`;
     } else if (tipo === 'ESTOQUE') {
       query += ` AND a.modulo = 'ESTOQUE'`;
+    } else if (tipo === 'CREDIARIO') {
+      query += ` AND a.modulo = 'CREDIARIO'`;
     } else if (tipo === 'BACKUP') {
       query += ` AND (a.modulo = 'BACKUP' OR a.acao LIKE '%BACKUP%')`;
     } else if (tipo === 'SISTEMA') {
@@ -415,6 +306,7 @@ export class SystemManagerService {
       params.push(busca, busca, busca, busca, busca);
     }
 
+    const totalFiltrado = this.db.prepare(`SELECT COUNT(*) AS total FROM (${query})`).get(...params).total;
     query += ` ORDER BY a.id DESC LIMIT ? OFFSET ?`;
     params.push(limit, offset);
 
@@ -434,12 +326,14 @@ export class SystemManagerService {
 
       return {
         ...l,
-        nivel: l.nivel || (parsed ? parsed.nivel : 'INFO'),
-        modulo: l.modulo || (parsed ? parsed.modulo : 'SISTEMA'),
+        nivel: l.nivel === 'INFO' && /ERRO|FALHA/.test(l.acao) ? 'ERRO' : l.nivel || parsed?.nivel || 'INFO',
+        modulo: l.modulo === 'SISTEMA' && !parsed ? auditClassification(l.acao).modulo : l.modulo || parsed?.modulo || 'SISTEMA',
         mensagem: parsed?.mensagem || (typeof l.detalhes === 'string' ? l.detalhes : l.acao),
         detalhesObj: parsed,
         hasDetails: Boolean(parsed && (parsed.erro || parsed.contexto || parsed.stack)),
-        hasError: Boolean(parsed?.erro || l.nivel === 'ERRO' || l.nivel === 'CRITICO')
+        hasStack: Boolean(parsed?.erro?.stack || parsed?.stack),
+        ocorrencias: parsed?.ocorrencias || 1,
+        hasError: Boolean(parsed?.erro || ['ERRO','CRITICO'].includes(l.nivel) || /ERRO|FALHA/.test(l.acao))
       };
     });
 
@@ -447,7 +341,7 @@ export class SystemManagerService {
     const countErrosRow = this.db.prepare(`
       SELECT COUNT(*) as total_erros
       FROM auditoria_logs
-      WHERE (nivel IN ('ERRO', 'CRITICO') OR acao LIKE '%ERRO%' OR acao LIKE '%FALHA%')
+      WHERE (nivel IN ('ERRO', 'CRITICO') OR (nivel = 'INFO' AND (acao LIKE '%ERRO%' OR acao LIKE '%FALHA%')))
         AND datetime(criado_em) >= datetime('now', '-24 hours')
     `).get();
 
@@ -464,6 +358,8 @@ export class SystemManagerService {
     return {
       logs,
       total: countTotalRow?.total || 0,
+      totalFiltrado, limit, offset,
+      arquivoAlternativo: fs.existsSync(path.join(diagnosticDirectory(),'diagnostico.jsonl')) ? path.join(diagnosticDirectory(),'diagnostico.jsonl') : null,
       erros24h: countErrosRow?.total_erros || 0,
       avisos24h: countAvisosRow?.total_avisos || 0
     };
@@ -517,11 +413,11 @@ export class SystemManagerService {
           platform: process.platform,
           arch: process.arch,
           pid: process.pid,
-          appVersion: '2.4.0'
+          appVersion: getAppVersion()
         }
       };
     } catch (err) {
-      console.error('[DIAGNOSTICS_ERROR]', err.message);
+      this.logEvent({nivel:'ERRO',modulo:'SISTEMA',acao:'FALHA_DIAGNOSTICO',erro:err});
       return { erro: err.message };
     }
   }
@@ -530,28 +426,8 @@ export class SystemManagerService {
    * Registra log de auditoria / erro (wrapper de compatibilidade para logEvent)
    */
   logAudit(usuarioId, acao, detalhes = null, ip = null) {
-    let nivel = 'INFO';
-    const acaoUpper = (acao || '').toUpperCase();
-    if (acaoUpper.includes('ERRO') || acaoUpper.includes('FALHA')) {
-      nivel = 'ERRO';
-    } else if (acaoUpper.includes('LOGIN') || acaoUpper.includes('SENHA') || acaoUpper.includes('MESTRE')) {
-      nivel = 'AVISO';
-    }
-
-    let modulo = 'SISTEMA';
-    if (acaoUpper.includes('LOGIN') || acaoUpper.includes('SENHA')) modulo = 'AUTH';
-    else if (acaoUpper.includes('BACKUP')) modulo = 'BACKUP';
-    else if (acaoUpper.includes('LICENCA')) modulo = 'LICENCA';
-    else if (acaoUpper.includes('PERSONALIZACAO')) modulo = 'CUSTOMIZACAO';
-
-    this.logEvent({
-      nivel,
-      modulo,
-      acao,
+    return this.logEvent({...auditClassification(acao), acao, usuarioId, ip,
       mensagem: typeof detalhes === 'string' ? detalhes : null,
-      contexto: typeof detalhes === 'object' ? detalhes : null,
-      usuarioId,
-      ip: ip || '127.0.0.1'
-    });
+      contexto: detalhes && typeof detalhes === 'object' ? detalhes : null});
   }
 }

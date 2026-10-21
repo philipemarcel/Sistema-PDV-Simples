@@ -1,9 +1,11 @@
+import { extractArchive } from '../utils/archive.js';
+import { getAppVersion } from '../config/version.js';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import AdmZip from 'adm-zip';
 import Database from 'better-sqlite3';
-import { getDatabase, closeDatabase } from '../config/database.js';
+import { getDatabase, closeDatabase, openDatabaseFile } from '../config/database.js';
 import { CategoryService } from './categoryService.js';
 
 export class BackupService {
@@ -72,7 +74,7 @@ export class BackupService {
     fs.mkdirSync(tempDir, { recursive: true });
 
     try {
-      const db = getDatabase();
+      const db = this.getDb();
       const tempDbPath = path.join(tempDir, 'pdv.db');
 
       // 1. Snapshot transacional seguro do SQLite usando a API nativa .backup()
@@ -97,7 +99,7 @@ export class BackupService {
 
       const manifest = {
         app: 'Dani Cristina Store • PDV & Gestão',
-        version: '1.0.0',
+        version: getAppVersion(),
         createdAt: new Date().toISOString(),
         system: {
           platform: process.platform,
@@ -149,97 +151,80 @@ export class BackupService {
    * @returns {Promise<{ sucesso: boolean, mensagem: string, manifesto?: object }>}
    */
   async restoreBackup(backupFilePath) {
-    if (!backupFilePath || !fs.existsSync(backupFilePath)) {
-      throw new Error('Arquivo de backup não encontrado ou inválido.');
-    }
-
-    const tempExtractDir = path.join(os.tmpdir(), `pdv_restore_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`);
-    fs.mkdirSync(tempExtractDir, { recursive: true });
-
+    if (!backupFilePath || !fs.existsSync(backupFilePath)) throw new Error('Arquivo de backup não encontrado ou inválido.');
+    if (this._restoring) throw new Error('Uma restauração já está em andamento.');
+    this._restoring = true;
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(),'pdv-restore-'));
+    const activeDb = this.getDbPath(), activeUploads = this.getUploadsDir();
+    const recoveryDb = path.join(temp,'previous.db');
+    const recoveryUploads = path.join(temp,'previous-uploads');
+    const uploadsExisted = fs.existsSync(activeUploads);
+    let replaced = false;
+    let prepared = null;
+    const newUploads = [];
     try {
-      // 1. Descompacta o arquivo para um diretório temporário
-      const zip = new AdmZip(backupFilePath);
-      zip.extractAllTo(tempExtractDir, true);
-
-      // 2. Valida se o banco de dados está presente
-      const extractedDbPath = path.join(tempExtractDir, 'pdv.db');
-      if (!fs.existsSync(extractedDbPath)) {
-        throw new Error('O arquivo de backup é inválido: banco de dados "pdv.db" não foi encontrado no pacote.');
-      }
-
-      // Valida cabeçalho SQLite (mínimo 100 bytes e cabeçalho mágico 'SQLite format 3\0')
-      const buffer = Buffer.alloc(16);
-      const fd = fs.openSync(extractedDbPath, 'r');
-      fs.readSync(fd, buffer, 0, 16, 0);
-      fs.closeSync(fd);
-      if (buffer.toString('utf8', 0, 15) !== 'SQLite format 3') {
-        throw new Error('O arquivo de banco de dados extraído está corrompido ou não é um SQLite válido.');
-      }
-
-      // Validação rápida de integridade abrindo o arquivo extraído
-      try {
-        const testDb = new Database(extractedDbPath, { readonly: true });
-        const integrity = testDb.pragma('integrity_check');
-        testDb.close();
-        if (!integrity || integrity[0]?.integrity_check !== 'ok') {
-          throw new Error('Falha na verificação de integridade do SQLite.');
-        }
-      } catch (err) {
-        throw new Error(`Arquivo de banco de dados corrompido: ${err.message}`);
-      }
-
-      // Lê manifesto se disponível
-      let manifest = null;
-      const manifestPath = path.join(tempExtractDir, 'backup_manifest.json');
-      if (fs.existsSync(manifestPath)) {
-        try {
-          manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-        } catch (e) {}
-      }
-
-      // 3. Fecha a conexão atual do banco de dados com segurança
+      const incoming = path.join(temp,'incoming');
+      extractArchive(new AdmZip(backupFilePath),incoming);
+      const candidate = path.join(incoming,'pdv.db');
+      if (!fs.existsSync(candidate)) throw new Error('Backup inválido: pdv.db ausente.');
+      prepared = openDatabaseFile(candidate);
+      prepared.close(); prepared = null;
+      const manifestPath = path.join(incoming,'backup_manifest.json');
+      const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath,'utf8')) : null;
+      await this.getDb().backup(recoveryDb);
+      this._copyDirRecursive(activeUploads,recoveryUploads);
+      // Keep a persistent, complete recovery archive before replacing anything.
+      const recoveryDir = path.join(path.dirname(activeDb),'backups','restauracoes');
+      fs.mkdirSync(recoveryDir,{recursive:true});
+      const recoveryPath = path.join(recoveryDir,'Antes_Restauracao_' + Date.now() + '.pdvbackup');
+      const recoveryZip = new AdmZip();
+      recoveryZip.addLocalFile(recoveryDb,'','pdv.db');
+      if (uploadsExisted) recoveryZip.addLocalFolder(recoveryUploads,'uploads');
+      recoveryZip.addFile('backup_manifest.json',Buffer.from(JSON.stringify({app:'Dani Cristina Store • PDV & Gestão',version:getAppVersion(),createdAt:new Date().toISOString(),purpose:'pre-restore'})));
+      recoveryZip.writeZip(recoveryPath);
+      if (this._db) { this._db.close(); this._db = null; }
       closeDatabase();
-
-      // 4. Remove arquivos WAL e SHM anteriores para evitar inconsistência de log WAL
-      const activeDbPath = this.getDbPath();
-      const walPath = `${activeDbPath}-wal`;
-      const shmPath = `${activeDbPath}-shm`;
-      if (fs.existsSync(walPath)) {
-        try { fs.unlinkSync(walPath); } catch (e) {}
+      for (const suffix of ['-wal','-shm']) if (fs.existsSync(activeDb+suffix)) fs.unlinkSync(activeDb+suffix);
+      replaced = true;
+      fs.copyFileSync(candidate,activeDb);
+      const incomingUploads = path.join(incoming,'uploads');
+      if (fs.existsSync(incomingUploads)) {
+        const recordNew = (directory, relative = '') => {
+          for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
+            const name = path.join(relative, entry.name);
+            if (entry.isDirectory()) recordNew(path.join(directory, entry.name), name);
+            else if (!fs.existsSync(path.join(activeUploads, name))) newUploads.push(path.join(activeUploads, name));
+          }
+        };
+        recordNew(incomingUploads);
+        // Files not present in an older backup remain available for historical references.
+        this._copyDirRecursive(incomingUploads,activeUploads);
       }
-      if (fs.existsSync(shmPath)) {
-        try { fs.unlinkSync(shmPath); } catch (e) {}
-      }
-
-      // 5. Substitui o arquivo do banco de dados ativo
-      fs.copyFileSync(extractedDbPath, activeDbPath);
-
-      // 6. Restaura as imagens de produtos se presentes no pacote
-      const extractedUploads = path.join(tempExtractDir, 'uploads');
-      const activeUploadsDir = this.getUploadsDir();
-      if (fs.existsSync(extractedUploads)) {
-        this._copyDirRecursive(extractedUploads, activeUploadsDir);
-      }
-
-      // 7. Invalida cache de categorias
-      CategoryService.clearCache();
-
-      // 8. Reabre a conexão do banco de dados e reaplica migrações se necessário
       getDatabase();
-
-      return {
-        sucesso: true,
-        mensagem: 'Backup restaurado com sucesso!',
-        manifesto: manifest
-      };
-    } finally {
-      // Limpeza do diretório temporário de extração
-      try {
-        fs.rmSync(tempExtractDir, { recursive: true, force: true });
-      } catch (e) {
-        console.warn('[RESTORE] Não foi possível remover pasta temporária de extração:', tempExtractDir);
+      CategoryService.clearCache();
+      return {sucesso:true,mensagem:'Backup restaurado com sucesso!',manifesto:manifest,backupAnterior:recoveryPath};
+    } catch (error) {
+      if (replaced) {
+        closeDatabase();
+        for (const suffix of ['-wal','-shm']) if (fs.existsSync(activeDb+suffix)) fs.unlinkSync(activeDb+suffix);
+        fs.copyFileSync(recoveryDb,activeDb);
+        for (const file of newUploads) if (fs.existsSync(file)) fs.unlinkSync(file);
+        this._copyDirRecursive(recoveryUploads,activeUploads);
+        getDatabase();
+        CategoryService.clearCache();
       }
+      throw new Error('Falha ao restaurar backup: ' + error.message);
+    } finally {
+      if (prepared?.open) prepared.close();
+      this._restoring = false;
+      fs.rmSync(temp,{recursive:true,force:true});
     }
+  }
+
+  getRoutineConfig() {
+    const defaults = {intervalo_horas:3,horario_diario:'22:00',backup_ao_fechar:1,max_arquivos_retencao:30};
+    const row = this.getDb().prepare("SELECT valor FROM configuracoes WHERE chave = 'config_backup_rotina'").get();
+    try { return {...defaults,...JSON.parse(row?.valor || '{}')}; } catch { return defaults; }
   }
 
   /**
@@ -322,22 +307,33 @@ export class BackupService {
 
   /**
    * Executa a rotina de backup automático completo com rótulo de tipo e rotação
-   * @param {'3H' | 'FECHAMENTO' | 'MANUAL'} tipo
+   * @param {string|null} tipo Intervalo, DIARIO, FECHAMENTO ou MANUAL
    */
-  async runAutoBackup(tipo = '3H') {
+  async runAutoBackup(tipo = null) {
+    const previous = this._autoBackupPending || Promise.resolve();
+    const job = previous.catch(() => {}).then(() => this._runAutoBackup(tipo));
+    this._autoBackupPending = job;
+    try { return await job; }
+    finally { if (this._autoBackupPending === job) this._autoBackupPending = null; }
+  }
+
+  async _runAutoBackup(tipo) {
+    tipo ||= this.getRoutineConfig().intervalo_horas + 'H';
     const autoDir = this.getAutoBackupDir();
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
 
-    let prefix = 'Backup_Auto_3h';
-    if (tipo === 'FECHAMENTO') {
+    let prefix = 'Backup_Auto_' + (/^\d+H$/i.test(tipo) ? tipo.toLowerCase() : this.getRoutineConfig().intervalo_horas + 'h');
+    if (tipo === 'DIARIO') {
+      prefix = 'Backup_Diario';
+    } else if (tipo === 'FECHAMENTO') {
       prefix = 'Backup_Fechamento';
     } else if (tipo === 'MANUAL') {
       prefix = 'Backup_Auto_Manual';
     }
 
-    const filename = `${prefix}_${timestamp}.pdvbackup`;
+    const filename = `${prefix}_${timestamp}-${String(now.getMilliseconds()).padStart(3,'0')}.pdvbackup`;
     const targetFilePath = path.join(autoDir, filename);
 
     const result = await this.generateBackup(targetFilePath);
@@ -363,7 +359,7 @@ export class BackupService {
     }
 
     // Rotação automática de arquivos: manter no máximo os últimos 30 backups
-    this.pruneOldAutoBackups(30);
+    this.pruneOldAutoBackups(this.getRoutineConfig().max_arquivos_retencao);
 
     return {
       ...result,
@@ -384,13 +380,18 @@ export class BackupService {
       const backups = [];
 
       for (const file of files) {
-        if (!file.endsWith('.pdvbackup') && !file.endsWith('.zip')) continue;
+        if (!/^Backup_(?:Auto_(?:\d+h|Manual)|Fechamento|Diario)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?:-\d{3})?\.pdvbackup$/.test(file)) continue;
         const fullPath = path.join(autoDir, file);
         try {
           const stat = fs.statSync(fullPath);
+          if (!stat.isFile()) continue;
+          const archive = new AdmZip(fullPath);
+          const manifest = JSON.parse(archive.readAsText('backup_manifest.json'));
+          if (manifest.app !== 'Dani Cristina Store • PDV & Gestão' || !archive.getEntry('pdv.db')) continue;
           let tipo = 'AUTOMATICO';
           if (file.includes('Fechamento')) tipo = 'FECHAMENTO';
-          else if (file.includes('3h')) tipo = '3H';
+          else if (file.includes('Diario')) tipo = 'DIARIO';
+          else if (/Auto_\d+h/.test(file)) tipo = file.match(/Auto_(\d+)h/)[1] + 'H';
           else if (file.includes('Manual')) tipo = 'MANUAL';
 
           backups.push({
@@ -415,6 +416,7 @@ export class BackupService {
    * Mantém no máximo maxKeep arquivos na pasta de backups automáticos, excluindo os mais antigos
    */
   pruneOldAutoBackups(maxKeep = 30) {
+    maxKeep = Math.max(1, Math.floor(Number(maxKeep) || 30));
     try {
       const backups = this.listAutoBackups();
       if (backups.length > maxKeep) {
@@ -467,8 +469,10 @@ export class BackupService {
 
     return {
       ativo: true,
-      intervaloHoras: 3,
-      aoFechar: true,
+      intervaloHoras: this.getRoutineConfig().intervalo_horas,
+      aoFechar: Boolean(this.getRoutineConfig().backup_ao_fechar),
+      horarioDiario: this.getRoutineConfig().horario_diario,
+      retencaoMaxima: this.getRoutineConfig().max_arquivos_retencao,
       pastaDestino: autoDir,
       isCustomDir: isCustom,
       ultimoBackup,

@@ -1,0 +1,10 @@
+{
+  "version": "1.2.4",
+  "path": "C:\\Users\\phil\\Documents\\Nova pasta\\dist\\Patch_Dani_Cristina_PDV_v1.2.4.exe",
+  "bytes": 3754254,
+  "sha256": "d113d2229fdc650a3df2f661728caf5e1a2a26343bdcd0cb7f06e7c13991f2b5",
+  "testsPassed": 108,
+  "installerScenariosUnchanged": 3,
+  "invalidConfigurationAborts": true,
+  "realInstallationModified": false
+}

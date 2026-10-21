@@ -1,0 +1,63 @@
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: interface Electron e IPC: venda única, crediário, estorno, estoque e permissões
+not ok 1 - interface Electron e IPC: venda única, crediário, estorno, estoque e permissões
+  ---
+  duration_ms: 4789.7256
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\tests\\application.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+    [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+    [SEED] Usuários padrão criados: admin e caixa1
+    [IPC ESTOQUE FALHA_MOVIMENTAR_ESTOQUE ERRO] Error: O tipo de movimentação deve ser "ENTRADA_MANUAL" ou "SAIDA_MANUAL".
+        at ProductService.moveStock (file:///C:/Users/phil/Documents/Nova%20pasta/src/services/productService.js:321:13)
+        at file:///C:/Users/phil/Documents/Nova%20pasta/main.js:614:35
+        at WebContents.<anonymous> (node:electron/js2c/browser_init:2:87444)
+        at WebContents.emit (node:events:524:28)
+    [AUDIT_LOG ERRO] [ESTOQUE] FALHA_MOVIMENTAR_ESTOQUE: O tipo de movimentação deve ser "ENTRADA_MANUAL" ou "SAIDA_MANUAL".
+    [TESTS ERROR] AssertionError [ERR_ASSERTION]: {"refund":{"sucesso":true,"venda_id":"1","status":"ESTORNADA","valor_estornado":10,"itens_devolvidos":1,"motivo":"Teste IPC"},"movement":{"sucesso":false,"erro":"O tipo de movimentação deve ser \"ENTRADA_MANUAL\" ou \"SAIDA_MANUAL\"."},"invalid":{"sucesso":false,"erro":"Não autorizado. Faça login novamente."},"products":{"sucesso":true,"produtos":[{"id":"SMOKE","nome":"Produto \"com aspas\"","categoria_id":1,"categoria_nome":"Smoke","quantidade_estoque":5,"preco_venda":10,"imagem_path":null,"ativo":1,"criado_em":"2026-10-13 16:22:48","atualizado_em":"2026-10-13 16:22:48"}],"paginacao":{"total":1,"page":1,"limit":50,"total_pages":1}}}
+    
+    false !== true
+    
+        at Module.runTests (file:///C:/Users/phil/Documents/Nova%20pasta/tests/support/app-smoke.mjs:31:10)
+        at async WebContents.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/main.js:161:13) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: false,
+      expected: true,
+      operator: 'strictEqual'
+    }
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    ProductService.moveStock (file:///C:/Users/phil/Documents/Nova%20pasta/src/services/productService.js:321:13)
+    file:///C:/Users/phil/Documents/Nova%20pasta/main.js:614:35
+    WebContents.<anonymous> (node:electron/js2c/browser_init:2:87444)
+    WebContents.emit (node:events:524:28)
+    Module.runTests (file:///C:/Users/phil/Documents/Nova%20pasta/tests/support/app-smoke.mjs:31:10)
+    async WebContents.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/main.js:161:13) {
+    TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/tests/application.test.js:19:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5290.2276

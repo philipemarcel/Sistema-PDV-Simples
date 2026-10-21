@@ -1,0 +1,282 @@
+{
+  "version": "1.2.4",
+  "method": "Instalador compilado com o mesmo payload e PrepareToInstall; registro e desinstalador desativados para isolamento. Interface Electron executada antes e depois.",
+  "outcomes": [
+    {
+      "scenario": "tema_completo_imagens_public",
+      "unchanged": true,
+      "configurationFields": [
+        "storeName",
+        "storeSubtitle",
+        "storeSegment",
+        "receiptFooter",
+        "logoUrl",
+        "loginBgUrl",
+        "colors",
+        "extractedPalette",
+        "opcaoAntiga",
+        "campoPersonalizado"
+      ],
+      "colorFields": [
+        "primary",
+        "primaryHover",
+        "primaryLight",
+        "primaryText",
+        "sidebarBg",
+        "sidebarHover",
+        "sidebarActive",
+        "appBg",
+        "cardBg",
+        "textMain",
+        "roseGradient",
+        "extraCustomColor"
+      ],
+      "images": {
+        "resources\\app\\public\\phystems_logo_transparent.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "resources\\app\\public\\phystems_tech_bg.jpg": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "uploads\\customizacao\\logo-do-usuario.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "uploads\\customizacao\\fundo-do-usuario.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741"
+      },
+      "rendered": {
+        "config": {
+          "storeName": "Marca configurada fictícia",
+          "storeSubtitle": "Slogan configurado fictício",
+          "storeSegment": "Segmento configurado fictício",
+          "receiptFooter": "Rodapé configurado fictício",
+          "logoUrl": "phystems_logo_transparent.png",
+          "loginBgUrl": "phystems_tech_bg.jpg",
+          "colors": {
+            "primary": "#785634",
+            "primaryHover": "#674523",
+            "primaryLight": "#eff6ff",
+            "primaryText": "#563412",
+            "sidebarBg": "#302010",
+            "sidebarHover": "#1e293b",
+            "sidebarActive": "#334155",
+            "appBg": "#f7f8f9",
+            "cardBg": "#ffffff",
+            "textMain": "#0f172a",
+            "roseGradient": "linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #0f172a 100%)",
+            "extraCustomColor": "#abcdef"
+          },
+          "extractedPalette": [
+            "#785634",
+            "#302010"
+          ],
+          "opcaoAntiga": {
+            "logoWidth": 91,
+            "enabled": false
+          },
+          "campoPersonalizado": {
+            "valor": "preservar",
+            "flags": [
+              true,
+              false
+            ]
+          }
+        },
+        "title": "Marca configurada fictícia Slogan configurado fictício • PDV & Gestão",
+        "name": "Marca configurada fictícia",
+        "slogan": "Slogan configurado fictício",
+        "segment": "Segmento configurado fictício",
+        "logo": "phystems_logo_transparent.png",
+        "logoLoaded": true,
+        "background": "url(\"phystems_tech_bg.jpg\")",
+        "colors": {
+          "--primary-rose": "#785634",
+          "--primary-rose-hover": "#674523",
+          "--primary-rose-light": "#eff6ff",
+          "--primary-rose-text": "#563412",
+          "--rose-gradient": "linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #0f172a 100%)",
+          "--sidebar-bg": "#302010",
+          "--sidebar-hover": "#1e293b",
+          "--sidebar-active": "#334155",
+          "--app-bg": "#f7f8f9",
+          "--text-main": "#0f172a",
+          "--card-bg": "#ffffff"
+        }
+      }
+    },
+    {
+      "scenario": "tema_completo_uploads_e_slogan_vazio",
+      "unchanged": true,
+      "configurationFields": [
+        "storeName",
+        "storeSubtitle",
+        "storeSegment",
+        "receiptFooter",
+        "logoUrl",
+        "loginBgUrl",
+        "colors",
+        "extractedPalette",
+        "opcaoAntiga",
+        "campoPersonalizado"
+      ],
+      "colorFields": [
+        "primary",
+        "primaryHover",
+        "primaryLight",
+        "primaryText",
+        "sidebarBg",
+        "sidebarHover",
+        "sidebarActive",
+        "appBg",
+        "cardBg",
+        "textMain",
+        "roseGradient",
+        "extraCustomColor"
+      ],
+      "images": {
+        "resources\\app\\public\\phystems_logo_transparent.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "resources\\app\\public\\phystems_tech_bg.jpg": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "uploads\\customizacao\\logo-do-usuario.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "uploads\\customizacao\\fundo-do-usuario.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741"
+      },
+      "rendered": {
+        "config": {
+          "storeName": "Marca configurada fictícia",
+          "storeSubtitle": "",
+          "storeSegment": "Segmento configurado fictício",
+          "receiptFooter": "Rodapé configurado fictício",
+          "logoUrl": "/uploads/customizacao/logo-do-usuario.png",
+          "loginBgUrl": "/uploads/customizacao/fundo-do-usuario.png",
+          "colors": {
+            "primary": "#785634",
+            "primaryHover": "#674523",
+            "primaryLight": "#eff6ff",
+            "primaryText": "#563412",
+            "sidebarBg": "#302010",
+            "sidebarHover": "#1e293b",
+            "sidebarActive": "#334155",
+            "appBg": "#f7f8f9",
+            "cardBg": "#ffffff",
+            "textMain": "#0f172a",
+            "roseGradient": "linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #0f172a 100%)",
+            "extraCustomColor": "#abcdef"
+          },
+          "extractedPalette": [
+            "#785634",
+            "#302010"
+          ],
+          "opcaoAntiga": {
+            "logoWidth": 91,
+            "enabled": false
+          },
+          "campoPersonalizado": {
+            "valor": "preservar",
+            "flags": [
+              true,
+              false
+            ]
+          }
+        },
+        "title": "Marca configurada fictícia • PDV & Gestão",
+        "name": "Marca configurada fictícia",
+        "slogan": "",
+        "segment": "Segmento configurado fictício",
+        "logo": "media://uploads/customizacao/logo-do-usuario.png",
+        "logoLoaded": true,
+        "background": "url(\"media://uploads/customizacao/fundo-do-usuario.png\")",
+        "colors": {
+          "--primary-rose": "#785634",
+          "--primary-rose-hover": "#674523",
+          "--primary-rose-light": "#eff6ff",
+          "--primary-rose-text": "#563412",
+          "--rose-gradient": "linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #0f172a 100%)",
+          "--sidebar-bg": "#302010",
+          "--sidebar-hover": "#1e293b",
+          "--sidebar-active": "#334155",
+          "--app-bg": "#f7f8f9",
+          "--text-main": "#0f172a",
+          "--card-bg": "#ffffff"
+        }
+      }
+    },
+    {
+      "scenario": "padroes_antigos_sem_tema_salvo",
+      "unchanged": true,
+      "configurationFields": [
+        "storeName",
+        "storeSubtitle",
+        "storeSegment",
+        "receiptFooter",
+        "logoUrl",
+        "loginBgUrl",
+        "colors",
+        "extractedPalette",
+        "opcaoAntiga"
+      ],
+      "colorFields": [
+        "primary",
+        "primaryHover",
+        "primaryLight",
+        "primaryText",
+        "sidebarBg",
+        "sidebarHover",
+        "sidebarActive",
+        "appBg",
+        "cardBg",
+        "textMain",
+        "roseGradient"
+      ],
+      "images": {
+        "resources\\app\\public\\phystems_logo_transparent.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "resources\\app\\public\\phystems_tech_bg.jpg": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "uploads\\customizacao\\logo-do-usuario.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741",
+        "uploads\\customizacao\\fundo-do-usuario.png": "4af3da80f3d789a59a10988b950d7b4ac74e07255ea9bc935e0b4c846c7db741"
+      },
+      "rendered": {
+        "config": {
+          "storeName": "Marca anterior fictícia",
+          "storeSubtitle": "Slogan anterior fictício",
+          "storeSegment": "Segmento anterior fictício",
+          "receiptFooter": "Rodapé anterior fictício",
+          "logoUrl": "phystems_logo_transparent.png",
+          "loginBgUrl": "phystems_tech_bg.jpg",
+          "colors": {
+            "primary": "#345678",
+            "primaryHover": "#234567",
+            "primaryLight": "#eff6ff",
+            "primaryText": "#123456",
+            "sidebarBg": "#102030",
+            "sidebarHover": "#1e293b",
+            "sidebarActive": "#334155",
+            "appBg": "#f9f8f7",
+            "cardBg": "#ffffff",
+            "textMain": "#0f172a",
+            "roseGradient": "linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #0f172a 100%)"
+          },
+          "extractedPalette": [
+            "#345678",
+            "#102030"
+          ],
+          "opcaoAntiga": {
+            "logoWidth": 91,
+            "enabled": false
+          }
+        },
+        "title": "Marca anterior fictícia Slogan anterior fictício • PDV & Gestão",
+        "name": "Marca anterior fictícia",
+        "slogan": "Slogan anterior fictício",
+        "segment": "Segmento anterior fictício",
+        "logo": "phystems_logo_transparent.png",
+        "logoLoaded": true,
+        "background": "url(\"phystems_tech_bg.jpg\")",
+        "colors": {
+          "--primary-rose": "#345678",
+          "--primary-rose-hover": "#234567",
+          "--primary-rose-light": "#eff6ff",
+          "--primary-rose-text": "#123456",
+          "--rose-gradient": "linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #0f172a 100%)",
+          "--sidebar-bg": "#102030",
+          "--sidebar-hover": "#1e293b",
+          "--sidebar-active": "#334155",
+          "--app-bg": "#f9f8f7",
+          "--text-main": "#0f172a",
+          "--card-bg": "#ffffff"
+        }
+      }
+    }
+  ],
+  "invalidConfigurationAbortsBeforeOverwrite": true
+}

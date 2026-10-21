@@ -1,0 +1,61 @@
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: SKU repetido respeita saldo acumulado e faz rollback
+ok 1 - SKU repetido respeita saldo acumulado e faz rollback
+  ---
+  duration_ms: 187.8954
+  ...
+# Subtest: crediário 1x gera dívida e exige cliente
+ok 2 - crediário 1x gera dívida e exige cliente
+  ---
+  duration_ms: 215.6335
+  ...
+# Subtest: parcelas distribuem centavos e cartão não cria dívida da loja
+ok 3 - parcelas distribuem centavos e cartão não cria dívida da loja
+  ---
+  duration_ms: 219.2176
+  ...
+# Subtest: pagamento exato em dinheiro não falha por ponto flutuante
+ok 4 - pagamento exato em dinheiro não falha por ponto flutuante
+  ---
+  duration_ms: 231.0774
+  ...
+# Subtest: pagamentos e descontos incompatíveis não baixam estoque
+ok 5 - pagamentos e descontos incompatíveis não baixam estoque
+  ---
+  duration_ms: 244.5228
+  ...
+# Subtest: reenvio da mesma operação retorna a venda sem nova baixa
+ok 6 - reenvio da mesma operação retorna a venda sem nova baixa
+  ---
+  duration_ms: 246.6239
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1844.3178

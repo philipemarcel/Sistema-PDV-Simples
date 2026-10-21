@@ -1,0 +1,83 @@
+
+> pdv-sistema@1.2.0 test
+> node scripts/run_tests.cjs tests/report_calculations.test.js tests/reports_ui.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: rateio de centavos preserva total, desempate e pesos grandes
+ok 1 - rateio de centavos preserva total, desempate e pesos grandes
+  ---
+  duration_ms: 8.6261
+  ...
+# Subtest: produtos, categorias e gráfico conciliam o acréscimo sem perder centavos
+ok 2 - produtos, categorias e gráfico conciliam o acréscimo sem perder centavos
+  ---
+  duration_ms: 201.3585
+  ...
+# Subtest: itens totalmente descontados e pagamentos de um centavo não geram rateios negativos
+ok 3 - itens totalmente descontados e pagamentos de um centavo não geram rateios negativos
+  ---
+  duration_ms: 183.2156
+  ...
+# Subtest: meios reais preservam componentes, contam cada venda uma vez e incluem cartões mistos
+ok 4 - meios reais preservam componentes, contam cada venda uma vez e incluem cartões mistos
+  ---
+  duration_ms: 186.1565
+  ...
+# Subtest: média pondera unidades e usa custo histórico após recadastro
+ok 5 - média pondera unidades e usa custo histórico após recadastro
+  ---
+  duration_ms: 234.8119
+  ...
+# Subtest: timeline mantém dias e anos distintos e usa horas para um único dia
+ok 6 - timeline mantém dias e anos distintos e usa horas para um único dia
+  ---
+  duration_ms: 194.1287
+  ...
+# Subtest: históricos sem pagamentos identificam a falta de detalhamento sem inventar cartão
+ok 7 - históricos sem pagamentos identificam a falta de detalhamento sem inventar cartão
+  ---
+  duration_ms: 197.4742
+  ...
+# Subtest: conversão SQLite mantém UTC, offsets explícitos e a virada do dia no Brasil
+ok 8 - conversão SQLite mantém UTC, offsets explícitos e a virada do dia no Brasil
+  ---
+  duration_ms: 9.7636
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: relatórios no Electron: conciliação, modais, paginação, datas e exportação completa
+ok 9 - relatórios no Electron: conciliação, modais, paginação, datas e exportação completa
+  ---
+  duration_ms: 4656.8486
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5194.599

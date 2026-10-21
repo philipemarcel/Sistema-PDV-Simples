@@ -1,6 +1,6 @@
 import { getDatabase } from '../config/database.js';
 
-let inMemoryCategoryCache = null;
+let inMemoryCategoryCache = new WeakMap();
 let cacheStats = { hits: 0, misses: 0 };
 
 export class CategoryService {
@@ -23,7 +23,7 @@ export class CategoryService {
    * Limpa o cache explicitamente (útil para testes)
    */
   static clearCache() {
-    inMemoryCategoryCache = null;
+    inMemoryCategoryCache = new WeakMap();
     cacheStats = { hits: 0, misses: 0 };
   }
 
@@ -32,9 +32,10 @@ export class CategoryService {
    */
   listCategories(activeOnly = true) {
     // Se estiver em cache, retorna diretamente da memória
-    if (inMemoryCategoryCache !== null && activeOnly) {
+    const cached = inMemoryCategoryCache.get(this.db);
+    if (cached && activeOnly) {
       cacheStats.hits++;
-      return [...inMemoryCategoryCache];
+      return cached.map(category => ({ ...category }));
     }
 
     cacheStats.misses++;
@@ -45,7 +46,7 @@ export class CategoryService {
     const categories = this.db.prepare(sql).all();
 
     if (activeOnly) {
-      inMemoryCategoryCache = categories;
+      inMemoryCategoryCache.set(this.db, categories.map(category => ({ ...category })));
     }
 
     return categories;
@@ -71,7 +72,7 @@ export class CategoryService {
       const info = stmt.run(cleanNome, descricao ? descricao.trim() : null);
 
       // Invalida o cache em memória após alteração
-      inMemoryCategoryCache = null;
+      inMemoryCategoryCache.delete(this.db);
 
       return {
         id: info.lastInsertRowid,
@@ -109,7 +110,7 @@ export class CategoryService {
       `).run(newNome, newDesc, newAtivo, id);
 
       // Invalida o cache em memória
-      inMemoryCategoryCache = null;
+      inMemoryCategoryCache.delete(this.db);
 
       return { id, nome: newNome, descricao: newDesc, ativo: newAtivo };
     } catch (err) {
@@ -135,7 +136,7 @@ export class CategoryService {
     this.db.prepare('DELETE FROM categorias WHERE id = ?').run(id);
 
     // Invalida o cache em memória
-    inMemoryCategoryCache = null;
+    inMemoryCategoryCache.delete(this.db);
 
     return { mensagem: `Categoria "${category.nome}" excluída com sucesso.` };
   }

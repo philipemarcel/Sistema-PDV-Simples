@@ -1,0 +1,112 @@
+{
+  "scope": "Read-only isolated reproductions. No Electron application or real database was opened.",
+  "results": [
+    {
+      "scenario": "promotion_invalid_edit_deletes_original",
+      "error": "Desconto percentual não pode exceder 100%.",
+      "calls": [
+        "updatePromocao",
+        "deletePromocao",
+        "createPromocao"
+      ],
+      "originalDeleted": true
+    },
+    {
+      "scenario": "stock_success_then_ui_error",
+      "stockAfterService": 12,
+      "persistedActions": [
+        "UPDATE",
+        "INSERT"
+      ],
+      "ipcKeys": [
+        "sucesso",
+        "produto_id",
+        "nome",
+        "tipo",
+        "quantidade",
+        "quantidade_anterior",
+        "quantidade_nova",
+        "motivo"
+      ],
+      "uiError": "Cannot read properties of undefined (reading 'quantidade_nova')"
+    },
+    {
+      "scenario": "media_path_traversal_without_file_access",
+      "requestUrl": "media://app/%2e%2e%2foutside.txt",
+      "decoded": "../outside.txt",
+      "resolved": "C:\\Audit\\outside.txt",
+      "outsideBase": true
+    },
+    {
+      "scenario": "double_sale_submission",
+      "requestCount": 2,
+      "identicalPayloads": true,
+      "requests": [
+        {
+          "endpoint": "/api/vendas",
+          "payload": {
+            "itens": [
+              {
+                "produto_id": "TEST",
+                "quantidade": 1,
+                "desconto": 0
+              }
+            ],
+            "forma_pagamento": "CARTAO_DEBITO",
+            "parcelas": 1,
+            "acrescimo": 0,
+            "total_acrescimo": 0,
+            "acrescimo_cartao": 0,
+            "acrescimo_loja": 0,
+            "pagamentos": [
+              {
+                "forma_pagamento": "CARTAO_DEBITO",
+                "valor": 10
+              }
+            ],
+            "cliente_id": 1
+          }
+        },
+        {
+          "endpoint": "/api/vendas",
+          "payload": {
+            "itens": [
+              {
+                "produto_id": "TEST",
+                "quantidade": 1,
+                "desconto": 0
+              }
+            ],
+            "forma_pagamento": "CARTAO_DEBITO",
+            "parcelas": 1,
+            "acrescimo": 0,
+            "total_acrescimo": 0,
+            "acrescimo_cartao": 0,
+            "acrescimo_loja": 0,
+            "pagamentos": [
+              {
+                "forma_pagamento": "CARTAO_DEBITO",
+                "valor": 10
+              }
+            ],
+            "cliente_id": 1
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "quoted_customer_name_breaks_handler",
+      "handler": "enviarLembreteWhatsApp(\"5511999999999\", \"Ana \"Maria\"\", 10, \"14/10/2026\", \"1/1\", false)",
+      "error": "missing ) after argument list"
+    },
+    {
+      "scenario": "stored_customer_name_script_injection",
+      "decodedHandler": "enviarLembreteWhatsApp(\"5511999999999\", \"\");globalThis.auditMarker=1;//\", 10, \"14/10/2026\", \"1/1\", false)",
+      "harmlessAuditMarker": 1
+    },
+    {
+      "scenario": "quoted_product_name_breaks_attribute",
+      "stockButton": "onclick=\"openStockModal('TEST', 'Camiseta \"M\"')\">"
+    }
+  ]
+}

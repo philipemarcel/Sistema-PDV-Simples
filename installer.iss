@@ -3,7 +3,7 @@
 
 #define MyAppName "Dani Cristina Store • PDV & Gestão"
 #define MyAppShortName "Dani Cristina PDV"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.2.4"
 #define MyAppPublisher "Dani Cristina Store"
 #define MyAppExeName "DaniCristinaPDV.exe"
 
@@ -51,9 +51,8 @@ Source: "node_modules\electron\dist\locales\*"; DestDir: "{app}\locales"; Flags:
 ; 2. Código e recursos da aplicação em resources\app
 Source: "main.js"; DestDir: "{app}\resources\app"; Flags: ignoreversion
 Source: "preload.cjs"; DestDir: "{app}\resources\app"; Flags: ignoreversion
-Source: "preload.js"; DestDir: "{app}\resources\app"; Flags: ignoreversion
 Source: "package.json"; DestDir: "{app}\resources\app"; Flags: ignoreversion
-Source: "public\*"; DestDir: "{app}\resources\app\public"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "public\*"; DestDir: "{app}\resources\app\public"; Excludes: "*.backup,*_ref.png,*_ref.jpg,ref_*.png,ref_*.jpg"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "src\*"; DestDir: "{app}\resources\app\src"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; 3. Dependências de Produção (com better-sqlite3 e sharp; exclui a pasta electron do node_modules para evitar duplicar 190MB)

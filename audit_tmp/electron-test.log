@@ -1,0 +1,420 @@
+TAP version 13
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js
+not ok 1 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js
+  ---
+  duration_ms: 257.7254
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: BackupService: Geração e Restauração de Cópia de Segurança
+    # Subtest: Deve gerar arquivo de backup com manifesto e estatísticas
+    ok 1 - Deve gerar arquivo de backup com manifesto e estatísticas
+      ---
+      duration_ms: 54.1285
+      ...
+    # Subtest: Deve restaurar os dados sobrescrevendo alterações posteriores
+    ok 2 - Deve restaurar os dados sobrescrevendo alterações posteriores
+      ---
+      duration_ms: 58.4288
+      ...
+    # Subtest: Deve rejeitar arquivos inexistentes ou corrompidos
+    ok 3 - Deve rejeitar arquivos inexistentes ou corrompidos
+      ---
+      duration_ms: 14.2097
+      ...
+    1..3
+ok 2 - BackupService: Geração e Restauração de Cópia de Segurança
+  ---
+  duration_ms: 186.2099
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: CustomizationService: Gestão Visual, Extração de Cores e WCAG
+    # Subtest: Deve retornar a configuração padrão quando nada foi alterado
+    ok 1 - Deve retornar a configuração padrão quando nada foi alterado
+      ---
+      duration_ms: 1.6299
+      ...
+    # Subtest: Deve salvar nova personalização e garantir calibração de contraste WCAG AA no texto
+    ok 2 - Deve salvar nova personalização e garantir calibração de contraste WCAG AA no texto
+      ---
+      duration_ms: 1.1269
+      ...
+    # Subtest: Deve gerar paleta harmônica completa calibrada a partir de uma cor primária
+    ok 3 - Deve gerar paleta harmônica completa calibrada a partir de uma cor primária
+      ---
+      duration_ms: 0.4576
+      ...
+    # Subtest: Deve extrair cores predominantes de uma imagem de logo
+    ok 4 - Deve extrair cores predominantes de uma imagem de logo
+      ---
+      duration_ms: 40.3887
+      ...
+    # Subtest: Deve restaurar o tema para o padrão original de fábrica
+    ok 5 - Deve restaurar o tema para o padrão original de fábrica
+      ---
+      duration_ms: 0.8756
+      ...
+    1..5
+ok 3 - CustomizationService: Gestão Visual, Extração de Cores e WCAG
+  ---
+  duration_ms: 87.4156
+  ...
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js
+not ok 4 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js
+  ---
+  duration_ms: 323.4066
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: PatchService: Atualizações Incrementais sem Perda de Dados
+    # Subtest: 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+    ok 1 - 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+      ---
+      duration_ms: 60.5857
+      ...
+    # Subtest: 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+    ok 2 - 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+      ---
+      duration_ms: 22.579
+      ...
+    # Subtest: 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+    ok 3 - 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+      ---
+      duration_ms: 23.0578
+      ...
+    # Subtest: 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+    ok 4 - 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+      ---
+      duration_ms: 0.416
+      ...
+    # Subtest: 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+    ok 5 - 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+      ---
+      duration_ms: 1.3317
+      ...
+    1..5
+ok 5 - PatchService: Atualizações Incrementais sem Perda de Dados
+  ---
+  duration_ms: 165.4212
+  type: 'suite'
+  ...
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js
+not ok 6 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js
+  ---
+  duration_ms: 619.3351
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js
+not ok 7 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js
+  ---
+  duration_ms: 313.4327
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: Relatório de Movimentações de Estoque (Entradas & Saídas)
+    # Subtest: 1. Deve listar todas as movimentações de estoque com KPIs consolidados
+    not ok 1 - 1. Deve listar todas as movimentações de estoque com KPIs consolidados
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:100:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: 2. Deve filtrar corretamente apenas ENTRADAS de estoque
+    not ok 2 - 2. Deve filtrar corretamente apenas ENTRADAS de estoque
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:112:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: 3. Deve filtrar corretamente apenas SAÍDAS de estoque
+    not ok 3 - 3. Deve filtrar corretamente apenas SAÍDAS de estoque
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:122:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: 4. Deve filtrar especificamente por SAÍDA POR VENDA (PDV)
+    not ok 4 - 4. Deve filtrar especificamente por SAÍDA POR VENDA (PDV)
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:132:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: 5. Deve filtrar especificamente por SAÍDA MANUAL (Ajuste / Baixa)
+    not ok 5 - 5. Deve filtrar especificamente por SAÍDA MANUAL (Ajuste / Baixa)
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:142:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: 6. Deve filtrar por busca textual (nome do produto ou código)
+    not ok 6 - 6. Deve filtrar por busca textual (nome do produto ou código)
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:152:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: 7. Deve carregar detalhes completos de uma movimentação com dados de Venda vinculada
+    not ok 7 - 7. Deve carregar detalhes completos de uma movimentação com dados de Venda vinculada
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:164:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: 8. Deve exportar extrato de movimentações em CSV formatado com BOM UTF-8
+    not ok 8 - 8. Deve exportar extrato de movimentações em CSV formatado com BOM UTF-8
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:188:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    1..8
+not ok 8 - Relatório de Movimentações de Estoque (Entradas & Saídas)
+  ---
+  duration_ms: 28.7883
+  type: 'suite'
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockMovementsReport.test.js:8:1'
+  failureType: 'hookFailed'
+  error: 'failed running before hook'
+  code: 'SQLITE_CONSTRAINT_FOREIGNKEY'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: Visão Geral do Estoque e Panorama por Categorias
+    # Subtest: deve retornar a estrutura completa de totais, categorias e produtos
+    not ok 1 - deve retornar a estrutura completa de totais, categorias e produtos
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockOverview.test.js:73:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: deve calcular corretamente a quantidade de unidades físicas por categoria
+    not ok 2 - deve calcular corretamente a quantidade de unidades físicas por categoria
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockOverview.test.js:85:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: deve contabilizar alertas de estoque esgotado e estoque baixo nos totais
+    not ok 3 - deve contabilizar alertas de estoque esgotado e estoque baixo nos totais
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockOverview.test.js:99:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    # Subtest: deve manter o alias getStockMetrics() compatível com getInventoryMetrics()
+    not ok 4 - deve manter o alias getStockMetrics() compatível com getInventoryMetrics()
+      ---
+      duration_ms: 0
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockOverview.test.js:106:3'
+      failureType: 'cancelledByParent'
+      error: 'test did not finish before its parent and was cancelled'
+      code: 'ERR_TEST_FAILURE'
+      ...
+    1..4
+not ok 9 - Visão Geral do Estoque e Panorama por Categorias
+  ---
+  duration_ms: 43.1946
+  type: 'suite'
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\stockOverview.test.js:6:1'
+  failureType: 'hookFailed'
+  error: 'failed running before hook'
+  code: 'SQLITE_CONSTRAINT_FOREIGNKEY'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [AUDIT_LOG ERRO] [AUTH] LOGIN_GERENCIADOR_FALHA: Senha mestre incorreta fornecida.
+# [AUDIT_LOG ERRO] [AUTH] LOGIN_GERENCIADOR_FALHA: Tentativa de login com usuário desconhecido: usuario_inexistente
+# [LOG_EVENT_ERROR] FOREIGN KEY constraint failed
+# Subtest: SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+    # Subtest: 1. Credenciais Master e Isolamento da tabela de operadores
+    ok 1 - 1. Credenciais Master e Isolamento da tabela de operadores
+      ---
+      duration_ms: 1.3787
+      ...
+    # Subtest: 2. Autenticação Master com sucesso e falhas
+    ok 2 - 2. Autenticação Master com sucesso e falhas
+      ---
+      duration_ms: 212.8773
+      ...
+    # Subtest: 3. Atualização da Senha Mestre do Gerenciador
+    ok 3 - 3. Atualização da Senha Mestre do Gerenciador
+      ---
+      duration_ms: 746.6393
+      ...
+    # Subtest: 4. Licença do Sistema: Leitura e Ativação
+    ok 4 - 4. Licença do Sistema: Leitura e Ativação
+      ---
+      duration_ms: 1.7938
+      ...
+    # Subtest: 5. Rotina de Backup: Consulta e Configuração
+    ok 5 - 5. Rotina de Backup: Consulta e Configuração
+      ---
+      duration_ms: 2.2374
+      ...
+    # Subtest: 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+    not ok 6 - 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+      ---
+      duration_ms: 6.3307
+      location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\systemManager.test.js:93:11'
+      failureType: 'testCodeFailure'
+      error: 'O log de erro registrado deve ser retornado'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      operator: '=='
+      stack: |-
+        TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/systemManager.test.js:128:12)
+        Test.runInAsyncScope (node:async_hooks:206:9)
+        Test.run (node:internal/test_runner/test:796:25)
+        Test.start (node:internal/test_runner/test:702:17)
+        TestContext.test (node:internal/test_runner/test:292:20)
+        TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/tests/systemManager.test.js:93:11)
+        async Test.run (node:internal/test_runner/test:797:9)
+        async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+      ...
+    # Subtest: 7. Diagnósticos do Sistema
+    ok 7 - 7. Diagnósticos do Sistema
+      ---
+      duration_ms: 4.3084
+      ...
+    1..7
+not ok 10 - SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+  ---
+  duration_ms: 1142.2651
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\systemManager.test.js:6:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..10
+# tests 39
+# suites 3
+# pass 21
+# fail 6
+# cancelled 12
+# skipped 0
+# todo 0
+# duration_ms 10222.1065

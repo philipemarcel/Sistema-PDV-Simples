@@ -7,7 +7,7 @@ import { getDatabase } from '../src/config/database.js';
 
 test('CustomizationService: Gestão Visual, Extração de Cores e WCAG', async (t) => {
   const db = getDatabase();
-  const testUploadDir = path.resolve('./uploads/test_customizacao');
+  const testUploadDir = path.resolve(process.env.UPLOAD_DIR, 'test_customizacao');
   const service = new CustomizationService(db, testUploadDir);
 
   await t.test('Deve retornar a configuração padrão quando nada foi alterado', () => {

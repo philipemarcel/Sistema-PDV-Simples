@@ -1,0 +1,76 @@
+
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[SEED] Usuários padrão criados: admin e caixa1
+[IPC RELATORIOS FALHA_RELATORIO_ESTOQUE_MOVIMENTACOES ERRO] Error: Acesso negado. Ação restrita para administradores.
+    at requireAdmin (file:///C:/Users/phil/Documents/Nova%20pasta/main.js:261:11)
+    at file:///C:/Users/phil/Documents/Nova%20pasta/main.js:993:5
+    at WebContents.<anonymous> (node:electron/js2c/browser_init:2:87444)
+    at WebContents.emit (node:events:524:28)
+[AUDIT_LOG ERRO] [RELATORIOS] FALHA_RELATORIO_ESTOQUE_MOVIMENTACOES: Acesso negado. Ação restrita para administradores.
+[IPC RELATORIOS FALHA_DETALHE_MOVIMENTACAO_ESTOQUE ERRO] Error: Acesso negado. Ação restrita para administradores.
+    at requireAdmin (file:///C:/Users/phil/Documents/Nova%20pasta/main.js:261:11)
+    at file:///C:/Users/phil/Documents/Nova%20pasta/main.js:1004:5
+    at WebContents.<anonymous> (node:electron/js2c/browser_init:2:87444)
+    at WebContents.emit (node:events:524:28)
+[AUDIT_LOG ERRO] [RELATORIOS] FALHA_DETALHE_MOVIMENTACAO_ESTOQUE: Acesso negado. Ação restrita para administradores.
+[IPC RELATORIOS FALHA_EXPORTAR_CSV_ESTOQUE ERRO] Error: Acesso negado. Ação restrita para administradores.
+    at requireAdmin (file:///C:/Users/phil/Documents/Nova%20pasta/main.js:261:11)
+    at file:///C:/Users/phil/Documents/Nova%20pasta/main.js:1015:5
+    at WebContents.<anonymous> (node:electron/js2c/browser_init:2:87444)
+    at WebContents.emit (node:events:524:28)
+[AUDIT_LOG ERRO] [RELATORIOS] FALHA_EXPORTAR_CSV_ESTOQUE: Acesso negado. Ação restrita para administradores.
+{
+  "navigation": [
+    {
+      "tab": "dashboard",
+      "visible": true
+    },
+    {
+      "tab": "caixa",
+      "visible": true
+    },
+    {
+      "tab": "clientes",
+      "visible": true
+    },
+    {
+      "tab": "estoque",
+      "visible": true
+    },
+    {
+      "tab": "promocoes",
+      "visible": true
+    },
+    {
+      "tab": "relatorios",
+      "visible": true
+    },
+    {
+      "tab": "usuarios",
+      "visible": true
+    },
+    {
+      "tab": "backup",
+      "visible": true
+    }
+  ],
+  "handlers": {
+    "inspected": 216,
+    "missing": [],
+    "duplicateIds": []
+  },
+  "xss": {
+    "executed": false,
+    "inserted": false
+  },
+  "access": {
+    "role": "CAIXA",
+    "productCostHidden": true,
+    "movementReportAllowed": false,
+    "detailAllowed": false,
+    "csvAllowed": false,
+    "csvHasCost": false
+  },
+  "consoleErrors": []
+}

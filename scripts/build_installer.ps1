@@ -13,18 +13,22 @@ Write-Host "`n[1/4] Gerando banco de dados limpo e padronizado para empacotament
 if (-not (Test-Path "dist")) {
     New-Item -ItemType Directory -Path "dist" | Out-Null
 }
+$previousElectronRunAsNode = $env:ELECTRON_RUN_AS_NODE
 try {
     $env:ELECTRON_RUN_AS_NODE = "1"
     $cleanDbScript = Join-Path $root "scripts\generate_clean_db.js"
     $cleanDbTarget = Join-Path $root "dist\pdv_clean.db"
     $output = & "node_modules\electron\dist\electron.exe" $cleanDbScript $cleanDbTarget | Out-String
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $cleanDbTarget)) {
+        throw "O gerador do banco limpo falhou (código $LASTEXITCODE)."
+    }
     Write-Host $output
     Write-Host "Snapshot limpo verificado e gerado com sucesso em dist/pdv_clean.db." -ForegroundColor Green
 } catch {
     Write-Error "Falha ao gerar banco limpo para empacotamento: $_"
     exit 1
 } finally {
-    $env:ELECTRON_RUN_AS_NODE = $null
+    $env:ELECTRON_RUN_AS_NODE = $previousElectronRunAsNode
 }
 
 # 2. Verificar runtime do Electron

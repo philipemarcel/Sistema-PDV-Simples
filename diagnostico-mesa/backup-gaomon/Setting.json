@@ -1,0 +1,12 @@
+{
+   "EnableFeedback" : true,
+   "HotKey" : {
+      "Alt" : true,
+      "Ctrl" : true,
+      "Key" : 72,
+      "Shift" : false,
+      "Win" : false
+   },
+   "Language" : "Portu",
+   "RecvAdviseMsg" : true
+}

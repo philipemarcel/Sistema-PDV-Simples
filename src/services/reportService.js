@@ -1,4 +1,6 @@
 import { getDatabase } from '../config/database.js';
+import {itemBreakdown, paymentBreakdown} from './reportCalculations.js';
+import {toCents, fromCents} from '../utils/money.js';
 
 export class ReportService {
   constructor(db = null) {
@@ -14,9 +16,10 @@ export class ReportService {
    */
   _buildDateCondition(periodo = 'hoje', data_inicio = null, data_fim = null, dateColumn = 'criado_em') {
     if (data_inicio && data_fim) {
+      if (![data_inicio,data_fim].every(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date) || data_inicio > data_fim) throw new Error('Período personalizado inválido.');
       return {
-        clause: `${dateColumn} >= ? AND ${dateColumn} <= ?`,
-        params: [`${data_inicio} 00:00:00`, `${data_fim} 23:59:59`]
+        clause: `date(${dateColumn}, 'localtime') >= ? AND date(${dateColumn}, 'localtime') <= ?`,
+        params: [data_inicio, data_fim]
       };
     }
 
@@ -58,9 +61,9 @@ export class ReportService {
   /**
    * Relatório completo com Paginação de 50 itens e Métricas Analíticas
    */
-  getSalesReport({ periodo = 'hoje', data_inicio = null, data_fim = null, page = 1, limit = 50 } = {}) {
+  getSalesReport({ periodo = 'hoje', data_inicio = null, data_fim = null, page = 1, limit = 50 } = {}, exportAll = false) {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
+    const limitNum = exportAll ? -1 : Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
     const offset = (pageNum - 1) * limitNum;
 
     const { clause: vDateClause, params: vDateParams } = this._buildDateCondition(periodo, data_inicio, data_fim, 'v.criado_em');
@@ -97,102 +100,52 @@ export class ReportService {
       (kpisVendas.total_bruto - kpisVendas.total_desconto + (kpisVendas.total_acrescimo_loja || 0)).toFixed(2)
     );
 
-    // 2. Método de Pagamento Predominante
-    const metodoSql = `
-      SELECT forma_pagamento, COUNT(*) as quantidade, SUM(total_liquido) as valor_total
-      FROM vendas v
-      WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
-      GROUP BY forma_pagamento
-      ORDER BY quantidade DESC
-      LIMIT 1
-    `;
-    const metodoPredominante = this.db.prepare(metodoSql).get(...vDateParams) || {
-      forma_pagamento: 'Nenhum',
-      quantidade: 0,
-      valor_total: 0
-    };
-
-    // 3. Demonstrativo de Saídas por Categoria
-    const categoriaSql = `
-      SELECT 
-        COALESCE(c.id, 0) as categoria_id,
-        COALESCE(c.nome, 'Geral') as categoria_nome,
-        SUM(iv.quantidade) as total_itens,
-        SUM(iv.subtotal) as faturamento_categoria
-      FROM itens_venda iv
-      JOIN vendas v ON v.id = iv.venda_id
-      JOIN produtos p ON p.id = iv.produto_id
-      LEFT JOIN categorias c ON c.id = p.categoria_id
-      WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
-      GROUP BY c.id
-      ORDER BY faturamento_categoria DESC
-    `;
-    const saídasPorCategoria = this.db.prepare(categoriaSql).all(...vDateParams);
-
-    // Detalhamento dos produtos líderes de cada categoria
-    const saídasPorCategoriaDetalhadas = saídasPorCategoria.map(cat => {
-      const topItensSql = `
-        SELECT 
-          p.id as produto_id,
-          p.nome as produto_nome,
-          SUM(iv.quantidade) as quantidade_vendida,
-          SUM(iv.subtotal) as valor_arrecadado
-        FROM itens_venda iv
-        JOIN vendas v ON v.id = iv.venda_id
-        JOIN produtos p ON p.id = iv.produto_id
-        WHERE v.status = 'CONCLUIDA' 
-          AND ${cat.categoria_id === 0 ? 'p.categoria_id IS NULL' : 'p.categoria_id = ?'}
-          AND ${vDateClause}
-        GROUP BY p.id
-        ORDER BY quantidade_vendida DESC
-        LIMIT 3
-      `;
-      const itemParams = cat.categoria_id === 0 ? [...vDateParams] : [cat.categoria_id, ...vDateParams];
-      const topProdutos = this.db.prepare(topItensSql).all(...itemParams);
-      return {
-        ...cat,
-        principais_produtos: topProdutos
-      };
-    });
-
-    // 4. Ranking Geral de Itens Mais Vendidos
-    const rankingItensSql = `
-      SELECT 
-        p.id as produto_id,
-        p.nome as produto_nome,
-        p.imagem_path,
-        COALESCE(c.nome, 'Geral') as categoria_nome,
-        SUM(iv.quantidade) as total_vendido,
-        SUM(iv.subtotal) as total_faturado
-      FROM itens_venda iv
-      JOIN vendas v ON v.id = iv.venda_id
-      JOIN produtos p ON p.id = iv.produto_id
-      LEFT JOIN categorias c ON c.id = p.categoria_id
-      WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
-      GROUP BY p.id
-      ORDER BY total_vendido DESC
-      LIMIT 5
-    `;
-    const itensMaisVendidos = this.db.prepare(rankingItensSql).all(...vDateParams);
+    // Um único rateio por item alimenta tabelas, categorias e rankings.
+    const reportItems = this.db.prepare(`
+      SELECT iv.*, p.nome as produto_nome, p.imagem_path, COALESCE(c.id,0) as categoria_id,
+        COALESCE(c.nome,'Geral') as categoria_nome, COALESCE(v.acrescimo_loja,0) as acrescimo_loja
+      FROM itens_venda iv JOIN vendas v ON v.id=iv.venda_id
+      JOIN produtos p ON p.id=iv.produto_id LEFT JOIN categorias c ON c.id=p.categoria_id
+      WHERE v.status='CONCLUIDA' AND ${vDateClause} ORDER BY v.id,iv.id
+    `).all(...vDateParams);
+    const produtosCustoVenda = itemBreakdown(reportItems);
+    const paymentSales = this.db.prepare(`SELECT v.* FROM vendas v WHERE v.status='CONCLUIDA' AND ${vDateClause} ORDER BY v.id`).all(...vDateParams);
+    const reportPayments = this.db.prepare(`SELECT vp.* FROM venda_pagamentos vp JOIN vendas v ON v.id=vp.venda_id WHERE ${vDateClause} ORDER BY vp.id`).all(...vDateParams);
+    const detalhamentoMetodos = paymentBreakdown(paymentSales,reportPayments);
+    const metodosComPercentual = detalhamentoMetodos.metodos;
+    const metodoPredominante = [...metodosComPercentual].sort((a,b)=>b.quantidade-a.quantidade || b.valor_total-a.valor_total || a.forma_pagamento.localeCompare(b.forma_pagamento))[0] || {forma_pagamento:'Nenhum',quantidade:0,valor_total:0};
+    const categoryGroups = new Map();
+    for (const product of produtosCustoVenda) {
+      if (!categoryGroups.has(product.categoria_id)) categoryGroups.set(product.categoria_id,[]);
+      categoryGroups.get(product.categoria_id).push(product);
+    }
+    const saídasPorCategoriaDetalhadas = [...categoryGroups].map(([id,products])=>({
+      categoria_id:id,categoria_nome:products[0].categoria_nome,
+      total_itens:products.reduce((n,p)=>n+p.quantidade_vendida,0),
+      faturamento_categoria:fromCents(products.reduce((n,p)=>n+toCents(p.receita_total),0)),
+      principais_produtos:[...products].sort((a,b)=>b.quantidade_vendida-a.quantidade_vendida).slice(0,3).map(p=>({produto_id:p.produto_id,produto_nome:p.produto_nome,quantidade_vendida:p.quantidade_vendida,valor_arrecadado:p.receita_total}))
+    })).sort((a,b)=>b.faturamento_categoria-a.faturamento_categoria);
+    const itensMaisVendidos = [...produtosCustoVenda].sort((a,b)=>b.quantidade_vendida-a.quantidade_vendida).slice(0,5).map(p=>({
+      produto_id:p.produto_id,produto_nome:p.produto_nome,imagem_path:p.imagem_path,categoria_nome:p.categoria_nome,total_vendido:p.quantidade_vendida,total_faturado:p.receita_total
+    }));
 
     // 5. Dados para o Gráfico Temporal (Timeline)
-    let timelineGroupFormat = '%H:00';
-    if (periodo === 'semanal' || periodo === 'semana') {
-      timelineGroupFormat = '%d/%m';
-    } else if (periodo === 'mensal' || periodo === 'mes') {
-      timelineGroupFormat = '%d/%m';
-    }
+    const hourly = data_inicio && data_fim ? data_inicio === data_fim : ['hoje','diario'].includes(periodo);
+    const timelineGroupFormat = hourly ? '%Y-%m-%d %H:00' : '%Y-%m-%d';
+    const timelineLabelFormat = hourly ? '%H:00' : '%d/%m/%Y';
 
     const timelineSql = `
       SELECT 
-        strftime('${timelineGroupFormat}', v.criado_em, 'localtime') as tempo_label,
+        strftime('${timelineGroupFormat}', v.criado_em, 'localtime') as tempo_chave,
+        strftime('${timelineLabelFormat}', v.criado_em, 'localtime') as tempo_label,
         COUNT(*) as total_vendas,
-        SUM(v.total_liquido) as total_valor,
+        ROUND(SUM(v.total_bruto - v.total_desconto + COALESCE(v.acrescimo_loja,0)),2) as total_valor,
+        ROUND(SUM(v.total_liquido),2) as total_transacionado,
         COALESCE(SUM(v.total_bruto), 0) as total_bruto
       FROM vendas v
       WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
-      GROUP BY tempo_label
-      ORDER BY v.criado_em ASC
+      GROUP BY tempo_chave
+      ORDER BY tempo_chave ASC
     `;
     const dadosGraficoTimeline = this.db.prepare(timelineSql).all(...vDateParams);
 
@@ -225,13 +178,8 @@ export class ReportService {
     const vendaIds = vendasPaginadas.map(v => v.id);
     if (vendaIds.length > 0) {
       try {
-        const placeholders = vendaIds.map(() => '?').join(',');
-        const allPagamentos = this.db.prepare(`
-          SELECT vp.venda_id, vp.forma_pagamento, vp.valor, COALESCE(vp.parcelas, 1) as parcelas
-          FROM venda_pagamentos vp
-          WHERE vp.venda_id IN (${placeholders})
-          ORDER BY vp.id ASC
-        `).all(...vendaIds);
+        const ids = new Set(vendaIds);
+        const allPagamentos = reportPayments.filter(payment=>ids.has(payment.venda_id));
 
         const pagamentosPorVenda = {};
         for (const p of allPagamentos) {
@@ -241,7 +189,7 @@ export class ReportService {
           pagamentosPorVenda[p.venda_id].push({
             forma_pagamento: p.forma_pagamento,
             valor: p.valor,
-            parcelas: p.parcelas
+            parcelas: p.parcelas, a_prazo: p.a_prazo
           });
         }
 
@@ -256,88 +204,10 @@ export class ReportService {
       }
     }
 
-    // 7. Detalhamento Métodos de Pagamento
-    const metodosSql = `
-      SELECT 
-        forma_pagamento,
-        COUNT(*) as quantidade,
-        ROUND(SUM(total_bruto), 2) as total_bruto,
-        ROUND(SUM(total_desconto), 2) as total_desconto,
-        ROUND(SUM(COALESCE(total_acrescimo, 0)), 2) as total_acrescimo,
-        ROUND(SUM(COALESCE(acrescimo_cartao, 0)), 2) as total_acrescimo_cartao,
-        ROUND(SUM(COALESCE(acrescimo_loja, 0)), 2) as total_acrescimo_loja,
-        ROUND(SUM(total_bruto - total_desconto + COALESCE(acrescimo_loja, 0)), 2) as liquido_loja,
-        ROUND(SUM(total_liquido), 2) as valor_total
-      FROM vendas v
-      WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
-      GROUP BY forma_pagamento
-      ORDER BY valor_total DESC
-    `;
-    const metodosDistribuicao = this.db.prepare(metodosSql).all(...vDateParams);
-    const metodosComPercentual = metodosDistribuicao.map(m => ({
-      ...m,
-      total_bruto: parseFloat((m.total_bruto || 0).toFixed(2)),
-      total_desconto: parseFloat((m.total_desconto || 0).toFixed(2)),
-      total_acrescimo: parseFloat((m.total_acrescimo || 0).toFixed(2)),
-      total_acrescimo_cartao: parseFloat((m.total_acrescimo_cartao || 0).toFixed(2)),
-      total_acrescimo_loja: parseFloat((m.total_acrescimo_loja || 0).toFixed(2)),
-      liquido_loja: parseFloat((m.liquido_loja || 0).toFixed(2)),
-      valor_total: parseFloat((m.valor_total || 0).toFixed(2)),
-      percentual: faturamentoLiquidoReal > 0 ? parseFloat(((m.liquido_loja / faturamentoLiquidoReal) * 100).toFixed(1)) : 0,
-      ticket_medio: m.quantidade > 0 ? parseFloat((m.liquido_loja / m.quantidade).toFixed(2)) : 0
-    }));
-
-    const parcelasCreditoSql = `
-      SELECT 
-        COALESCE(parcelas, 1) as parcelas,
-        COUNT(*) as quantidade,
-        ROUND(SUM(total_liquido), 2) as valor_total
-      FROM vendas v
-      WHERE v.status = 'CONCLUIDA' AND v.forma_pagamento = 'CARTAO_CREDITO' AND ${vDateClause}
-      GROUP BY parcelas
-      ORDER BY parcelas ASC
-    `;
-    const parcelasCredito = this.db.prepare(parcelasCreditoSql).all(...vDateParams);
-
-    const detalhamentoMetodos = {
-      metodos: metodosComPercentual,
-      parcelamento_credito: parcelasCredito
-    };
-
-    // 8. Detalhamento Custo x Venda (Receita Líquida Real, CMV e Lucro)
-    const custoVendaSql = `
-      SELECT 
-        p.id as produto_id,
-        p.nome as produto_nome,
-        p.imagem_path,
-        COALESCE(c.nome, 'Geral') as categoria_nome,
-        SUM(iv.quantidade) as quantidade_vendida,
-        COALESCE(p.preco_custo, 0) as preco_custo,
-        ROUND(AVG(iv.preco_unitario), 2) as preco_venda_medio,
-        ROUND(SUM(iv.quantidade * COALESCE(p.preco_custo, 0)), 2) as custo_total_cmv,
-        ROUND(SUM(iv.subtotal), 2) as receita_total,
-        ROUND(SUM(iv.subtotal - (iv.quantidade * COALESCE(p.preco_custo, 0))), 2) as lucro_bruto_real,
-        CASE 
-          WHEN SUM(iv.subtotal) > 0 THEN ROUND(((SUM(iv.subtotal - (iv.quantidade * COALESCE(p.preco_custo, 0)))) / SUM(iv.subtotal)) * 100, 1)
-          ELSE 0 
-        END as margem_lucro_pct
-      FROM itens_venda iv
-      JOIN vendas v ON v.id = iv.venda_id
-      JOIN produtos p ON p.id = iv.produto_id
-      LEFT JOIN categorias c ON c.id = p.categoria_id
-      WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
-      GROUP BY p.id
-      ORDER BY lucro_bruto_real DESC
-    `;
-    const produtosCustoVenda = this.db.prepare(custoVendaSql).all(...vDateParams);
-
+    // 8. Custos históricos e receita conciliada com o rateio dos itens.
     let totalCustoCMV = 0;
-    let totalReceitaCustoVenda = 0;
-    let totalLucroReal = 0;
     for (const item of produtosCustoVenda) {
       totalCustoCMV += item.custo_total_cmv;
-      totalReceitaCustoVenda += item.receita_total;
-      totalLucroReal += item.lucro_bruto_real;
     }
     const receitaTotal = faturamentoLiquidoReal;
     const totalTransacionado = parseFloat(kpisVendas.total_arrecadado.toFixed(2));
@@ -350,7 +220,7 @@ export class ReportService {
       : 0;
 
     // Agregação de Receita Líquida por Categoria
-    const categoriasLiquidoMap = {};
+    const categoriasLiquidoMap = Object.create(null);
     for (const p of produtosCustoVenda) {
       const catNome = p.categoria_nome || 'Geral';
       if (!categoriasLiquidoMap[catNome]) {
@@ -437,7 +307,6 @@ export class ReportService {
       LEFT JOIN clientes cl ON cl.id = v.cliente_id
       WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
       ORDER BY v.id DESC
-      LIMIT 200
     `;
     const todasVendasBruto = this.db.prepare(vendasBrutoSql).all(...vDateParams);
     const vendasComDesconto = todasVendasBruto.filter(v => v.total_desconto > 0);
@@ -478,7 +347,7 @@ export class ReportService {
         p.imagem_path,
         COALESCE(c.nome, 'Geral') as categoria_nome,
         SUM(iv.quantidade) as quantidade_vendida,
-        ROUND(AVG(iv.preco_unitario), 2) as preco_tabela,
+        ROUND(SUM(iv.quantidade * iv.preco_unitario) / SUM(iv.quantidade), 2) as preco_tabela,
         ROUND(SUM(iv.quantidade * iv.preco_unitario), 2) as faturamento_bruto
       FROM itens_venda iv
       JOIN vendas v ON v.id = iv.venda_id
@@ -487,7 +356,6 @@ export class ReportService {
       WHERE v.status = 'CONCLUIDA' AND ${vDateClause}
       GROUP BY p.id
       ORDER BY faturamento_bruto DESC
-      LIMIT 50
     `;
     const produtosBrutoList = this.db.prepare(produtosBrutoSql).all(...vDateParams).map(prod => ({
       ...prod,
@@ -521,6 +389,7 @@ export class ReportService {
     return {
       periodo_selecionado: periodo,
       metricas: {
+        itens_custo_historico_estimado: produtosCustoVenda.reduce((sum,row)=>sum + row.itens_custo_estimado,0),
         total_bruto: parseFloat(kpisVendas.total_bruto.toFixed(2)),
         total_desconto: parseFloat(kpisVendas.total_desconto.toFixed(2)),
         total_acrescimo: parseFloat((kpisVendas.total_acrescimo || 0).toFixed(2)),
@@ -555,13 +424,13 @@ export class ReportService {
    * Exporta relatório de vendas para CSV com detalhamento de pagamentos múltiplos
    */
   exportSalesReportCsv(params = {}) {
-    const report = this.getSalesReport({ ...params, page: 1, limit: 10000 });
+    const report = this.getSalesReport({ ...params, page: 1 }, true);
     const vendas = report.vendas || [];
     let csvContent = '\uFEFF';
     csvContent += 'ID_Venda;Data_Hora;Cliente;Operador;Forma_Pagamento;Parcelas;Total_Bruto_R$;Descontos_R$;Acrescimo_Loja_R$;Taxa_Cartao_R$;Total_Liquido_Loja_R$;Total_Pago_Cliente_R$;Status;Estorno_Motivo\n';
 
     for (const v of vendas) {
-      const dataHora = new Date(v.criado_em).toLocaleString('pt-BR');
+      const dataHora = new Date(v.criado_em.replace(' ', 'T') + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(v.criado_em) ? '' : 'Z')).toLocaleString('pt-BR');
       const clienteNomeFmt = v.cliente_nome ? `${v.cliente_nome}${v.cliente_cpf ? ' (' + v.cliente_cpf + ')' : ''}` : 'Consumidor Não Identificado';
       const cliente = `"${clienteNomeFmt.replace(/"/g, '""')}"`;
       const operador = `"${(v.operador_nome || 'Caixa').replace(/"/g, '""')}"`;
@@ -607,9 +476,9 @@ export class ReportService {
     busca = '',
     page = 1,
     limit = 50
-  } = {}) {
+  } = {}, exportAll = false) {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
+    const limitNum = exportAll ? -1 : Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
     const offset = (pageNum - 1) * limitNum;
 
     // 1. Condição de data
@@ -911,6 +780,8 @@ export class ReportService {
     return {
       movimentacao: {
         ...mov,
+        origem_label: ({VENDA:"Venda no PDV",ESTORNO:"Estorno de Venda",ENTRADA_MANUAL:"Entrada / Reposição",SAIDA_MANUAL:"Saída Manual / Baixa"})[mov.tipo] || "Ajuste",
+        badge_class: ({VENDA:"badge-venda",ESTORNO:"badge-estorno",ENTRADA_MANUAL:"badge-entrada-manual",SAIDA_MANUAL:"badge-saida-manual"})[mov.tipo] || "badge-secondary",
         fluxo,
         venda_id: vendaId,
         custo_total: parseFloat((mov.quantidade * mov.preco_custo).toFixed(2)),
@@ -924,14 +795,14 @@ export class ReportService {
    * Exporta extrato analítico de movimentações de estoque para CSV compatível com Excel
    */
   exportStockMovementsCsv(params = {}) {
-    const report = this.getStockMovementsReport({ ...params, page: 1, limit: 10000 });
+    const report = this.getStockMovementsReport({ ...params, page: 1 }, true);
     const movs = report.movimentacoes || [];
 
     let csvContent = '\uFEFF';
     csvContent += 'ID;Data_Hora;Fluxo;Tipo_Operacao;Produto_ID;Produto_Nome;Categoria;Qtd_Movimentada;Estoque_Anterior;Estoque_Resultante;Preco_Custo_R$;Preco_Venda_R$;Subtotal_Custo_R$;Subtotal_Venda_R$;Operador;Referencia_Venda;Motivo_Justificativa\n';
 
     for (const m of movs) {
-      const dataHora = new Date(m.criado_em).toLocaleString('pt-BR');
+      const dataHora = new Date(m.criado_em.replace(' ', 'T') + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(m.criado_em) ? '' : 'Z')).toLocaleString('pt-BR');
       const fluxo = m.fluxo === 'ENTRADA' ? 'ENTRADA' : 'SAÍDA';
       const tipoOp = `"${(m.origem_label || m.tipo).replace(/"/g, '""')}"`;
       const prodId = `"${(m.produto_id || '').replace(/"/g, '""')}"`;

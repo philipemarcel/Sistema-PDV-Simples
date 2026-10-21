@@ -10,6 +10,18 @@ const __dirname = path.dirname(__filename);
 let dbInstance = null;
 
 function applyMigrations(db) {
+  for (const [table, additions] of [
+    ['itens_venda', [['desconto_base_centavos', 'INTEGER CHECK (desconto_base_centavos >= 0)'], ['quantidade_base_desconto', 'INTEGER CHECK (quantidade_base_desconto > 0)']]],
+    ['venda_pagamentos', [['a_prazo', 'INTEGER CHECK (a_prazo IN (0, 1))']]],
+    ['venda_edicoes', [['operador_nome', 'TEXT']]],
+    ['parcelas_credito', [['venda_pagamento_id', 'INTEGER REFERENCES venda_pagamentos(id) ON DELETE SET NULL'], ['substituida_edicao_id', 'INTEGER REFERENCES venda_edicoes(id)']]]
+  ]) {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)) continue;
+    const columns = db.pragma('table_info(' + table + ')');
+    for (const [name, definition] of additions) {
+      if (!columns.some(column => column.name === name)) db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + definition);
+    }
+  }
   try {
     const tableExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='produtos'").get();
     if (tableExists) {
@@ -18,9 +30,15 @@ function applyMigrations(db) {
       if (!hasPrecoCusto) {
         db.exec('ALTER TABLE produtos ADD COLUMN preco_custo REAL NOT NULL DEFAULT 0.0 CHECK (preco_custo >= 0)');
       }
+      const hasDataValidade = columns.some(c => c.name === 'data_validade');
+      if (!hasDataValidade) {
+        db.exec('ALTER TABLE produtos ADD COLUMN data_validade TEXT');
+      }
+      db.exec('CREATE INDEX IF NOT EXISTS idx_produtos_validade ON produtos(data_validade)');
     }
   } catch (err) {
-    console.error('[DB MIGRATION] Erro ao aplicar migração preco_custo em produtos:', err.message);
+    console.error('[DB MIGRATION] Erro ao aplicar migração preco_custo/data_validade em produtos:', err.message);
+    throw err;
   }
 
   try {
@@ -63,6 +81,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao aplicar migração total_acrescimo / acrescimo_cartao em vendas:', err.message);
+    throw err;
   }
 
   // Migração: tabela clientes
@@ -88,6 +107,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao criar tabela clientes:', err.message);
+    throw err;
   }
 
   // Migração: coluna cliente_id em vendas
@@ -101,6 +121,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao adicionar cliente_id em vendas:', err.message);
+    throw err;
   }
 
   // Migração: suporte a operador_nome e ON DELETE SET NULL em vendas
@@ -118,6 +139,8 @@ function applyMigrations(db) {
             total_bruto REAL NOT NULL CHECK (total_bruto >= 0),
             total_desconto REAL NOT NULL DEFAULT 0.0 CHECK (total_desconto >= 0),
             total_acrescimo REAL NOT NULL DEFAULT 0.0 CHECK (total_acrescimo >= 0),
+            acrescimo_cartao REAL NOT NULL DEFAULT 0.0 CHECK (acrescimo_cartao >= 0),
+            acrescimo_loja REAL NOT NULL DEFAULT 0.0 CHECK (acrescimo_loja >= 0),
             total_liquido REAL NOT NULL CHECK (total_liquido >= 0),
             forma_pagamento TEXT NOT NULL CHECK (forma_pagamento IN ('DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'MULTIPLO', 'CREDITO_LOJA')),
             parcelas INTEGER NOT NULL DEFAULT 1 CHECK (parcelas >= 1),
@@ -128,14 +151,14 @@ function applyMigrations(db) {
             FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE SET NULL
           );
 
-          INSERT INTO vendas_new (id, usuario_id, operador_nome, total_bruto, total_desconto, total_acrescimo, total_liquido, forma_pagamento, parcelas, cliente_id, status, criado_em)
+          INSERT INTO vendas_new (id, usuario_id, operador_nome, total_bruto, total_desconto, total_acrescimo, acrescimo_cartao, acrescimo_loja, total_liquido, forma_pagamento, parcelas, cliente_id, status, criado_em)
           SELECT v.id, v.usuario_id,
                  COALESCE(
                    ${tableVendasRow.sql.includes('operador_nome') ? 'v.operador_nome,' : ''}
                    (SELECT nome FROM usuarios u WHERE u.id = v.usuario_id),
                    'Operador'
                  ) as operador_nome,
-                 v.total_bruto, v.total_desconto, COALESCE(v.total_acrescimo, 0.0), v.total_liquido, v.forma_pagamento, v.parcelas, v.cliente_id, v.status, v.criado_em
+                 v.total_bruto, v.total_desconto, COALESCE(v.total_acrescimo, 0.0), v.acrescimo_cartao, v.acrescimo_loja, v.total_liquido, v.forma_pagamento, v.parcelas, v.cliente_id, v.status, v.criado_em
           FROM vendas v;
 
           DROP TABLE vendas;
@@ -157,7 +180,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao atualizar constraint de vendas:', err.message);
-    try { db.pragma('foreign_keys = ON'); } catch (e) {}
+    throw err;
   }
 
   // Migração: ON DELETE SET NULL em movimentacoes_estoque
@@ -202,7 +225,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao atualizar tabela movimentacoes_estoque:', err.message);
-    try { db.pragma('foreign_keys = ON'); } catch (e) {}
+    throw err;
   }
 
   // Migração: ON DELETE SET NULL em devolucoes
@@ -242,7 +265,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao atualizar tabela devolucoes:', err.message);
-    try { db.pragma('foreign_keys = ON'); } catch (e) {}
+    throw err;
   }
 
   // Migração: tabela venda_pagamentos
@@ -268,6 +291,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao criar ou atualizar tabela venda_pagamentos:', err.message);
+    throw err;
   }
 
   // Migração: tabela parcelas_credito
@@ -298,6 +322,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao criar tabela parcelas_credito:', err.message);
+    throw err;
   }
 
   // Migração: tabela configuracoes
@@ -314,6 +339,7 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao criar tabela configuracoes:', err.message);
+    throw err;
   }
 
   // Migração: nivel e modulo em auditoria_logs
@@ -335,52 +361,31 @@ function applyMigrations(db) {
     }
   } catch (err) {
     console.error('[DB MIGRATION] Erro ao adicionar nivel/modulo em auditoria_logs:', err.message);
+    throw err;
   }
 }
 
 export function getDatabase(customPath = null) {
-  if (customPath) {
-    if (dbInstance) {
-      try { dbInstance.close(); } catch (e) {}
-    }
-    const db = new Database(customPath);
+  if (process.env.NODE_TEST_CONTEXT && !process.env.PDV_TEST_ROOT) throw new Error('Use npm test para isolar banco e uploads.');
+  if (customPath) closeDatabase();
+  if (dbInstance) return dbInstance;
+  const dbPath = customPath || process.env.DB_PATH || ENV.DB_PATH;
+  if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(dbPath)), {recursive:true});
+  const db = new Database(dbPath);
+  try {
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     db.pragma('synchronous = NORMAL');
-
     applyMigrations(db);
-    const schemaPath = path.resolve(__dirname, '../db/schema.sql');
-    const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
-    db.exec(schemaSql);
+    db.exec(fs.readFileSync(path.resolve(__dirname, '../db/schema.sql'), 'utf8'));
     applyMigrations(db);
-
+    applyBusinessMigrations(db);
     dbInstance = db;
     return db;
+  } catch (error) {
+    db.close();
+    throw error;
   }
-
-  if (dbInstance) {
-    return dbInstance;
-  }
-
-  const dbPath = process.env.DB_PATH || ENV.DB_PATH;
-  const dir = path.dirname(path.resolve(dbPath));
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-
-  const db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  db.pragma('synchronous = NORMAL');
-
-  applyMigrations(db);
-  const schemaPath = path.resolve(__dirname, '../db/schema.sql');
-  const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
-  db.exec(schemaSql);
-  applyMigrations(db);
-
-  dbInstance = db;
-  return db;
 }
 
 export function closeDatabase() {
@@ -388,4 +393,58 @@ export function closeDatabase() {
     dbInstance.close();
     dbInstance = null;
   }
+}
+
+// Used to validate a restored database without replacing the live connection.
+export function openDatabaseFile(dbPath) {
+  const db = new Database(dbPath, { fileMustExist: true });
+  try {
+    const required = {
+      usuarios: ['id', 'nome', 'username', 'senha_hash', 'cargo', 'ativo'],
+      categorias: ['id', 'nome'],
+      produtos: ['id', 'nome', 'categoria_id', 'quantidade_estoque', 'preco_venda'],
+      vendas: ['id', 'usuario_id', 'total_bruto', 'total_desconto', 'total_liquido', 'forma_pagamento'],
+      itens_venda: ['id', 'venda_id', 'produto_id', 'quantidade', 'preco_unitario', 'subtotal']
+    };
+    for (const [table, columns] of Object.entries(required)) {
+      const available = db.pragma(`table_info(${table})`).map(row => row.name);
+      if (columns.some(column => !available.includes(column))) throw new Error('Esquema de backup incompatível: ' + table);
+    }
+    db.pragma('foreign_keys = ON');
+    applyMigrations(db);
+    db.exec(fs.readFileSync(path.resolve(__dirname, '../db/schema.sql'), 'utf8'));
+    applyMigrations(db);
+    applyBusinessMigrations(db);
+    if (db.pragma('integrity_check')[0]?.integrity_check !== 'ok' || db.pragma('foreign_key_check').length) throw new Error('Integridade do banco restaurado inválida.');
+    db.pragma('wal_checkpoint(TRUNCATE)');
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
+function applyBusinessMigrations(db) {
+  // Inicializa apenas itens antigos; nunca redefine a base após uma edição.
+  db.exec('UPDATE itens_venda SET desconto_base_centavos = CAST(ROUND(desconto_aplicado * 100) AS INTEGER), quantidade_base_desconto = quantidade WHERE desconto_base_centavos IS NULL OR quantidade_base_desconto IS NULL');
+  const itemColumns = db.pragma('table_info(itens_venda)');
+  if (!itemColumns.some(column => column.name === 'preco_custo_unitario')) {
+    // NULL marks historical sales whose original purchase cost is unknown.
+    db.exec('ALTER TABLE itens_venda ADD COLUMN preco_custo_unitario REAL CHECK (preco_custo_unitario >= 0)');
+  }
+  if (!itemColumns.some(column => column.name === 'custo_historico_estimado')) {
+    db.exec('ALTER TABLE itens_venda ADD COLUMN custo_historico_estimado INTEGER NOT NULL DEFAULT 0 CHECK (custo_historico_estimado IN (0, 1))');
+  }
+  // Freeze an explicitly marked estimate for legacy items; future price edits
+  // never rewrite their historical report values.
+  db.exec('UPDATE itens_venda SET preco_custo_unitario = COALESCE((SELECT preco_custo FROM produtos WHERE produtos.id = itens_venda.produto_id), 0), custo_historico_estimado = 1 WHERE preco_custo_unitario IS NULL');
+  const installments = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='parcelas_credito'").get();
+  if (installments?.sql.includes('CHECK') && !installments.sql.includes('CANCELADA')) {
+    const createSql = installments.sql.replace(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?["`\[]?parcelas_credito["`\]]?/i, 'CREATE TABLE parcelas_credito_new').replace("'ATRASADA'", "'ATRASADA', 'CANCELADA'");
+    db.transaction(() => {
+      db.exec(createSql);
+      db.exec('INSERT INTO parcelas_credito_new SELECT * FROM parcelas_credito; DROP TABLE parcelas_credito; ALTER TABLE parcelas_credito_new RENAME TO parcelas_credito;');
+    })();
+  }
+  db.exec(fs.readFileSync(path.resolve(__dirname, '../db/schema.sql'), 'utf8'));
 }

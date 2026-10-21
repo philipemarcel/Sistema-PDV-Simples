@@ -1,0 +1,82 @@
+import fs from 'node:fs';
+const common=`import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {getDatabase,closeDatabase} from '../src/config/database.js';
+import {ProductService} from '../src/services/productService.js';
+import {SaleService} from '../src/services/saleService.js';
+const db=getDatabase(),products=new ProductService(db),sales=new SaleService(db);
+after(closeDatabase);
+`;
+fs.writeFileSync('tests/auth.test.js',`import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {getDatabase,closeDatabase} from '../src/config/database.js';
+import {AuthService} from '../src/services/authService.js';
+import {SessionService} from '../src/services/sessionService.js';
+const db=getDatabase(),auth=new AuthService(db),sessions=new SessionService(auth,{db});
+after(closeDatabase);
+test('login seguro, token inventado e logout',()=>{
+  assert.throws(()=>auth.login('admin','errada'),/inválidas/);
+  const login=auth.login('admin','admin123'); sessions.start(login);
+  assert.equal(login.usuario.senha_hash,undefined);
+  assert.equal(sessions.getUser(login.token).cargo,'ADMIN');
+  assert.equal(sessions.getUser('inventado'),null);
+  sessions.end(); assert.equal(sessions.getUser(login.token),null);
+});
+test('cargo vigente, bloqueio e mudança de senha invalidam privilégios',()=>{
+  const login=auth.login('admin','admin123'); sessions.start(login);
+  db.prepare("UPDATE usuarios SET cargo='CAIXA' WHERE id=1").run();
+  assert.equal(sessions.getUser(login.token).cargo,'CAIXA');
+  db.prepare('UPDATE usuarios SET ativo=0 WHERE id=1').run();
+  assert.equal(sessions.getUser(login.token),null);
+  db.prepare("UPDATE usuarios SET ativo=1,senha_hash='alterado' WHERE id=1").run();
+  assert.equal(sessions.getUser(login.token),null);
+});
+`);
+const product=`const category=db.prepare("INSERT INTO categorias(nome) VALUES('Teste')").run().lastInsertRowid;
+products.createProduct({id:'P',nome:'Produto',categoria_id:category,quantidade_estoque:160,preco_venda:10,preco_custo:4,usuario_id:1});
+`;
+fs.writeFileSync('tests/inventory.test.js',common+product+`test('caixa recebe estoque sem custos; administrador recebe métricas globais',()=>{
+  assert.equal(products.getProductById('P','CAIXA').preco_custo,undefined);
+  const list=products.listProducts({},'CAIXA');
+  assert.equal(list.produtos[0].preco_custo,undefined);
+  assert.equal(list.metricas_estoque,undefined);
+  const overview=products.getStockOverview('CAIXA');
+  assert.equal(overview.totais.custo_total,undefined);
+  assert.equal(overview.categorias[0].custo_total,undefined);
+  assert.equal(overview.produtos[0].preco_custo,undefined);
+  assert.equal(products.listProducts({},'ADMIN').metricas_estoque.custo_total_estoque,640);
+});
+`);
+fs.writeFileSync('tests/sales.test.js',common+product+`test('venda e estorno mantêm integridade e rejeitam segundo estorno',()=>{
+  const sale=sales.createSale({usuario_id:1,itens:[{produto_id:'P',quantidade:2}],forma_pagamento:'PIX'});
+  assert.equal(db.prepare('SELECT quantidade_estoque q FROM produtos').get().q,158);
+  sales.refundSale({venda_id:sale.id,motivo:'Teste',admin_id:1});
+  assert.equal(db.prepare('SELECT quantidade_estoque q FROM produtos').get().q,160);
+  assert.throws(()=>sales.refundSale({venda_id:sale.id,motivo:'Teste',admin_id:1}),/estornada|concluída/i);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM devolucoes').get().n,1);
+  assert.deepEqual(db.pragma('foreign_key_check'),[]);
+});
+`);
+fs.writeFileSync('tests/reports_promotions.test.js',common+`import {ReportService} from '../src/services/reportService.js';
+import {PromotionService} from '../src/services/promotionService.js';
+const reports=new ReportService(db),promos=new PromotionService(db);
+`+product+`test('CSV completo e custo histórico congelado',()=>{
+  for(let i=0;i<125;i++) sales.createSale({usuario_id:1,itens:[{produto_id:'P',quantidade:1}],forma_pagamento:'PIX'});
+  db.prepare('UPDATE produtos SET preco_custo=9').run();
+  assert.equal(reports.getSalesReport({periodo:'todos',limit:500}).vendas.length,100);
+  assert.equal(reports.exportSalesReportCsv({periodo:'todos'}).trim().split('\\n').length,126);
+  const report=reports.getSalesReport({periodo:'todos'});
+  assert.equal(report.metricas.itens_custo_historico_estimado,0);
+  assert.equal(report.detalhamento_custo_venda.custo_total_cmv,500);
+});
+test('promoção inválida preserva registro',()=>{
+  const input={nome:'Promo',tipo_alvo:'PRODUTO',alvo_id:'P',tipo_desconto:'PORCENTAGEM',valor_desconto:10};
+  const promo=promos.createPromotion(input);
+  assert.throws(()=>promos.updatePromotion({...input,id:promo.id,valor_desconto:101}),/100/);
+  assert.equal(promos.getPromotionById(promo.id).valor_desconto,10);
+});
+test('período personalizado usa data local e rejeita intervalo invertido',()=>{
+  assert.match(reports._buildDateCondition('todos','2026-10-01','2026-10-02','v.criado_em').clause,/localtime/);
+  assert.throws(()=>reports.getSalesReport({data_inicio:'2026-10-02',data_fim:'2026-10-01'}),/inválido/);
+});
+`);

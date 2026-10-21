@@ -1,12 +1,12 @@
 {
   "name": "pdv-sistema",
-  "version": "1.0.0",
+  "version": "1.2.4",
   "description": "Sistema de Ponto de Vendas (PDV) com gestão de estoque e controle de acessos",
   "main": "main.js",
   "type": "module",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/**/*.test.js",
+    "test": "node scripts/run_tests.cjs",
     "build:installer": "powershell -ExecutionPolicy Bypass -File scripts/build_installer.ps1",
     "patch:create": "node scripts/create_patch.js",
     "build:patch": "powershell -ExecutionPolicy Bypass -File scripts/build_patch_installer.ps1"

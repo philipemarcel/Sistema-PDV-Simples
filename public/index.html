@@ -1495,15 +1495,17 @@
     /* Radar de Ação Imediata */
     .dash-radar-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
       gap: 16px;
     }
 
     .dash-radar-card {
+      min-width: 0;
       border-radius: var(--radius-card);
-      padding: 18px 22px;
+      padding: 18px 20px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
       justify-content: space-between;
       gap: 16px;
       border-width: 1.5px;
@@ -1522,9 +1524,15 @@
     }
 
     .dash-radar-left {
+      min-width: 0;
       display: flex;
-      align-items: center;
-      gap: 16px;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .dash-radar-copy {
+      flex: 1;
+      min-width: 0;
     }
 
     .dash-radar-icon-box {
@@ -1551,13 +1559,15 @@
 
     .dash-radar-title {
       font-size: 14px;
+      line-height: 1.4;
       font-weight: 700;
       color: var(--text-main);
-      margin-bottom: 2px;
+      margin-bottom: 6px;
     }
 
     .dash-radar-desc {
       font-size: 12.5px;
+      line-height: 1.5;
       color: var(--text-muted);
     }
 
@@ -1567,18 +1577,28 @@
     }
 
     .btn-dash-radar {
+      width: 100%;
+      max-width: 100%;
+      min-height: 36px;
       padding: 9px 16px;
       border-radius: var(--radius-md);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      white-space: nowrap;
+      white-space: normal;
+      line-height: 1.4;
+      text-align: center;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       border: none;
       transition: all 0.2s ease;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-dash-radar .ui-icon {
+      flex-shrink: 0;
     }
 
     .btn-dash-radar:hover {
@@ -2138,6 +2158,8 @@
       font-weight: 700;
       font-family: 'JetBrains Mono', monospace;
       font-feature-settings: 'tnum';
+      white-space: nowrap;
+      justify-content: center;
     }
 
     .badge-stock-ok {
@@ -4066,6 +4088,9 @@
       background: var(--primary-rose-light, #eff6ff);
       color: var(--primary-rose-text, #1d4ed8);
       font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-align: center;
     }
 
     .vg-cat-card.active .vg-cat-qty-badge {
@@ -5383,6 +5408,7 @@
       gap: 6px;
     }
   </style>
+  <link rel="stylesheet" href="credit-order.css">
 </head>
 
 <body>
@@ -5466,48 +5492,6 @@
     </div>
 
     <div class="login-right-pane" id="loginRightPane" style="background-image: url('phystems_tech_bg.jpg');">
-      <div class="art-blob-1"></div>
-      <div class="art-blob-2"></div>
-
-      <div class="login-glass-card">
-        <div style="margin-bottom: 24px; display: flex; align-items: center; gap: 14px;">
-          <div
-            style="width: 56px; height: 56px; border-radius: 14px; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px); padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <img id="loginGlassLogoImg" src="phystems_logo_transparent.png" alt="Phystems Logo" style="width: 100%; height: 100%; object-fit: contain;">
-          </div>
-          <div>
-            <div id="loginGlassStoreName" style="font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.4px;">Phystems</div>
-            <div id="loginGlassStoreSub" style="font-size: 13px; color: rgba(255,255,255,0.88); font-weight: 600;">Sistemas Inteligentes & Automação Comercial</div>
-          </div>
-        </div>
-        <div class="glass-badge"><svg class="ui-icon" viewBox="0 0 24 24">
-            <path
-              d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
-          </svg> Tecnologia & Automação Sob Medida</div>
-        <h3>Frente de Caixa Rápida & Gestão de Alto Padrão</h3>
-        <p>Terminal veloz com emissão instantânea, controle de estoque com preço de custo, promoções dinâmicas e
-          relatórios analíticos de margem.</p>
-
-        <div class="features-pills">
-          <span class="pill-item"><svg class="ui-icon" viewBox="0 0 24 24">
-              <circle cx="8" cy="21" r="1" />
-              <circle cx="19" cy="21" r="1" />
-              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-            </svg> Vendas Ágeis</span>
-          <span class="pill-item"><svg class="ui-icon" viewBox="0 0 24 24">
-              <path d="m12 2 8 8-8 8-8-8 8-8z" />
-              <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
-            </svg> PIX & Cartões</span>
-          <span class="pill-item"><svg class="ui-icon" viewBox="0 0 24 24">
-              <path d="M3 3v18h18" />
-              <path d="m19 9-5 5-4-4-3 3" />
-            </svg> Margem & CMV</span>
-          <span class="pill-item"><svg class="ui-icon" viewBox="0 0 24 24">
-              <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
-              <circle cx="7" cy="7" r="1.5" fill="currentColor" />
-            </svg> Ofertas Dinâmicas</span>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -5827,7 +5811,7 @@
                       <polyline points="12 6 12 12 16 14" />
                     </svg>
                   </div>
-                  <div>
+                  <div class="dash-radar-copy">
                     <div class="dash-radar-title">Lembretes de Crediário</div>
                     <div class="dash-radar-desc" id="dashRadarCrediarioDesc">
                       Consultando parcelas do crediário...
@@ -5855,7 +5839,7 @@
                       <line x1="12" x2="12.01" y1="17" y2="17" />
                     </svg>
                   </div>
-                  <div>
+                  <div class="dash-radar-copy">
                     <div class="dash-radar-title">Alerta de Reposição de Estoque</div>
                     <div class="dash-radar-desc" id="dashRadarEstoqueDesc">
                       Consultando peças com estoque crítico...
@@ -5872,6 +5856,39 @@
                     <path d="M12 22V12" />
                   </svg>
                   <span>Ver Peças em Falta</span>
+                </button>
+              </div>
+
+              <!-- CARD ALERTA DE VALIDADE (3 MESES) -->
+              <div class="dash-radar-card dash-radar-amber" id="dashRadarValidadeCard" onclick="handleRadarValidadeClick()"
+                style="cursor: pointer;" title="Clique para filtrar produtos vencendo nos próximos 3 meses ou vencidos">
+                <div class="dash-radar-left">
+                  <div class="dash-radar-icon-box dash-radar-icon-amber">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                      <path d="M12 14v3" />
+                      <circle cx="12" cy="19" r="0.8" fill="currentColor" />
+                    </svg>
+                  </div>
+                  <div class="dash-radar-copy">
+                    <div class="dash-radar-title">Alerta de Validade (Até 3 Meses)</div>
+                    <div class="dash-radar-desc" id="dashRadarValidadeDesc">
+                      Verificando validade dos produtos...
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="btn-dash-radar btn-dash-radar-plum"
+                  onclick="event.stopPropagation(); handleRadarValidadeClick()">
+                  <svg class="ui-icon" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                  <span>Ver Validades</span>
                 </button>
               </div>
             </div>
@@ -6091,6 +6108,36 @@
             </div>
           </div>
 
+          <!-- Banner de Alerta de Validade (3 Meses / Vencidos) -->
+          <div id="stockValidityAlertBanner" class="hidden"
+            style="margin-bottom: 16px; padding: 14px 18px; border-radius: var(--radius-card); background: var(--accent-yellow-light); border: 1.5px solid var(--accent-yellow-border); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div id="stockValidityAlertIconBox"
+                style="width: 38px; height: 38px; border-radius: 10px; background: rgba(196, 127, 42, 0.16); color: var(--accent-yellow); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg class="ui-icon" viewBox="0 0 24 24">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                  <line x1="12" x2="12" y1="9" y2="13" />
+                  <line x1="12" x2="12.01" y1="17" y2="17" />
+                </svg>
+              </div>
+              <div>
+                <div id="stockValidityAlertTitle" style="font-size: 14px; font-weight: 800; color: var(--text-main);">
+                  Alerta de Validade de Produtos (Janela de 3 Meses)
+                </div>
+                <div id="stockValidityAlertText" style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                  Existem produtos vencendo em até 3 meses ou já vencidos.
+                </div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" id="btnFilterValidityAlertQuick" class="btn-action-secondary"
+                onclick="toggleQuickValidityFilter()"
+                style="height: 36px; padding: 0 14px; font-size: 12.5px; font-weight: 700;">
+                <span>Filtrar Itens em Alerta</span>
+              </button>
+            </div>
+          </div>
+
           <div class="data-card-wrapper">
             <div class="data-card-header">
               <div class="data-card-actions" style="width: 100%; justify-content: space-between;">
@@ -6121,6 +6168,16 @@
                     <option value="">Todos os Status</option>
                     <option value="1">Disponíveis para Venda</option>
                     <option value="0">Apenas Inativos</option>
+                  </select>
+
+                  <select id="filterValidadeSelect" onchange="loadProductsList()"
+                    style="height: 42px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 14px; background: #fff; outline: none; font-weight: 600;">
+                    <option value="">Todas as Validades</option>
+                    <option value="ALERTA_3M">Em Alerta (≤ 3 meses ou Vencidos)</option>
+                    <option value="VENCENDO_3M">Vencendo em até 3 meses</option>
+                    <option value="VENCIDO">Apenas Vencidos</option>
+                    <option value="EM_DIA">Em Dia (&gt; 3 meses)</option>
+                    <option value="SEM_VALIDADE">Sem Validade Definida</option>
                   </select>
                 </div>
 
@@ -6163,6 +6220,7 @@
                     <th>Produto</th>
                     <th>Categoria</th>
                     <th style="text-align: center;">Estoque</th>
+                    <th style="width: 145px; text-align: center;">Validade</th>
                     <th style="width: 120px; text-align: center;">Status</th>
                     <th style="text-align: right;">Preço de Venda</th>
                     <th style="text-align: right;">Ações</th>
@@ -6467,7 +6525,7 @@
                     </svg>
                     Receita Líquida da Loja
                   </span>
-                  <span class="hero-action-link">Ver Detalhes ↗</span>
+                  <span class="hero-action-link">Ver Detalhes <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span>
                 </div>
                 <div class="hero-val-display" id="repKpiFaturamentoLiquido">R$ 0,00</div>
                 <div class="hero-label-desc">Faturamento Líquido Real Retido</div>
@@ -6633,7 +6691,7 @@
               </div>
               <button type="button" class="btn-action-secondary"
                 style="height: 32px; padding: 0 12px; font-size: 11.5px; font-weight: 700; color: #2563eb; border-color: #bfdbfe; background: #eff6ff; pointer-events: none;">
-                Ver Extrato Completo ↗
+                Ver Extrato Completo <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
               </button>
             </div>
 
@@ -6673,7 +6731,7 @@
               <div class="chart-card-header">
                 <div>
                   <h4>Tendência de Faturamento no Período</h4>
-                  <p id="timelineChartSubtitle">Evolução temporal das saídas registradas</p>
+                  <p id="timelineChartSubtitle">Receita da loja ao longo do período, sem a taxa de cartão repassada</p>
                 </div>
                 <div class="status-pill-online" id="repTimelineStatusPill" style="background: var(--primary-rose-light); border-color: var(--primary-rose-subtle); color: var(--primary-rose-text);">
                   Timeline Analítica
@@ -7255,7 +7313,7 @@
                   <!-- BANNER DINÂMICO: CORES DETECTADAS NA LOGO -->
                   <div id="bannerCoresLogo" class="extracted-colors-banner">
                     <div class="extracted-banner-title">
-                      <span class="sparkle-icon">✨</span>
+                      <span class="sparkle-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3-3 6-6 3 6 3 3 6 3-6 6-3-6-3Z"/></svg></span>
                       <div>
                         <strong>Cores Predominantes Detectadas na Logo</strong>
                         <span class="extracted-sub">Clique em uma cor para definir como Primária ou aplique a paleta completa:</span>
@@ -7267,7 +7325,7 @@
                     </div>
 
                     <button type="button" class="btn-apply-extracted-theme" onclick="aplicarTemaSugeridoLogo()">
-                      <span>✨ Aplicar Paleta Automática da Logo</span>
+                      <span>Aplicar Paleta Automática da Logo</span>
                       <svg class="ui-icon" viewBox="0 0 24 24">
                         <polyline points="9 18 15 12 9 6" />
                       </svg>
@@ -7661,14 +7719,14 @@
               <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 280px;">
                 <select id="logFiltroTipo" class="filter-select" onchange="carregarGerenciadorLogs()" style="padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: #ffffff; font-weight: 600;">
                   <option value="TODOS">Todos os Eventos</option>
-                  <option value="ERROS">⚠️ Apenas Falhas & Erros Críticos</option>
-                  <option value="AVISOS">🔔 Avisos & Estornos</option>
-                  <option value="PDV">🛒 Frente de Caixa (PDV)</option>
-                  <option value="ESTOQUE">📦 Estoque & Catálogo</option>
-                  <option value="CREDIARIO">💳 Crediário & Clientes</option>
-                  <option value="BACKUP">💾 Cópias de Segurança</option>
-                  <option value="SEGURANCA">🔐 Segurança & Acessos</option>
-                  <option value="SISTEMA">⚙️ Sistema & Infraestrutura</option>
+                  <option value="ERROS">Apenas Falhas & Erros Críticos</option>
+                  <option value="AVISOS">Avisos & Estornos</option>
+                  <option value="PDV">Frente de Caixa (PDV)</option>
+                  <option value="ESTOQUE">Estoque & Catálogo</option>
+                  <option value="CREDIARIO">Crediário & Clientes</option>
+                  <option value="BACKUP">Cópias de Segurança</option>
+                  <option value="SEGURANCA">Segurança & Acessos</option>
+                  <option value="SISTEMA">Sistema & Infraestrutura</option>
                 </select>
 
                 <div style="position: relative; flex: 1;">
@@ -7710,6 +7768,14 @@
                   </tr>
                 </tbody>
               </table>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;">
+              <span id="logsPaginationInfo" style="font-size:12px;color:var(--text-muted);" aria-live="polite">Nenhum registro</span>
+              <span id="logsFallbackInfo" style="font-size:12px;color:var(--text-muted);word-break:break-word;" class="hidden"></span>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="logsPreviousPage" class="btn-action-secondary" onclick="mudarPaginaLogs(-1)" disabled>Anterior</button>
+                <button type="button" id="logsNextPage" class="btn-action-secondary" onclick="mudarPaginaLogs(1)" disabled>Próxima</button>
+              </div>
             </div>
           </div>
 
@@ -8175,6 +8241,8 @@
           <div><strong>Plataforma:</strong> <span id="logModalEnvPlatform">--</span></div>
           <div>• <strong>Processo PID:</strong> <span id="logModalEnvPid">--</span></div>
           <div>• <strong>Heap Usado:</strong> <span id="logModalEnvHeap">--</span></div>
+          <div>• <strong>Programa:</strong> <span id="logModalEnvVersion">--</span></div>
+          <div>• <strong>Electron:</strong> <span id="logModalEnvElectron">--</span></div>
         </div>
 
       </div>
@@ -8258,7 +8326,7 @@
             placeholder="Pesquisar cliente por Nome, CPF, Apelido ou Telefone..." autocomplete="off"
             oninput="searchClienteForCheckout()" onfocus="searchClienteForCheckout()"
             onkeydown="handleCheckoutClienteKeydown(event)"
-            style="padding-right: 36px; height: 44px; font-size: 13.5px;">
+            style="width: 100%; min-width: 0; box-sizing: border-box; padding-right: 36px; height: 44px; font-size: 13.5px;">
           <button type="button" id="btnClearClienteSearch" class="search-clear-btn"
             onclick="clearCheckoutClienteInput()" title="Limpar busca">
             <svg class="ui-icon" viewBox="0 0 24 24">
@@ -8724,12 +8792,24 @@
           <input type="number" id="newProdPreco" step="0.01" min="0" placeholder="0.00" required>
         </div>
 
-        <div class="input-notched">
-          <label for="newProdAtivo">Disponibilidade de Venda</label>
-          <select id="newProdAtivo" required>
-            <option value="1">Ativo</option>
-            <option value="0">Inativo</option>
-          </select>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div class="input-notched" style="position: relative;">
+            <label for="newProdValidade">Data de Validade (Opcional)</label>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <input type="date" id="newProdValidade" class="tabular-font" style="flex: 1;">
+              <button type="button" onclick="document.getElementById('newProdValidade').value = ''"
+                title="Deixar produto sem data de validade"
+                style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px 6px; font-size: 11px; font-weight: 700; border-radius: 6px;">Limpar</button>
+            </div>
+          </div>
+
+          <div class="input-notched">
+            <label for="newProdAtivo">Disponibilidade de Venda</label>
+            <select id="newProdAtivo" required>
+              <option value="1">Ativo</option>
+              <option value="0">Inativo</option>
+            </select>
+          </div>
         </div>
 
         <div class="modal-form-actions">
@@ -8790,12 +8870,24 @@
           </div>
         </div>
 
-        <div class="input-notched">
-          <label for="editProdAtivo">Disponibilidade de Venda</label>
-          <select id="editProdAtivo" required>
-            <option value="1">Disponível para Venda (Ativo)</option>
-            <option value="0">Inativo (Bloqueado para venda)</option>
-          </select>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="input-notched" style="position: relative;">
+            <label for="editProdValidade">Data de Validade (Opcional)</label>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <input type="date" id="editProdValidade" class="tabular-font" style="flex: 1;">
+              <button type="button" onclick="document.getElementById('editProdValidade').value = ''"
+                title="Remover data de validade deste produto"
+                style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px 6px; font-size: 11px; font-weight: 700; border-radius: 6px;">Limpar</button>
+            </div>
+          </div>
+
+          <div class="input-notched">
+            <label for="editProdAtivo">Disponibilidade de Venda</label>
+            <select id="editProdAtivo" required>
+              <option value="1">Disponível para Venda (Ativo)</option>
+              <option value="0">Inativo (Bloqueado para venda)</option>
+            </select>
+          </div>
         </div>
 
         <div class="modal-form-actions">
@@ -9510,7 +9602,7 @@
               <th style="padding: 10px 14px; text-align: right;">Taxa Cartão Repassada</th>
               <th style="padding: 10px 14px; text-align: right;">Líquido da Loja</th>
               <th style="padding: 10px 14px; text-align: right;">Total Transacionado</th>
-              <th style="padding: 10px 14px; text-align: right;">% da Receita</th>
+              <th style="padding: 10px 14px; text-align: right;">% Transacionado</th>
             </tr>
           </thead>
           <tbody id="cvPagamentosTableBody">
@@ -9559,7 +9651,7 @@
             style="font-size: 11px; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 4px; font-weight: 700;">0,0%</span>
         </div>
         <div style="display: flex; align-items: center; gap: 6px;">
-          <span style="color: var(--text-muted);">Acréscimos / Taxas:</span>
+          <span style="color: var(--text-muted);">Acréscimo Loja:</span>
           <strong id="tbConcilAcrescimo" style="color: #059669;">+ R$ 0,00</strong>
           <span id="tbConcilTaxaAcr"
             style="font-size: 11px; background: #ecfdf5; color: #065f46; padding: 1px 6px; border-radius: 4px; font-weight: 700;">0,0%</span>
@@ -9726,7 +9818,7 @@
               style="border-bottom: 2px solid var(--border-color); text-transform: uppercase; font-size: 11px; color: var(--text-muted);">
               <th style="padding: 10px 14px; text-align: left;">Produto / Categoria</th>
               <th style="padding: 10px 14px; text-align: center;">Qtd Vendida</th>
-              <th style="padding: 10px 14px; text-align: right;">Preço de Tabela</th>
+              <th style="padding: 10px 14px; text-align: right;">Preço Médio Unitário</th>
               <th style="padding: 10px 14px; text-align: right;">Faturamento Bruto</th>
               <th style="padding: 10px 14px; text-align: right;">% do Bruto</th>
             </tr>
@@ -9751,8 +9843,7 @@
         style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 8px;">
         <div>
           <h3 class="modal-title">Demonstrativo de Métodos de Pagamento</h3>
-          <p class="modal-subtitle" style="margin-bottom: 0;">Distribuição dos recebimentos por modalidade financeira e
-            análise de parcelamento.</p>
+          <p class="modal-subtitle" style="margin-bottom: 0;">Valores contratados por meio de pagamento, incluindo vendas a prazo. Percentuais e tickets sobre o total transacionado. Uma venda pode usar mais de um meio.</p>
         </div>
         <button type="button" onclick="closeModal('modalPaymentMethodsReport')"
           style="background: none; border: none; font-size: 24px; line-height: 1; cursor: pointer; color: var(--text-muted);">&times;</button>
@@ -9832,7 +9923,7 @@
 
       <!-- Estado de Carregamento -->
       <div id="vgLoadingState" style="display: none; flex-direction: column; align-items: center; justify-content: center; padding: 48px 0; gap: 12px;">
-        <div style="font-size: 32px; animation: spin 1s infinite linear;">⌛</div>
+        <div style="font-size: 32px; animation: spin 1s infinite linear;"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6l3 3m0-6v6h-6M21 12a9 9 0 0 1-15 6l-3-3m0 6v-6h6"/></svg></div>
         <span style="font-size: 13.5px; color: var(--text-muted); font-weight: 600;">Carregando panorama consolidado do estoque...</span>
       </div>
 
@@ -9906,7 +9997,7 @@
         <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
             <span style="font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
-              <span>📁</span> Estoque por Categoria (Clique para Filtrar)
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3Z"/><path d="M3 7V4h7l2 3"/></svg> Estoque por Categoria (Clique para Filtrar)
             </span>
             <span style="font-size: 11.5px; color: var(--text-muted);">
               Clique em uma categoria para visualizar apenas os produtos dela
@@ -9936,11 +10027,14 @@
               <option value="com_estoque">Apenas com Estoque (> 0)</option>
               <option value="baixo_estoque">Estoque Baixo (1 a 5 un.)</option>
               <option value="esgotado">Esgotados (0 un.)</option>
+              <option value="validade_alerta">Validade em Alerta (≤ 3 meses / Vencidos)</option>
+              <option value="validade_vencido">Apenas Vencidos</option>
             </select>
 
             <select id="sortVisaoGeralSelect" onchange="renderizarTabelaProdutosVg()" style="height: 40px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 13.5px; background: #fff; outline: none;">
               <option value="menor_estoque">Menor Estoque Primeiro</option>
               <option value="maior_estoque">Maior Estoque Primeiro</option>
+              <option value="validade_proxima">Validade Mais Próxima</option>
               <option value="nome_asc">Nome (A - Z)</option>
               <option value="maior_preco">Maior Preço de Venda</option>
             </select>
@@ -9957,7 +10051,8 @@
                   <th style="width: 90px;">Cód.</th>
                   <th>Produto</th>
                   <th>Categoria</th>
-                  <th style="text-align: center; width: 140px;">Estoque Físico</th>
+                  <th style="text-align: center; width: 140px;">Unidades</th>
+                  <th style="text-align: center; width: 140px;">Validade</th>
                   <th style="text-align: right; width: 120px;">Preço Venda</th>
                   <th style="text-align: right; width: 90px;">Ações</th>
                 </tr>
@@ -10009,6 +10104,7 @@
           </h3>
           <p class="modal-subtitle" style="margin-bottom: 0;">
             Auditoria detalhada de fluxo de mercadorias: entradas, reposições, saídas por venda no PDV, baixas manuais e estornos.
+            Os indicadores resumem o período inteiro; os filtros de tipo e busca afetam apenas a lista.
           </p>
         </div>
         <button type="button" onclick="closeModal('modalStockMovementsReport')"
@@ -10254,8 +10350,8 @@
           <div id="movDetOperador" style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-top: 6px;">--</div>
         </div>
         <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px;">
-          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Impacto Financeiro Est.</span>
-          <div id="movDetImpactoFin" style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-top: 6px;">--</div>
+          <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Estimativa aos preços atuais</span>
+          <div title="Estimativa calculada pelos preços atuais do cadastro" id="movDetImpactoFin" style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-top: 6px;">--</div>
         </div>
       </div>
 
@@ -10275,7 +10371,7 @@
             <h5 style="margin: 0; font-size: 14px; font-weight: 800; color: #1e40af;" id="movDetVendaTitle">Venda Vinculada #--</h5>
           </div>
           <button type="button" class="btn-action-primary" id="btnMovDetOpenVenda" style="height: 30px; padding: 0 12px; font-size: 11.5px;">
-            Ver Venda Completa ↗
+            Ver Venda Completa <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
           </button>
         </div>
         <div id="movDetVendaSummary" style="font-size: 12.5px; color: #1e3a8a; display: flex; flex-wrap: wrap; gap: 14px;">
@@ -10437,11 +10533,273 @@
   <!-- CONTAINER DE NOTIFICAÇÕES POPUP CENTRALIZADO (MODAL NÃO FOCADO COM TEMPORIZADOR) -->
   <div id="appToastContainer" class="toast-container" aria-live="polite"></div>
 
+  <div id="creditOrderModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="creditOrderTitle">
+    <div class="modal-box credit-order-box">
+      <!-- HEADER PADRONIZADO E MODERNO -->
+      <header class="credit-order-header">
+        <div class="credit-order-header-left">
+          <div class="credit-order-icon-bubble">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+          </div>
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h2 id="creditOrderTitle" class="modal-title" style="margin: 0;">Editar Pedido</h2>
+              <span class="badge badge-modulo-crediario" style="font-size: 11px; padding: 2px 8px; border-radius: var(--radius-pill); font-weight: 700;">Crediário</span>
+            </div>
+            <p id="creditOrderSubtitle" class="modal-subtitle" style="margin: 3px 0 0 0;"></p>
+          </div>
+        </div>
+        <button type="button" class="credit-order-close-btn" data-credit-close aria-label="Fechar modal">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+
+      <!-- NAVEGAÇÃO ENTRE ETAPAS / TABS (TAMANHO E POSIÇÃO CONSTANTES) -->
+      <nav class="credit-order-tabs" aria-label="Etapas da edição do pedido">
+        <button type="button" data-credit-step="items" aria-current="step">
+          <span class="step-num">1</span> <span>Itens do Pedido</span>
+        </button>
+        <button type="button" data-credit-step="payments">
+          <span class="step-num">2</span> <span>Distribuição de Pagamentos</span>
+        </button>
+        <button type="button" data-credit-step="review">
+          <span class="step-num">3</span> <span>Revisão & Confirmação</span>
+        </button>
+      </nav>
+
+      <!-- ALERTA DE VALIDAÇÃO -->
+      <div id="creditOrderAlert" class="credit-order-error hidden" role="alert"></div>
+
+      <!-- CORPO PRINCIPAL COM TAMANHO FIXO (LAYOUT EM 2 COLUNAS EM TODAS AS ABAS) -->
+      <div class="credit-order-layout">
+        
+        <!-- COLUNA ESQUERDA: CONTEÚDO DA ETAPA ATIVA -->
+        <div class="credit-order-main-content">
+          
+          <!-- ETAPA 1: ITENS -->
+          <section data-credit-view="items" class="credit-step-section">
+            <div class="credit-step-body">
+              <div class="credit-section-header">
+                <h3>Produtos do Pedido</h3>
+                <p class="credit-order-muted">Altere as quantidades ou adicione novos itens. O estoque acompanhará a diferença.</p>
+              </div>
+
+              <div class="credit-order-table-container">
+                <table class="modern-table credit-items-table">
+                  <thead>
+                    <tr>
+                      <th>Produto</th>
+                      <th class="credit-order-number" style="width: 100px;">Qtd</th>
+                      <th class="credit-order-number" style="width: 120px;">Subtotal</th>
+                      <th style="width: 50px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="creditOrderItems"></tbody>
+                </table>
+              </div>
+
+              <!-- BUSCA E ADIÇÃO DE PRODUTOS -->
+              <div class="credit-search-box">
+                <label class="credit-order-field" style="margin: 0;">
+                  <span style="font-weight: 600; color: var(--text-main); font-size: 12.5px;">Adicionar Produto ao Pedido</span>
+                  <div style="position: relative;">
+                    <input id="creditOrderSearch" class="form-input" type="search" placeholder="Pesquisar por nome ou código de barras..." autocomplete="off">
+                  </div>
+                </label>
+                <div id="creditOrderProducts" class="credit-order-products"></div>
+              </div>
+            </div>
+
+            <!-- AÇÕES DA ETAPA 1 (SEM BOTÃO REDUNDANTE DE FECHAR) -->
+            <div class="credit-order-actions">
+              <button type="button" class="btn-action-primary" data-credit-next="payments">
+                <span>Avançar para Pagamentos</span>
+                <svg class="ui-icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+            </div>
+          </section>
+
+          <!-- ETAPA 2: PAGAMENTOS -->
+          <section data-credit-view="payments" class="credit-step-section" hidden>
+            <div class="credit-step-body">
+              <div class="credit-section-header">
+                <h3>Meios de Pagamento & Distribuição</h3>
+                <p class="credit-order-muted">Selecione a modalidade e defina como o valor pendente será quitado ou parcelado.</p>
+              </div>
+
+              <!-- SELETOR DE MEIOS DE PAGAMENTO -->
+              <div id="creditOrderPicker" class="payment-option-grid credit-payment-picker" aria-label="Meios de pagamento"></div>
+
+              <!-- DISTRIBUIÇÃO E TAXAS -->
+              <div class="credit-payment-distribution">
+                <div class="credit-payment-fees-grid">
+                  <div class="input-notched">
+                    <label for="creditOrderCardFee">Taxa de Cartão Repassada (R$)</label>
+                    <input id="creditOrderCardFee" class="credit-order-number form-input" type="number" min="0" step="0.01">
+                    <p class="credit-order-muted">Taxa maquininha (fora do líquido)</p>
+                  </div>
+                  <div class="input-notched">
+                    <label for="creditOrderStoreFee">Acréscimo da Loja / Juros (R$)</label>
+                    <input id="creditOrderStoreFee" class="credit-order-number form-input" type="number" min="0" step="0.01">
+                    <p class="credit-order-muted">Receita adicional da loja (no líquido)</p>
+                  </div>
+                </div>
+
+                <div id="creditOrderPayments" class="credit-payment-fields"></div>
+
+                <div class="credit-balance-bar">
+                  <div id="creditOrderBalance" class="credit-order-balance" role="status"></div>
+                  <button type="button" class="btn-action-secondary" data-credit-complete>
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Completar no crediário</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- VENCIMENTO E PARCELAS -->
+              <div class="credit-due-section">
+                <label class="credit-order-field" style="margin: 0 0 10px 0;">
+                  <span style="font-weight: 600; color: var(--text-main);">Primeiro vencimento do saldo a prazo</span>
+                  <input id="creditOrderDue" class="form-input credit-order-number" type="date">
+                </label>
+                <details class="credit-order-schedule">
+                  <summary style="font-weight: 600; color: var(--primary-rose); display: flex; align-items: center; gap: 6px;">
+                    <svg class="ui-icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    <span>Ver parcelas previstas</span>
+                  </summary>
+                  <div id="creditOrderSchedule" style="margin-top: 8px;"></div>
+                </details>
+              </div>
+            </div>
+
+            <!-- AÇÕES DA ETAPA 2 -->
+            <div class="credit-order-actions">
+              <button type="button" class="btn-action-secondary" data-credit-next="items">
+                <svg class="ui-icon" viewBox="0 0 24 24" style="transform: rotate(180deg);"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                <span>Voltar aos Itens</span>
+              </button>
+              <button type="button" class="btn-action-primary" data-credit-review>
+                <span>Avançar para Revisão</span>
+                <svg class="ui-icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+            </div>
+          </section>
+
+          <!-- ETAPA 3: REVISÃO & CONFIRMAÇÃO -->
+          <section data-credit-view="review" class="credit-step-section" hidden>
+            <div class="credit-step-body">
+              <div class="credit-section-header">
+                <h3>Resumo das Alterações</h3>
+                <p class="credit-order-muted">Confira as modificações nos itens e condições antes de efetivar o pedido.</p>
+              </div>
+
+              <div class="credit-review-card">
+                <h4 style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">Diferenças Identificadas:</h4>
+                <ul id="creditOrderChanges" class="credit-changes-list"></ul>
+              </div>
+
+              <div class="credit-review-card" style="margin-top: 14px;">
+                <h4 style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">Composição de Pagamentos:</h4>
+                <div id="creditOrderReviewPayments"></div>
+              </div>
+
+              <div style="margin-top: 14px;">
+                <label class="credit-order-field" style="margin: 0;">
+                  <span style="font-weight: 600; color: var(--text-main);">Motivo da Alteração (Obrigatório para Auditoria)</span>
+                  <input id="creditOrderReason" class="form-input" maxlength="200" placeholder="Ex: Cliente trocou peça por tamanho maior / renegociou parcelas...">
+                </label>
+              </div>
+
+              <label id="creditOrderReceiptWrap" class="credit-order-confirm">
+                <input id="creditOrderReceipt" type="checkbox">
+                <span>Confirmo o recebimento dos novos valores à vista indicados no resumo.</span>
+              </label>
+            </div>
+
+            <!-- AÇÕES DA ETAPA 3 -->
+            <div class="credit-order-actions">
+              <button type="button" class="btn-action-secondary" data-credit-next="payments">
+                <svg class="ui-icon" viewBox="0 0 24 24" style="transform: rotate(180deg);"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                <span>Voltar aos Pagamentos</span>
+              </button>
+              <button id="creditOrderSave" type="button" class="btn-action-primary" data-credit-save>
+                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Salvar Alterações</span>
+              </button>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- COLUNA DIREITA: RESUMO FINANCEIRO (VISÍVEL E IDÊNTICO EM TODAS AS ABAS) -->
+        <aside class="credit-order-summary">
+          <!-- HERO CARD TOTAL -->
+          <div class="credit-order-total">
+            <span>Novo Total do Pedido</span>
+            <strong id="creditOrderTotal" class="tabular-font">R$ 0,00</strong>
+          </div>
+
+          <!-- DETALHAMENTO DOS TOTAIS DA COMPRA -->
+          <div class="credit-summary-totals-card">
+            <div class="credit-order-row">
+              <span>Subtotal dos itens:</span>
+              <strong id="creditOrderSubtotal" class="credit-order-number">R$ 0,00</strong>
+            </div>
+            <div class="credit-order-row">
+              <span>Taxas e acréscimos:</span>
+              <strong id="creditOrderExtras" class="credit-order-number">R$ 0,00</strong>
+            </div>
+            <div class="credit-order-row">
+              <span>Recebido anteriormente:</span>
+              <strong id="creditOrderReceived" class="credit-order-number">R$ 0,00</strong>
+            </div>
+            <div class="credit-order-row credit-summary-payable-row">
+              <span style="font-weight: 700; color: var(--text-main);">Total a pagar:</span>
+              <strong id="creditOrderPayable" class="credit-order-number" style="color: var(--primary-rose-text); font-size: 15px;">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <!-- RESUMO DINÂMICO DE AUDITORIA E DISTRIBUIÇÃO -->
+          <div class="credit-summary-audit-card">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; letter-spacing: 0.5px;">Balanço do Pedido</div>
+            <div id="creditOrderSummary"></div>
+          </div>
+
+          <!-- HISTÓRICO DE AUDITORIA -->
+          <details class="credit-order-history">
+            <summary style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 5px;">
+              <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Histórico de edições</span>
+            </summary>
+            <div id="creditOrderHistory" class="credit-history-content"></div>
+          </details>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+
   <!-- JAVASCRIPT PRINCIPAL -->
+  <script src="diagnostics.js"></script>
+  <script src="sqlite-date.js"></script>
   <script>
+    const safeUiActions = new Set(["abrirMovimentacaoEstoqueDeVg","abrirEdicaoProdutoDeVg","openEditProductModal","openStockModal","deleteProduct","removePromotionProduct","openPasswordModal","confirmarInativarUsuario","confirmarExcluirUsuario","updateCartItemQty","removeCartItem","restaurarBackupAutomaticoEspecifico"]);
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-ui-action]');
+      if (!button || !safeUiActions.has(button.dataset.uiAction)) return;
+      const handler = window[button.dataset.uiAction];
+      if (typeof handler === 'function') handler(...JSON.parse(button.dataset.uiArgs));
+    });
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-reminder]');
+      if (!button) return;
+      const data = JSON.parse(button.dataset.reminder);
+      enviarLembreteWhatsApp(data.tel, data.nome, data.valor, data.dataVenc, data.parcelaStr, data.atrasada);
+    });
 
     // BIBLIOTECA DE ÍCONES VETORIAIS DE ALTA PRECISÃO (SVG)
     const AppIcons = {
+      "exclamation": '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>',
       "dashboard": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1.5\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1.5\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1.5\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1.5\"/></svg>",
       "package": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\"><path d=\"m7.5 4.27 9 5.15\"/><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/></svg>",
       "cart": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\"><circle cx=\"8\" cy=\"21\" r=\"1\"/><circle cx=\"19\" cy=\"21\" r=\"1\"/><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\"/></svg>",
@@ -10545,9 +10903,9 @@
         <div class="toast-icon-wrapper">${iconSvg}</div>
         <div class="toast-content">
           <div class="toast-header-row">
-            <span class="toast-title">${title}</span>
+            <span class="toast-title">${escapeHtml(title)}</span>
           </div>
-          <div class="toast-message">${String(msg).replace(/\n/g, '<br>')}</div>
+          <div class="toast-message">${escapeHtml(msg).replace(/\n/g, '<br>')}</div>
         </div>
         <button type="button" class="toast-close-btn" title="Fechar notificação">${AppIcons.close}</button>
         <div class="toast-timer-track">
@@ -10610,12 +10968,6 @@
       return toast;
     }
     window.showToast = showToast;
-
-    // Sobrescrita do alert() nativo para exibir o popup não focado moderno
-    window.alert = function (msg) {
-      if (!msg) return;
-      showToast(String(msg), 'warning', 4500, 'Aviso');
-    };
 
     function showAlert(elemId, msg, isSuccess = false) {
       // Notificação exclusivamente via popup flutuante centralizado com temporizador
@@ -11116,6 +11468,7 @@
               quantidade_estoque: body.get('quantidade_estoque') !== null && body.get('quantidade_estoque') !== '' ? Number(body.get('quantidade_estoque')) : 0,
               preco_custo: body.get('preco_custo') !== null && body.get('preco_custo') !== '' ? Number(body.get('preco_custo')) : 0,
               preco_venda: body.get('preco_venda') !== null && body.get('preco_venda') !== '' ? Number(body.get('preco_venda')) : 0,
+              data_validade: body.get('data_validade') ? String(body.get('data_validade')).trim() : null,
               imagem_path: imagemUrl
             };
           }
@@ -11154,6 +11507,7 @@
               categoria_id: body.get('categoria_id') ? Number(body.get('categoria_id')) : undefined,
               preco_custo: body.get('preco_custo') !== null && body.get('preco_custo') !== '' ? Number(body.get('preco_custo')) : undefined,
               preco_venda: body.get('preco_venda') !== null && body.get('preco_venda') !== '' ? Number(body.get('preco_venda')) : undefined,
+              data_validade: body.has('data_validade') ? (body.get('data_validade') ? String(body.get('data_validade')).trim() : null) : undefined,
               ativo: body.get('ativo') !== null ? Number(body.get('ativo')) : undefined
             };
             if (imagemUrl) {
@@ -11215,27 +11569,7 @@
           } catch (ipcErr) {
             console.warn('[IPC fallback] getPromocaoById falhou ou handler nao registrado:', ipcErr);
           }
-          // Fallback resiliente: buscar da lista de promocoes
-          const listRes = await window.api.getPromocoes(token);
-          const found = (listRes.promocoes || listRes.dados || []).find(p => String(p.id) === String(promoId));
-          if (!found) throw new Error('Promoção não encontrada');
-          return { sucesso: true, promocao: found, dados: found };
-        }
-        if (method === 'PUT') {
-          try {
-            if (typeof window.api?.updatePromocao === 'function') {
-              res = await window.api.updatePromocao({ id: promoId, ...body }, token);
-              if (res && res.sucesso) return res;
-            }
-          } catch (ipcErr) {
-            console.warn('[IPC fallback] updatePromocao falhou ou handler nao registrado:', ipcErr);
-          }
-          // Fallback resiliente: se processo principal nao foi reiniciado, recriar atomicamente
-          const delRes = await window.api.deletePromocao(promoId, token);
-          if (!delRes || !delRes.sucesso) throw new Error(delRes?.erro || 'Falha ao atualizar promoção');
-          const createRes = await window.api.createPromocao(body, token);
-          if (!createRes || !createRes.sucesso) throw new Error(createRes?.erro || 'Falha ao atualizar promoção');
-          return { sucesso: true, dados: createRes.dados, mensagem: 'Promoção atualizada com sucesso' };
+          throw new Error(res?.erro || 'Não foi possível atualizar a promoção.');
         }
         if (method === 'DELETE') {
           res = await window.api.deletePromocao(promoId, token);
@@ -11826,6 +12160,23 @@
       }
     }
 
+    function handleRadarValidadeClick() {
+      if (currentUser && currentUser.cargo === 'ADMIN') {
+        switchTab('estoque');
+        setTimeout(() => {
+          const sel = document.getElementById('filterValidadeSelect');
+          if (sel) {
+            sel.value = 'ALERTA_3M';
+            loadProductsList();
+          }
+        }, 100);
+      } else {
+        if (typeof showToast === 'function') {
+          showToast('Verifique na etiqueta ou consulte a gerência sobre itens com validade próxima.', 'info');
+        }
+      }
+    }
+
     function escapeDashHtml(str) {
       if (!str) return '';
       return String(str)
@@ -11987,21 +12338,39 @@
           }
         }
 
-        // 3. Radar de Estoque
+        // 3. Radar de Estoque & Radar de Validade (3 Meses)
         const radarEstoqueDesc = document.getElementById('dashRadarEstoqueDesc');
-        if (radarEstoqueDesc) {
-          if (prodsRes.status === 'fulfilled' && prodsRes.value) {
-            const produtos = prodsRes.value.produtos || [];
+        const radarValidadeDesc = document.getElementById('dashRadarValidadeDesc');
+        if (prodsRes.status === 'fulfilled' && prodsRes.value) {
+          const produtos = prodsRes.value.produtos || [];
+          if (radarEstoqueDesc) {
             const criticosEstoque = produtos.filter(p => Number(p.quantidade_estoque) <= 2);
-
             if (criticosEstoque.length === 0) {
               radarEstoqueDesc.innerHTML = 'Todos os produtos cadastrados com estoque saudável.';
             } else {
               radarEstoqueDesc.innerHTML = `<strong>${criticosEstoque.length} peça${criticosEstoque.length > 1 ? 's' : ''}</strong> com estoque crítico (&le; 2 un). Atenção na reposição!`;
             }
-          } else {
-            radarEstoqueDesc.innerHTML = 'Não foi possível consultar as peças com estoque crítico.';
           }
+
+          if (radarValidadeDesc) {
+            const alertasVal = prodsRes.value.alertas_validade;
+            const qtdVencidos = alertasVal ? Number(alertasVal.vencidos_count || 0) : produtos.filter(p => p.status_validade === 'VENCIDO').length;
+            const qtdVencendo3m = alertasVal ? Number(alertasVal.vencendo_3_meses_count || 0) : produtos.filter(p => p.status_validade === 'VENCENDO_3M').length;
+            const totalAlerta = qtdVencidos + qtdVencendo3m;
+
+            if (totalAlerta === 0) {
+              radarValidadeDesc.innerHTML = 'Nenhum produto vencido ou vencendo nos próximos 3 meses.';
+            } else if (qtdVencidos > 0 && qtdVencendo3m > 0) {
+              radarValidadeDesc.innerHTML = `<strong>${qtdVencidos} vencido${qtdVencidos > 1 ? 's' : ''}</strong> e <strong>${qtdVencendo3m} vencendo</strong> em até 3 meses.`;
+            } else if (qtdVencidos > 0) {
+              radarValidadeDesc.innerHTML = `<strong>${qtdVencidos} produto${qtdVencidos > 1 ? 's' : ''} vencido${qtdVencidos > 1 ? 's' : ''}</strong> identificado${qtdVencidos > 1 ? 's' : ''} no estoque.`;
+            } else {
+              radarValidadeDesc.innerHTML = `<strong>${qtdVencendo3m} produto${qtdVencendo3m > 1 ? 's' : ''}</strong> vencendo nos próximos 3 meses.`;
+            }
+          }
+        } else {
+          if (radarEstoqueDesc) radarEstoqueDesc.innerHTML = 'Não foi possível consultar as peças com estoque crítico.';
+          if (radarValidadeDesc) radarValidadeDesc.innerHTML = 'Não foi possível consultar os alertas de validade.';
         }
 
         // 4. Vitrine de Mais Vendidos & Ritmo da Semana
@@ -12433,14 +12802,24 @@
             div.onclick = () => addItemToPosCart(p);
 
             const img = p.imagem_path
-              ? `<img src="${resolveImgSrc(p.imagem_path)}" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover;">`
+              ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover;">`
               : `<div style="width: 36px; height: 36px; background: #faf8f8; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-light);">${AppIcons.package}</div>`;
+
+            let validadePosHint = '';
+            if (p.data_validade && (p.status_validade === 'VENCIDO' || p.status_validade === 'VENCENDO_3M')) {
+              const dtPt = p.data_validade.split('-').reverse().join('/');
+              if (p.status_validade === 'VENCIDO') {
+                validadePosHint = ` • <span style="color: var(--danger-red); font-weight: 700;">Vencido (${dtPt})</span>`;
+              } else {
+                validadePosHint = ` • <span style="color: var(--accent-yellow); font-weight: 700;">Val.: ${dtPt}</span>`;
+              }
+            }
 
             div.innerHTML = `
               ${img}
               <div style="flex: 1;">
-                <strong style="font-size: 14px; color: #0f172a;">${p.nome}</strong>
-                <div style="font-size: 12px; color: var(--text-muted);">Cód.: ${p.id} • Estoque: <strong>${p.quantidade_estoque} un</strong></div>
+                <strong style="font-size: 14px; color: #0f172a;">${escapeHtml(p.nome)}</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Cód.: ${escapeHtml(p.id)} • Estoque: <strong>${p.quantidade_estoque} un</strong>${validadePosHint}</div>
               </div>
               <strong style="color: #059669; font-size: 15px;">R$ ${parseFloat(p.preco_venda).toFixed(2)}</strong>
             `;
@@ -12516,14 +12895,16 @@
 
       posCart.forEach(item => {
         const { descontoUnit } = calculateItemPromoDiscount(item);
-        const subBruto = item.preco_venda * item.quantidade;
-        const itemDesc = (descontoUnit || 0) * item.quantidade;
+        const subBruto = Math.round((item.preco_venda + Number.EPSILON) * 100) * item.quantidade;
+        const itemDesc = Math.round(((descontoUnit || 0) + Number.EPSILON) * 100) * item.quantidade;
         totalItems += item.quantidade;
         totalBruto += subBruto;
         totalDesconto += itemDesc;
       });
 
-      const baseLiquido = Math.max(0, totalBruto - totalDesconto);
+      totalBruto /= 100;
+      totalDesconto /= 100;
+      const baseLiquido = Math.max(0, Math.round((totalBruto - totalDesconto) * 100) / 100);
       return {
         totalItems,
         totalBruto,
@@ -12576,15 +12957,15 @@
           : '';
 
         const img = item.imagem_path
-          ? `<img src="${resolveImgSrc(item.imagem_path)}" class="product-img-thumb" style="width: 38px; height: 38px;">`
+          ? `<img src="${escapeHtml(resolveImgSrc(item.imagem_path))}" class="product-img-thumb" style="width: 38px; height: 38px;">`
           : `<div class="product-img-thumb" style="width: 38px; height: 38px;">${AppIcons.package}</div>`;
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${img}</td>
           <td>
-            <strong>${item.nome}</strong>
-            <div style="font-size: 11px; color: var(--text-muted);">Cód.: ${item.produto_id}</div>
+            <strong>${escapeHtml(item.nome)}</strong>
+            <div style="font-size: 11px; color: var(--text-muted);">Cód.: ${escapeHtml(item.produto_id)}</div>
             ${promoBadge}
           </td>
           <td style="text-align: right;" class="tabular-font">
@@ -12593,9 +12974,9 @@
           </td>
           <td style="text-align: center;">
             <div style="display: inline-flex; align-items: center; gap: 8px;">
-              <button type="button" class="btn-qty-mini" onclick="updateCartItemQty('${item.produto_id}', -1)">-</button>
+              <button type="button" class="btn-qty-mini" data-ui-action="updateCartItemQty" data-ui-args="${escapeHtml(JSON.stringify([item.produto_id,-1]))}">-</button>
               <strong style="min-width: 20px; text-align: center;">${item.quantidade}</strong>
-              <button type="button" class="btn-qty-mini" onclick="updateCartItemQty('${item.produto_id}', 1)">+</button>
+              <button type="button" class="btn-qty-mini" data-ui-action="updateCartItemQty" data-ui-args="${escapeHtml(JSON.stringify([item.produto_id,1]))}">+</button>
             </div>
           </td>
           <td style="text-align: right;">
@@ -12603,7 +12984,7 @@
             ${itemDesc > 0 ? `<div style="font-size: 11px; color: var(--text-muted); text-decoration: line-through;">R$ ${subBruto.toFixed(2)}</div>` : ''}
           </td>
           <td style="text-align: right;">
-            <button class="btn-table-action" onclick="removeCartItem('${item.produto_id}')" style="color: var(--danger-red); padding: 4px 8px;">${AppIcons.trash}</button>
+            <button class="btn-table-action" data-ui-action="removeCartItem" data-ui-args="${escapeHtml(JSON.stringify([item.produto_id]))}" style="color: var(--danger-red); padding: 4px 8px;">${AppIcons.trash}</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -12625,6 +13006,7 @@
       if (posCart.length === 0) return;
       showConfirmModal('Deseja realmente cancelar esta venda e limpar os itens?', AppIcons.trash, () => {
         posCart = [];
+        checkoutRequestKey = null;
         renderPosCart();
         showAlert('dashAlert', 'Venda cancelada.', true);
       }, 'Sim, Cancelar', 'btn-modal-cancel');
@@ -12655,6 +13037,8 @@
     }
 
     function openCheckoutModal() {
+      if (saleSubmitting) return;
+      checkoutRequestKey = null;
       if (typeof clearFormValidation === 'function') {
         clearFormValidation(document.getElementById('checkoutModal'));
       }
@@ -12836,7 +13220,14 @@
       updateCheckoutCalculations();
     }
 
+    let saleSubmitting = false;
+    let checkoutRequestKey = null;
     async function submitSale() {
+      if (saleSubmitting) return;
+      saleSubmitting = true;
+      const confirmButton = document.querySelector('#checkoutModal .btn-modal-confirm');
+      if (confirmButton) confirmButton.disabled = true;
+      try {
       hideAlert('checkoutAlert');
 
       // Se o usuário digitou uma busca de cliente mas não clicou explicitamente na lista antes de confirmar
@@ -12905,7 +13296,7 @@
         const db = parseFloat(document.getElementById('multiploDebito')?.value) || 0;
         const cr = parseFloat(document.getElementById('multiploCredito')?.value) || 0;
         const somado = d + p + db + cr;
-        if (Math.abs(somado - totalComAcrescimo) > 0.01) {
+        if (Math.round(somado * 100) !== Math.round(totalComAcrescimo * 100)) {
           showAlert('checkoutAlert', `A soma dos pagamentos (R$ ${somado.toFixed(2).replace('.', ',')}) não corresponde ao total da venda (R$ ${totalComAcrescimo.toFixed(2).replace('.', ',')}).`);
           return;
         }
@@ -12923,7 +13314,7 @@
         }
       }
 
-      const isAPrazo = pagamentos.some(p => (p.parcelas && p.parcelas > 1));
+      const isAPrazo = selectedPayment === 'CREDITO_LOJA' || (selectedPayment === 'PIX' && pixModalidade === 'PRAZO') || pagamentos.some(p => p.forma_pagamento === 'CREDITO_LOJA' || (p.forma_pagamento === 'PIX' && p.parcelas > 1));
       if (isAPrazo && !checkoutClienteId) {
         const clientInput = document.getElementById('checkoutClienteSearch');
         if (clientInput) {
@@ -12933,14 +13324,17 @@
         return;
       }
 
-      const total = Math.max(0, baseLiquido + acrescimo);
+      const total = Math.max(0, Math.round((baseLiquido + acrescimo) * 100) / 100);
+      checkoutRequestKey ||= window.crypto.randomUUID();
       const payload = {
+        idempotency_key: checkoutRequestKey,
+        a_prazo: selectedPayment === 'PIX' && pixModalidade === 'PRAZO',
         itens: posCart.map(i => {
           const { descontoUnit } = calculateItemPromoDiscount(i);
           return {
             produto_id: i.produto_id,
             quantidade: i.quantidade,
-            desconto: (descontoUnit || 0) * i.quantidade
+            desconto: Math.round(((descontoUnit || 0) + Number.EPSILON) * 100) * i.quantidade / 100
           };
         }),
         forma_pagamento: selectedPayment,
@@ -13025,6 +13419,7 @@
 
         clearCheckoutCliente();
         posCart = [];
+        checkoutRequestKey = null;
         renderPosCart();
         loadProductsList();
         if (typeof loadReports === 'function') loadReports(currentReportPeriod, currentReportPage).catch(() => { });
@@ -13032,6 +13427,10 @@
         if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics(true).catch(() => { });
       } catch (err) {
         showAlert('checkoutAlert', err.message);
+      }
+      } finally {
+        saleSubmitting = false;
+        if (confirmButton) confirmButton.disabled = false;
       }
     }
 
@@ -13053,13 +13452,13 @@
         const filterSelect = document.getElementById('filterCategorySelect');
         filterSelect.innerHTML = '<option value="">Todas as Categorias</option>';
         categoriesList.forEach(c => {
-          filterSelect.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+          filterSelect.innerHTML += `<option value="${c.id}">${escapeHtml(c.nome)}</option>`;
         });
 
         const modalSelect = document.getElementById('newProdCategoria');
         modalSelect.innerHTML = '';
         categoriesList.forEach(c => {
-          modalSelect.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+          modalSelect.innerHTML += `<option value="${c.id}">${escapeHtml(c.nome)}</option>`;
         });
 
         renderCategoriesList();
@@ -13081,7 +13480,7 @@
       categoriesList.forEach(c => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>${c.nome}</strong></td>
+          <td><strong>${escapeHtml(c.nome)}</strong></td>
           <td style="text-align: right;">
             <button class="btn-table-action" onclick="deleteCategory(${c.id})" style="color: var(--danger-red);"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
           </td>
@@ -13199,7 +13598,7 @@
       const elCats = document.getElementById('kpiVgTotalCategorias');
       const elAlertas = document.getElementById('kpiVgAlertas');
 
-      if (elPecas) elPecas.textContent = `${totalPecas} un.`;
+      if (elPecas) elPecas.textContent = `${totalPecas}`;
       if (elSkus) elSkus.textContent = `${totalSkus} itens`;
       if (elCats) elCats.textContent = `${totalCats} departamentos`;
       if (elAlertas) elAlertas.textContent = `${alertasCriticos} itens`;
@@ -13219,8 +13618,8 @@
       html += `
         <div class="vg-cat-card ${isAllActive ? 'active' : ''}" onclick="selecionarCategoriaVisaoGeral('ALL')">
           <div class="vg-cat-header">
-            <span class="vg-cat-title">✨ Todas as Categorias</span>
-            <span class="vg-cat-qty-badge">${totalPecasGeral} un.</span>
+            <span class="vg-cat-title">${AppIcons.package} Todas as Categorias</span>
+            <span class="vg-cat-qty-badge" aria-label="${totalPecasGeral} unidades">${totalPecasGeral}</span>
           </div>
           <div class="vg-cat-subtext">
             <span>${totalProdutosGeral} variedade(s) de produtos</span>
@@ -13242,8 +13641,8 @@
         html += `
           <div class="vg-cat-card ${isActive ? 'active' : ''}" onclick="selecionarCategoriaVisaoGeral('${cat.categoria_id}')">
             <div class="vg-cat-header">
-              <span class="vg-cat-title" title="${escapeHtml(cat.categoria_nome)}">📁 ${escapeHtml(cat.categoria_nome)}</span>
-              <span class="vg-cat-qty-badge">${qtdUn} un.</span>
+              <span class="vg-cat-title" title="${escapeHtml(cat.categoria_nome)}">${AppIcons.folder} ${escapeHtml(cat.categoria_nome)}</span>
+              <span class="vg-cat-qty-badge" aria-label="${qtdUn} unidades">${qtdUn}</span>
             </div>
             <div class="vg-cat-subtext">
               <span>${qtdSkus} item(ns)</span>
@@ -13266,8 +13665,8 @@
         html += `
           <div class="vg-cat-card ${isActive ? 'active' : ''}" onclick="selecionarCategoriaVisaoGeral('SEM_CATEGORIA')">
             <div class="vg-cat-header">
-              <span class="vg-cat-title">📂 Sem Categoria Definida</span>
-              <span class="vg-cat-qty-badge">${qtdUn} un.</span>
+              <span class="vg-cat-title">${AppIcons.folder} Sem Categoria Definida</span>
+              <span class="vg-cat-qty-badge" aria-label="${qtdUn} unidades">${qtdUn}</span>
             </div>
             <div class="vg-cat-subtext">
               <span>${uncategorizedProds.length} item(ns)</span>
@@ -13287,6 +13686,63 @@
       vgSelectedCategoryId = catId;
       renderizarCardsCategoriasVg();
       renderizarTabelaProdutosVg();
+    }
+
+    function formatProductValidityBadge(p) {
+      const val = p && p.data_validade ? String(p.data_validade).trim() : '';
+      if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        return `<span style="color: var(--text-muted); font-size: 12px;">—</span>`;
+      }
+
+      const [ano, mes, dia] = val.split('-');
+      const dataFormatada = `${dia}/${mes}/${ano}`;
+      const statusVal = p.status_validade || 'EM_DIA';
+      const dias = typeof p.dias_para_vencer === 'number' ? p.dias_para_vencer : null;
+
+      if (statusVal === 'VENCIDO') {
+        const subLabel = dias !== null && dias < 0 ? `Vencido há ${Math.abs(dias)}d` : 'Vencido';
+        return `
+          <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 2px;" title="Produto vencido em ${dataFormatada}">
+            <span class="tabular-font" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: var(--danger-red-light); color: var(--danger-red); border: 1px solid var(--danger-red-border);">
+              ${AppIcons.exclamation} ${dataFormatada}
+            </span>
+            <span style="font-size: 10px; font-weight: 700; color: var(--danger-red); text-transform: uppercase; letter-spacing: 0.03em;">${subLabel}</span>
+          </div>
+        `;
+      }
+
+      if (statusVal === 'VENCENDO_3M') {
+        let subLabel = 'Vence em ≤ 3m';
+        if (dias === 0) subLabel = 'Vence hoje';
+        else if (dias === 1) subLabel = 'Vence amanhã';
+        else if (dias !== null && dias > 1) subLabel = `Vence em ${dias}d`;
+
+        return `
+          <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 2px;" title="Produto vencendo em até 3 meses (${dataFormatada})">
+            <span class="tabular-font" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: var(--accent-yellow-light); color: var(--accent-yellow); border: 1px solid var(--accent-yellow-border);">
+              ${AppIcons.exclamation} ${dataFormatada}
+            </span>
+            <span style="font-size: 10px; font-weight: 700; color: var(--accent-yellow); text-transform: uppercase; letter-spacing: 0.03em;">${subLabel}</span>
+          </div>
+        `;
+      }
+
+      return `
+        <span class="tabular-font" style="display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--action-green-light); color: var(--action-green); border: 1px solid var(--action-green-border);" title="Validade em dia (${dataFormatada})">
+          ${dataFormatada}
+        </span>
+      `;
+    }
+
+    function toggleQuickValidityFilter() {
+      const sel = document.getElementById('filterValidadeSelect');
+      if (!sel) return;
+      if (sel.value === 'ALERTA_3M') {
+        sel.value = '';
+      } else {
+        sel.value = 'ALERTA_3M';
+      }
+      loadProductsList();
     }
 
     function renderizarTabelaProdutosVg() {
@@ -13317,13 +13773,17 @@
         });
       }
 
-      // 3. Filtro por Nível de Estoque
+      // 3. Filtro por Nível de Estoque / Validade
       if (nivelVal === 'com_estoque') {
         filtrados = filtrados.filter(p => (p.quantidade_estoque || 0) > 0);
       } else if (nivelVal === 'baixo_estoque') {
         filtrados = filtrados.filter(p => (p.quantidade_estoque || 0) > 0 && (p.quantidade_estoque || 0) <= 5);
       } else if (nivelVal === 'esgotado') {
         filtrados = filtrados.filter(p => (p.quantidade_estoque || 0) <= 0);
+      } else if (nivelVal === 'validade_alerta') {
+        filtrados = filtrados.filter(p => p.status_validade === 'VENCIDO' || p.status_validade === 'VENCENDO_3M');
+      } else if (nivelVal === 'validade_vencido') {
+        filtrados = filtrados.filter(p => p.status_validade === 'VENCIDO');
       }
 
       // 4. Ordenação
@@ -13331,6 +13791,12 @@
         filtrados.sort((a, b) => (a.quantidade_estoque || 0) - (b.quantidade_estoque || 0));
       } else if (sortVal === 'maior_estoque') {
         filtrados.sort((a, b) => (b.quantidade_estoque || 0) - (a.quantidade_estoque || 0));
+      } else if (sortVal === 'validade_proxima') {
+        filtrados.sort((a, b) => {
+          const va = a.data_validade || '9999-12-31';
+          const vb = b.data_validade || '9999-12-31';
+          return va.localeCompare(vb);
+        });
       } else if (sortVal === 'nome_asc') {
         filtrados.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
       } else if (sortVal === 'maior_preco') {
@@ -13342,8 +13808,8 @@
       if (filtrados.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 36px 16px;">
-              <div style="font-size: 28px; margin-bottom: 8px;">🔍</div>
+            <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 36px 16px;">
+              <div style="font-size: 28px; margin-bottom: 8px;">${AppIcons.search}</div>
               <strong style="color: var(--text-main);">Nenhum produto encontrado com os filtros selecionados.</strong>
               <p style="font-size: 12.5px; margin-top: 4px; color: var(--text-muted);">Tente alterar a categoria ou o termo de pesquisa acima.</p>
             </td>
@@ -13364,18 +13830,19 @@
 
         let stockBadge = '';
         if (estoque <= 0) {
-          stockBadge = `<span class="badge-stock badge-stock-low" style="background: rgba(239, 68, 68, 0.12); color: #dc2626; border-color: rgba(239, 68, 68, 0.25);">⛔ Esgotado (0 un)</span>`;
+          stockBadge = `<span class="badge-stock badge-stock-low" aria-label="Esgotado: 0 unidades">${AppIcons.exclamation} 0</span>`;
         } else if (estoque <= 5) {
-          stockBadge = `<span class="badge-stock badge-stock-low" style="background: rgba(245, 158, 11, 0.12); color: #d97706; border-color: rgba(245, 158, 11, 0.25);">⚠️ Baixo (${estoque} un)</span>`;
+          stockBadge = `<span class="badge-stock badge-stock-low" style="background: var(--accent-yellow-light); color: var(--accent-yellow); border-color: var(--accent-yellow-border);" aria-label="Estoque baixo: ${estoque} unidades">${AppIcons.exclamation} ${estoque}</span>`;
         } else {
-          stockBadge = `<span class="badge-stock badge-stock-ok">✔️ ${estoque} un</span>`;
+          stockBadge = `<span class="badge-stock badge-stock-ok" aria-label="${estoque} unidades">${estoque}</span>`;
         }
 
         const imgThumb = p.imagem_path
-          ? `<img src="${resolveImgSrc(p.imagem_path)}" class="product-img-thumb" alt="${escapeHtml(p.nome)}">`
+          ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" class="product-img-thumb" alt="${escapeHtml(p.nome)}">`
           : `<div class="product-img-thumb">${AppIcons.package}</div>`;
 
         const precoVenda = parseFloat(p.preco_venda) || 0;
+        const validadeCell = formatProductValidityBadge(p);
 
         tr.innerHTML = `
           <td style="text-align: center;">${imgThumb}</td>
@@ -13387,13 +13854,14 @@
             <span class="badge-category" style="cursor: pointer;" onclick="selecionarCategoriaVisaoGeral('${p.categoria_id || 'SEM_CATEGORIA'}')" title="Clique para filtrar apenas esta categoria">${escapeHtml(p.categoria_nome || 'Sem categoria')}</span>
           </td>
           <td style="text-align: center;">${stockBadge}</td>
+          <td style="text-align: center;">${validadeCell}</td>
           <td style="text-align: right;"><strong class="tabular-font" style="color: var(--action-green);">R$ ${precoVenda.toFixed(2).replace('.', ',')}</strong></td>
           <td style="text-align: right;">
             <div style="display: inline-flex; gap: 4px;">
-              <button class="btn-table-action" onclick="abrirMovimentacaoEstoqueDeVg('${p.id}')" title="Movimentar Estoque (Entrada/Saída)">
+              <button class="btn-table-action" data-ui-action="abrirMovimentacaoEstoqueDeVg" data-ui-args="${escapeHtml(JSON.stringify([p.id]))}" title="Movimentar Estoque (Entrada/Saída)">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
               </button>
-              <button class="btn-table-action" onclick="abrirEdicaoProdutoDeVg('${p.id}')" title="Editar Produto">
+              <button class="btn-table-action" data-ui-action="abrirEdicaoProdutoDeVg" data-ui-args="${escapeHtml(JSON.stringify([p.id]))}" title="Editar Produto">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
               </button>
             </div>
@@ -13451,6 +13919,7 @@
       const busca = document.getElementById('searchProductInput').value.trim();
       const categoria_id = document.getElementById('filterCategorySelect').value;
       const status = document.getElementById('filterStatusSelect')?.value;
+      const validade = document.getElementById('filterValidadeSelect')?.value;
 
       let url = '/api/produtos?limit=50';
       if (busca) url += `&busca=${encodeURIComponent(busca)}`;
@@ -13458,12 +13927,67 @@
       if (status !== undefined && status !== null && status !== '') {
         url += `&ativo=${encodeURIComponent(status)}`;
       }
+      if (validade) {
+        url += `&validade=${encodeURIComponent(validade)}`;
+      }
 
       try {
         const res = await apiRequest(url);
         const produtos = res.produtos || [];
         const statProdEl = document.getElementById('statTotalProducts');
         if (statProdEl) statProdEl.textContent = res.paginacao?.total || produtos.length;
+
+        // Atualiza Banner de Alerta de Validade (3 Meses / Vencidos)
+        const alertBanner = document.getElementById('stockValidityAlertBanner');
+        const alertTitle = document.getElementById('stockValidityAlertTitle');
+        const alertText = document.getElementById('stockValidityAlertText');
+        const alertBtn = document.getElementById('btnFilterValidityAlertQuick');
+        if (alertBanner) {
+          const av = res.alertas_validade;
+          const qtdVencidos = av ? Number(av.vencidos_count || 0) : 0;
+          const qtdVencendo3m = av ? Number(av.vencendo_3_meses_count || 0) : 0;
+          const totalEmAlerta = qtdVencidos + qtdVencendo3m;
+
+          if (totalEmAlerta > 0) {
+            alertBanner.classList.remove('hidden');
+            if (qtdVencidos > 0) {
+              alertBanner.style.background = 'var(--danger-red-light)';
+              alertBanner.style.borderColor = 'var(--danger-red-border)';
+              const iconBox = document.getElementById('stockValidityAlertIconBox');
+              if (iconBox) {
+                iconBox.style.background = 'rgba(199, 84, 96, 0.16)';
+                iconBox.style.color = 'var(--danger-red)';
+              }
+            } else {
+              alertBanner.style.background = 'var(--accent-yellow-light)';
+              alertBanner.style.borderColor = 'var(--accent-yellow-border)';
+              const iconBox = document.getElementById('stockValidityAlertIconBox');
+              if (iconBox) {
+                iconBox.style.background = 'rgba(196, 127, 42, 0.16)';
+                iconBox.style.color = 'var(--accent-yellow)';
+              }
+            }
+
+            if (alertTitle) {
+              alertTitle.textContent = qtdVencidos > 0
+                ? 'Atenção: Produtos Vencidos ou Vencendo em até 3 Meses'
+                : 'Alerta Preventivo: Produtos Vencendo em até 3 Meses';
+            }
+            if (alertText) {
+              const partes = [];
+              if (qtdVencidos > 0) partes.push(`<strong>${qtdVencidos} produto(s) vencido(s)</strong>`);
+              if (qtdVencendo3m > 0) partes.push(`<strong>${qtdVencendo3m} produto(s) vencendo nos próximos 3 meses</strong>`);
+              alertText.innerHTML = `Foram identificados ${partes.join(' e ')} no catálogo ativo.`;
+            }
+            if (alertBtn) {
+              alertBtn.innerHTML = validade === 'ALERTA_3M'
+                ? '<span>Mostrar Todos os Produtos</span>'
+                : '<span>Filtrar Itens em Alerta</span>';
+            }
+          } else {
+            alertBanner.classList.add('hidden');
+          }
+        }
 
         // Renderiza painel de métricas de custo exclusivo para ADMIN
         const isAdmin = currentUser && currentUser.cargo === 'ADMIN';
@@ -13502,6 +14026,7 @@
               <th>Produto</th>
               <th>Categoria</th>
               <th style="text-align: center;">Estoque</th>
+              <th style="width: 145px; text-align: center;">Validade</th>
               <th style="width: 120px; text-align: center;">Status</th>
               <th style="text-align: right;">Preço Custo</th>
               <th style="text-align: right;">Preço Venda</th>
@@ -13517,6 +14042,7 @@
               <th>Produto</th>
               <th>Categoria</th>
               <th style="text-align: center;">Estoque</th>
+              <th style="width: 145px; text-align: center;">Validade</th>
               <th style="width: 120px; text-align: center;">Status</th>
               <th style="text-align: right;">Preço de Venda</th>
               <th style="text-align: center;">Ações</th>
@@ -13525,7 +14051,7 @@
         }
       }
 
-      const colSpan = isAdmin ? 10 : 8;
+      const colSpan = isAdmin ? 11 : 9;
       if (produtos.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align: center; color: var(--text-muted); padding: 36px;">Nenhum produto cadastrado ou encontrado na busca.</td></tr>`;
         return;
@@ -13544,12 +14070,14 @@
         }
 
         const imgThumb = p.imagem_path
-          ? `<img src="${resolveImgSrc(p.imagem_path)}" class="product-img-thumb" alt="${p.nome}">`
+          ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" class="product-img-thumb" alt="${escapeHtml(p.nome)}">`
           : `<div class="product-img-thumb">${AppIcons.package}</div>`;
 
         const stockBadge = p.quantidade_estoque <= 5
-          ? `<span class="badge-stock badge-stock-low">${AppIcons.alert} ${p.quantidade_estoque} un</span>`
-          : `<span class="badge-stock badge-stock-ok">${AppIcons.check} ${p.quantidade_estoque} un</span>`;
+          ? `<span class="badge-stock badge-stock-low" aria-label="Estoque baixo: ${p.quantidade_estoque} unidades">${AppIcons.exclamation} ${p.quantidade_estoque}</span>`
+          : `<span class="badge-stock badge-stock-ok" aria-label="${p.quantidade_estoque} unidades">${p.quantidade_estoque}</span>`;
+
+        const validadeBadge = formatProductValidityBadge(p);
 
         let priceColumns = '';
         if (isAdmin) {
@@ -13582,22 +14110,23 @@
 
         tr.innerHTML = `
           <td>${imgThumb}</td>
-          <td><code class="tabular-font" style="background: #faf6f2; color: var(--text-main); border: 1px solid var(--border-color); padding: 3px 7px; border-radius: 6px; font-weight: 700;">${p.id}</code></td>
-          <td title="${p.nome}"><strong style="max-width: 260px; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;">${p.nome}</strong></td>
-          <td><span class="badge-category">${p.categoria_nome || 'Geral'}</span></td>
+          <td><code class="tabular-font" style="background: #faf6f2; color: var(--text-main); border: 1px solid var(--border-color); padding: 3px 7px; border-radius: 6px; font-weight: 700;">${escapeHtml(p.id)}</code></td>
+          <td title="${escapeHtml(p.nome)}"><strong style="max-width: 260px; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;">${escapeHtml(p.nome)}</strong></td>
+          <td><span class="badge-category">${escapeHtml(p.categoria_nome || 'Geral')}</span></td>
           <td style="text-align: center;">${stockBadge}</td>
+          <td style="text-align: center;">${validadeBadge}</td>
           <td style="text-align: center;">${statusBadge}</td>
           ${priceColumns}
           <td style="text-align: right;">
             <div style="display: inline-flex; gap: 6px;">
-              <button class="btn-table-action" onclick="openEditProductModal('${p.id}')">
+              <button class="btn-table-action" data-ui-action="openEditProductModal" data-ui-args="${escapeHtml(JSON.stringify([p.id]))}">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
               </button>
-              <button class="btn-table-action" onclick="openStockModal('${p.id}', '${p.nome.replace(/'/g, "\\'")}')">
+              <button class="btn-table-action" data-ui-action="openStockModal" data-ui-args="${escapeHtml(JSON.stringify([p.id,p.nome]))}">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                 <span></span>
               </button>
-              <button class="btn-table-action" onclick="deleteProduct('${p.id}', '${p.nome.replace(/'/g, "\\'")}')" style="color: var(--danger-red);">
+              <button class="btn-table-action" data-ui-action="deleteProduct" data-ui-args="${escapeHtml(JSON.stringify([p.id,p.nome]))}" style="color: var(--danger-red);">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
               </button>
             </div>
@@ -13620,7 +14149,7 @@
       if (input.files && input.files[0]) {
         const file = input.files[0];
         if (file.size > 10 * 1024 * 1024) {
-          alert('Arquivo excede o limite máximo permitido de 10MB.');
+          showMessageModal('Arquivo excede o limite máximo permitido de 10MB.');
           input.value = '';
           return;
         }
@@ -13646,6 +14175,7 @@
       const quantidade_estoque = document.getElementById('newProdEstoque').value;
       const preco_custo = document.getElementById('newProdPrecoCusto').value || 0;
       const preco_venda = document.getElementById('newProdPreco').value;
+      const data_validade = document.getElementById('newProdValidade')?.value || null;
       const ativo = document.getElementById('newProdAtivo') ? (document.getElementById('newProdAtivo').value === '1' ? 1 : 0) : 1;
 
       if (!id) {
@@ -13694,6 +14224,7 @@
             quantidade_estoque: Number(quantidade_estoque) || 0,
             preco_custo: Number(preco_custo) || 0,
             preco_venda: Number(preco_venda),
+            data_validade,
             imagem_path,
             ativo
           }
@@ -13776,20 +14307,20 @@
           : `<span class="badge-category" style="background: #faf6f2; color: var(--text-main); border: 1px solid var(--border-color); font-weight: 600;">CAIXA</span>`;
 
         tr.innerHTML = `
-          <td><strong>${u.nome}</strong></td>
-          <td><code class="tabular-font" style="background: #faf6f2; color: var(--text-main); border: 1px solid var(--border-color); padding: 3px 7px; border-radius: 6px;">@${u.username}</code></td>
+          <td><strong>${escapeHtml(u.nome)}</strong></td>
+          <td><code class="tabular-font" style="background: #faf6f2; color: var(--text-main); border: 1px solid var(--border-color); padding: 3px 7px; border-radius: 6px;">@${escapeHtml(u.username)}</code></td>
           <td>${roleBadge}</td>
           <td><span style="color: ${isAtivo ? 'var(--action-green)' : 'var(--text-light)'}; font-weight: 700;">${isAtivo ? '● Ativo' : '○ Inativo'}</span></td>
           <td style="text-align: right; display: flex; gap: 6px; justify-content: flex-end;">
-            <button class="btn-table-action" onclick="openPasswordModal(${u.id}, '${u.username}')">
+            <button class="btn-table-action" data-ui-action="openPasswordModal" data-ui-args="${escapeHtml(JSON.stringify([u.id,u.username]))}">
               <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
               <span>Alterar Senha</span>
             </button>
-            ${isAtivo ? `<button class="btn-table-action" onclick="confirmarInativarUsuario(${u.id}, '${u.username}')" style="color: var(--accent-yellow); border-color: var(--accent-yellow-border);" title="Inativar login do operador">
+            ${isAtivo ? `<button class="btn-table-action" data-ui-action="confirmarInativarUsuario" data-ui-args="${escapeHtml(JSON.stringify([u.id,u.username]))}" style="color: var(--accent-yellow); border-color: var(--accent-yellow-border);" title="Inativar login do operador">
               <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
               <span>Inativar</span>
             </button>` : ''}
-            <button class="btn-table-action" onclick="confirmarExcluirUsuario(${u.id}, '${u.username}')" style="color: var(--danger-red); border-color: var(--danger-red-border);" title="Apagar operador definitivamente">
+            <button class="btn-table-action" data-ui-action="confirmarExcluirUsuario" data-ui-args="${escapeHtml(JSON.stringify([u.id,u.username]))}" style="color: var(--danger-red); border-color: var(--danger-red-border);" title="Apagar operador definitivamente">
               <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
               <span>Excluir</span>
             </button>
@@ -13936,11 +14467,11 @@
       const dInicio = document.getElementById('repDataInicio').value;
       const dFim = document.getElementById('repDataFim').value;
       if (!dInicio || !dFim) {
-        alert('Selecione ambas as datas de início e fim para filtrar.');
+        showMessageModal('Selecione ambas as datas de início e fim para filtrar.');
         return;
       }
       if (dInicio > dFim) {
-        alert('A data de início não pode ser posterior à data de fim.');
+        showMessageModal('A data de início não pode ser posterior à data de fim.');
         return;
       }
       customDataInicio = dInicio;
@@ -13971,6 +14502,14 @@
 
         // 1. Atualiza Fita de Conciliação e KPIs
         const m = res.metricas || {};
+        let costNotice = document.getElementById('historicalCostNotice');
+        if (!costNotice) {
+          costNotice = document.createElement('div'); costNotice.id = 'historicalCostNotice';
+          costNotice.className = 'alert hidden';
+          document.getElementById('tabRelatoriosSection')?.prepend(costNotice);
+        }
+        costNotice.textContent = m.itens_custo_historico_estimado ? 'Este período inclui custos estimados de vendas antigas. O custo original desses itens não foi registrado.' : '';
+        costNotice.classList.toggle('hidden',!m.itens_custo_historico_estimado);
         const totalBruto = m.total_bruto || 0;
         const totalDesc = m.total_desconto || 0;
         const totalAcr = m.total_acrescimo || 0;
@@ -14325,7 +14864,7 @@
         itemEl.className = 'category-bar-item';
         itemEl.innerHTML = `
           <div class="category-bar-header">
-            ${AppIcons.tag} ${cat.categoria_nome} <strong style="color: var(--text-muted); font-size: 12px;">(${cat.total_itens} un saídas)</strong></span>
+            ${AppIcons.tag} ${escapeHtml(cat.categoria_nome)} <strong style="color: var(--text-muted); font-size: 12px;">(${cat.total_itens} un saídas)</strong></span>
             <span style="color: ${color.text}; font-weight: 800;">R$ ${cat.faturamento_categoria.toFixed(2)} (${pct}%)</span>
           </div>
           <div class="category-bar-track">
@@ -14347,8 +14886,8 @@
             topItemsHtml += `
               <div class="category-top-item-row">
                 <div>
-                  <strong style="color: #0f172a;">${pIdx + 1}. ${prod.produto_nome}</strong>
-                  <div style="font-size: 11px; color: var(--text-muted);">Código: ${prod.produto_id}</div>
+                  <strong style="color: #0f172a;">${pIdx + 1}. ${escapeHtml(prod.produto_nome)}</strong>
+                  <div style="font-size: 11px; color: var(--text-muted);">Código: ${escapeHtml(prod.produto_id)}</div>
                 </div>
                 <div style="text-align: right;">
                   <strong style="color: #059669;">${prod.quantidade_vendida} un</strong>
@@ -14365,7 +14904,7 @@
         card.className = 'category-card';
         card.innerHTML = `
           <div class="category-card-top">
-            <h4>${AppIcons.tag} ${cat.categoria_nome}</h4>
+            <h4>${AppIcons.tag} ${escapeHtml(cat.categoria_nome)}</h4>
             <span class="badge-category" style="background: #f1f5f9; font-weight: 800;">${cat.total_itens} un no geral</span>
           </div>
 
@@ -14409,7 +14948,7 @@
 
       sales.forEach(v => {
         const isEstornada = v.status === 'ESTORNADA';
-        const dataFormatada = new Date(v.criado_em).toLocaleString('pt-BR');
+        const dataFormatada = parseSqliteDate(v.criado_em).toLocaleString('pt-BR');
 
         let actionButtons = `
           <button class="btn-table-action" onclick="openSaleDetails(${v.id})" title="Ver Comprovante Completo">
@@ -14496,8 +15035,8 @@
           <td class="price-tabular"><strong style="color: var(--primary-rose-text);">#${v.id}</strong></td>
           <td><span style="font-size: 12.5px; color: var(--text-muted);">${dataFormatada}</span></td>
           <td>
-            <strong>${v.operador_nome || 'Caixa'}</strong>
-            ${v.cliente_nome ? `<br><span style="font-size: 11px; color: var(--primary-rose-text); font-weight: 600; display: inline-flex; align-items: center; gap: 3px;" title="Cliente: ${v.cliente_nome}"><svg class="ui-icon" style="width: 12px; height: 12px;" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${v.cliente_nome}</span>` : ''}
+            <strong>${escapeHtml(v.operador_nome || 'Caixa')}</strong>
+            ${v.cliente_nome ? `<br><span style="font-size: 11px; color: var(--primary-rose-text); font-weight: 600; display: inline-flex; align-items: center; gap: 3px;" title="Cliente: ${escapeHtml(v.cliente_nome)}"><svg class="ui-icon" style="width: 12px; height: 12px;" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${escapeHtml(v.cliente_nome)}</span>` : ''}
           </td>
           <td>${formaPagamentoCellHtml}</td>
           <td class="price-tabular">R$ ${parseFloat(v.total_bruto).toFixed(2)}</td>
@@ -14586,14 +15125,14 @@
         if (!v) return;
 
         document.getElementById('saleDetailsModalTitle').textContent = `Comprovante da Venda #${v.id}`;
-        document.getElementById('saleDetailsModalSubtitle').textContent = `Emitido em ${new Date(v.criado_em).toLocaleString('pt-BR')}`;
+        document.getElementById('saleDetailsModalSubtitle').textContent = `Emitido em ${parseSqliteDate(v.criado_em).toLocaleString('pt-BR')}`;
 
         let refundAlertHtml = '';
         if (v.status === 'ESTORNADA' && v.estorno) {
           refundAlertHtml = `
             <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px; padding: 14px; margin-bottom: 18px; color: #991b1b; font-size: 13px;">
-              <svg class="ui-icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg> <strong>Venda Estornada:</strong> Reembolso de <strong>R$ ${v.estorno.valor_estornado.toFixed(2)}</strong> realizado por <strong>${v.estorno.admin_nome || 'Admin'}</strong> em ${new Date(v.estorno.criado_em).toLocaleString('pt-BR')}.
-              <div style="margin-top: 4px;"><em>Motivo: "${v.estorno.motivo}"</em></div>
+              <svg class="ui-icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg> <strong>Venda Estornada:</strong> Reembolso de <strong>R$ ${v.estorno.valor_estornado.toFixed(2)}</strong> realizado por <strong>${escapeHtml(v.estorno.admin_nome || 'Admin')}</strong> em ${parseSqliteDate(v.estorno.criado_em).toLocaleString('pt-BR')}.
+              <div style="margin-top: 4px;"><em>Motivo: "${escapeHtml(v.estorno.motivo)}"</em></div>
             </div>
           `;
         }
@@ -14602,7 +15141,7 @@
         (v.itens || []).forEach(it => {
           const nomeItem = it.nome || it.produto_nome || 'Produto';
           const thumb = it.imagem_path
-            ? `<img src="${resolveImgSrc(it.imagem_path)}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${nomeItem}">`
+            ? `<img src="${escapeHtml(resolveImgSrc(it.imagem_path))}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${escapeHtml(nomeItem)}">`
             : `<span style="font-size: 16px; color: var(--text-light);">${AppIcons.package}</span>`;
 
           itemsHtml += `
@@ -14611,8 +15150,8 @@
                 <div style="display: flex; align-items: center; gap: 10px;">
                   ${thumb}
                   <div>
-                    <strong style="color: #0f172a;">${nomeItem}</strong><br>
-                    <span style="font-size: 11px; color: var(--text-muted);">Cód.: ${it.produto_id}</span>
+                    <strong style="color: #0f172a;">${escapeHtml(nomeItem)}</strong><br>
+                    <span style="font-size: 11px; color: var(--text-muted);">Cód.: ${escapeHtml(it.produto_id)}</span>
                   </div>
                 </div>
               </td>
@@ -14626,7 +15165,7 @@
 
         let descPagamentoModal = v.forma_pagamento;
         if (v.forma_pagamento === 'PIX') {
-          descPagamentoModal = v.parcelas > 1 ? `PIX A Prazo (${v.parcelas}x)` : 'PIX À Vista';
+          descPagamentoModal = v.parcelas > 1 || v.pagamentos?.some(p => p.a_prazo === 1) ? `PIX A Prazo (${v.parcelas}x)` : 'PIX À Vista';
         } else if (v.forma_pagamento === 'CARTAO_CREDITO') {
           descPagamentoModal = v.parcelas > 1 ? `Cartão Crédito (${v.parcelas}x)` : 'Cartão Crédito (À Vista)';
         } else if (v.forma_pagamento === 'CARTAO_DEBITO') {
@@ -14645,7 +15184,7 @@
             let label = p.forma_pagamento;
             let icon = AppIcons.card;
             if (p.forma_pagamento === 'DINHEIRO') { label = 'Dinheiro em Espécie'; icon = AppIcons.cash; }
-            else if (p.forma_pagamento === 'PIX') { label = 'PIX'; icon = AppIcons.pix; }
+            else if (p.forma_pagamento === 'PIX') { label = p.a_prazo === 1 ? 'PIX a prazo' : 'PIX'; icon = AppIcons.pix; }
             else if (p.forma_pagamento === 'CARTAO_DEBITO') { label = 'Cartão de Débito'; icon = AppIcons.card; }
             else if (p.forma_pagamento === 'CARTAO_CREDITO') { label = 'Cartão de Crédito'; icon = AppIcons.card; }
             else if (p.forma_pagamento === 'CREDITO_LOJA') { label = 'Crediário / Carnê'; icon = AppIcons.receipt; }
@@ -14684,13 +15223,13 @@
               </span>
               <div style="text-align: right;">
                 ${v.cliente_nome
-            ? `<strong style="color: #0f172a; font-size: 14px;">${v.cliente_nome}</strong>${apelidoClienteFmt}${metaClienteFmt ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${metaClienteFmt}</div>` : ''}`
+            ? `<strong style="color: #0f172a; font-size: 14px;">${escapeHtml(v.cliente_nome)}</strong>${apelidoClienteFmt}${metaClienteFmt ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${metaClienteFmt}</div>` : ''}`
             : '<span style="color: var(--text-muted); font-style: italic;">Consumidor Final (Não identificado)</span>'}
               </div>
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">Operador Responsável:</span>
-              <strong>${v.operador_nome || 'Operador'}</strong>
+              <strong>${escapeHtml(v.operador_nome || 'Operador')}</strong>
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">Forma de Pagamento:</span>
@@ -14764,7 +15303,7 @@
         document.getElementById('saleDetailsContent').innerHTML = detailsHtml;
         document.getElementById('saleDetailsModal').classList.remove('hidden');
       } catch (err) {
-        alert('Erro ao carregar detalhes da venda: ' + err.message);
+        showMessageModal('Erro ao carregar detalhes da venda: ' + err.message);
       }
     }
 
@@ -14848,7 +15387,7 @@
       let html = '';
       produtos.forEach(p => {
         const thumb = p.imagem_path
-          ? `<img src="${resolveImgSrc(p.imagem_path)}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${p.produto_nome}">`
+          ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${escapeHtml(p.produto_nome)}">`
           : `<span style="font-size: 18px; color: var(--text-light);">${AppIcons.package}</span>`;
 
         const lucroColor = p.lucro_bruto_real >= 0 ? '#059669' : '#dc2626';
@@ -14861,8 +15400,8 @@
               <div style="display: flex; align-items: center; gap: 10px;">
                 ${thumb}
                 <div>
-                  <strong style="color: #0f172a;">${p.produto_nome}</strong>
-                  <div style="font-size: 11px; color: var(--text-muted);">${p.categoria_nome} • Cód: ${p.produto_id}</div>
+                  <strong style="color: #0f172a;">${escapeHtml(p.produto_nome)}</strong>
+                  <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(p.categoria_nome)} • Cód: ${escapeHtml(p.produto_id)}</div>
                 </div>
               </div>
             </td>
@@ -14906,7 +15445,7 @@
         const lucroColor = c.lucro_bruto_real >= 0 ? '#059669' : '#dc2626';
         html += `
           <tr style="border-bottom: 1px solid var(--border-color);">
-            <td style="padding: 10px 14px; font-weight: 700; color: #0f172a;">${c.categoria_nome}</td>
+            <td style="padding: 10px 14px; font-weight: 700; color: #0f172a;">${escapeHtml(c.categoria_nome)}</td>
             <td style="padding: 10px 14px; text-align: center; font-weight: 600;">${c.quantidade_vendida} un</td>
             <td style="padding: 10px 14px; text-align: right; color: #2563eb; font-weight: 600;">R$ ${parseFloat(c.custo_total_cmv).toFixed(2)}</td>
             <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: #059669;">R$ ${parseFloat(c.receita_total).toFixed(2)}</td>
@@ -14953,7 +15492,7 @@
               <span class="badge-category" style="font-weight: 700;">${m.forma_pagamento}</span>
             </td>
             <td style="padding: 10px 14px; text-align: center; font-weight: 600;">${m.quantidade} venda(s)</td>
-            <td style="padding: 10px 14px; text-align: right; color: var(--text-muted);">R$ ${parseFloat(m.total_bruto || m.valor_total).toFixed(2)}</td>
+            <td style="padding: 10px 14px; text-align: right; color: var(--text-muted);">R$ ${parseFloat(m.total_bruto ?? m.valor_total).toFixed(2)}</td>
             <td style="padding: 10px 14px; text-align: right; color: ${(m.total_desconto || 0) > 0 ? '#d97706' : '#94a3b8'}; font-weight: ${(m.total_desconto || 0) > 0 ? '700' : '400'};">${descTxt}</td>
             <td style="padding: 10px 14px; text-align: right; color: ${(m.total_acrescimo_loja || 0) > 0 ? '#059669' : '#94a3b8'}; font-weight: ${(m.total_acrescimo_loja || 0) > 0 ? '700' : '400'};">${acreLojaTxt}</td>
             <td style="padding: 10px 14px; text-align: right; color: ${(m.total_acrescimo_cartao || 0) > 0 ? '#64748b' : '#94a3b8'}; font-weight: ${(m.total_acrescimo_cartao || 0) > 0 ? '700' : '400'};">${acreCartaoTxt}</td>
@@ -14968,7 +15507,7 @@
 
     function openCostVsSaleReportModal() {
       if (!lastReportData || !lastReportData.detalhamento_custo_venda) {
-        alert('Carregando dados do relatório... Por favor tente novamente em instantes.');
+        showMessageModal('Carregando dados do relatório... Por favor tente novamente em instantes.');
         return;
       }
 
@@ -15030,7 +15569,7 @@
         if (totalAcrLoja > 0) {
           msg += ` + Acréscimos Loja (R$ ${totalAcrLoja.toFixed(2)})`;
         }
-        msg += ` = <strong>R$ ${liqReal.toFixed(2)}</strong>.`;
+        msg += ` = <strong>R$ ${liqReal.toFixed(2)}</strong>. Acréscimos da loja distribuídos proporcionalmente entre os itens; valores por meio de pagamento conciliados em centavos.`;
         if (totalAcrCartao > 0) {
           msg += ` <br><span style="color: #475569; font-weight: 500;">As taxas de cartão no total de <strong>R$ ${totalAcrCartao.toFixed(2)}</strong> foram repassadas diretamente à maquininha/operadora e não compõem a receita líquida nem distorcem a margem da loja.</span>`;
         }
@@ -15061,6 +15600,7 @@
     // --- MODAL DE RECEITA BRUTA & VENDAS ---
     let currentTbTab = 'vendas';
     let currentTbFilter = 'all';
+    let currentTbPage = 1;
 
     function switchTbTab(tab) {
       currentTbTab = tab;
@@ -15099,6 +15639,7 @@
 
     function filterTbModalSales(filterType) {
       currentTbFilter = filterType;
+      currentTbPage = 1;
 
       const btnAll = document.getElementById('btnTbFilterAll');
       const btnFullPrice = document.getElementById('btnTbFilterFullPrice');
@@ -15152,6 +15693,24 @@
 
       const tbody = document.getElementById('tbModalTableBody');
       if (!tbody) return;
+      const pages=Math.max(1,Math.ceil(list.length/50));
+      currentTbPage=Math.max(1,Math.min(currentTbPage,pages));
+      let pagination=document.getElementById('tbSalesPagination');
+      if (!pagination) {
+        pagination=document.createElement('div');pagination.id='tbSalesPagination';
+        pagination.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;';
+        const label=document.createElement('span');label.id='tbSalesPageText';label.setAttribute('aria-live','polite');pagination.append(label);
+        for (const [id,text,delta] of [['tbSalesPrev','Anterior',-1],['tbSalesNext','Próxima',1]]) {
+          const button=document.createElement('button');button.type='button';button.id=id;button.className='btn-action-secondary';button.textContent=text;
+          button.onclick=()=>{currentTbPage+=delta;renderTbModalTable();};pagination.append(button);
+        }
+        document.getElementById('tbViewVendas').append(pagination);
+      }
+      document.getElementById('tbSalesPageText').textContent=`Página ${currentTbPage} de ${pages} · ${list.length} vendas`;
+      document.getElementById('tbSalesPrev').disabled=currentTbPage<=1;
+      document.getElementById('tbSalesNext').disabled=currentTbPage>=pages;
+      list=list.slice((currentTbPage-1)*50,currentTbPage*50);
+
 
       if (list.length === 0) {
         tbody.innerHTML = `
@@ -15167,13 +15726,13 @@
       let html = '';
       list.forEach(v => {
         const clienteFmt = v.cliente_nome
-          ? `<strong style="color: #0f172a;">${v.cliente_nome}</strong><br><span style="font-size: 11px; color: var(--text-muted);">Op: ${v.operador_nome || 'Caixa'}</span>`
-          : `<span style="color: var(--text-muted);">Op: ${v.operador_nome || 'Caixa'}</span>`;
+          ? `<strong style="color: #0f172a;">${escapeHtml(v.cliente_nome)}</strong><br><span style="font-size: 11px; color: var(--text-muted);">Op: ${escapeHtml(v.operador_nome || 'Caixa')}</span>`
+          : `<span style="color: var(--text-muted);">Op: ${escapeHtml(v.operador_nome || 'Caixa')}</span>`;
 
         html += `
           <tr style="border-bottom: 1px solid var(--border-color);">
             <td style="padding: 10px 14px; font-weight: 700; color: var(--primary-blue);">#${v.id}</td>
-            <td style="padding: 10px 14px; font-size: 12px; color: var(--text-muted);">${new Date(v.criado_em).toLocaleString('pt-BR')}</td>
+            <td style="padding: 10px 14px; font-size: 12px; color: var(--text-muted);">${parseSqliteDate(v.criado_em).toLocaleString('pt-BR')}</td>
             <td style="padding: 10px 14px;">${clienteFmt}</td>
             <td style="padding: 10px 14px;"><span class="badge-category">${v.forma_pagamento}</span></td>
             <td style="padding: 10px 14px; text-align: right; font-weight: 600;">R$ ${parseFloat(v.total_bruto).toFixed(2)}</td>
@@ -15241,7 +15800,7 @@
       categorias.forEach(c => {
         html += `
           <tr style="border-bottom: 1px solid var(--border-color);">
-            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-main);">${c.categoria_nome}</td>
+            <td style="padding: 10px 14px; font-weight: 700; color: var(--text-main);">${escapeHtml(c.categoria_nome)}</td>
             <td style="padding: 10px 14px; text-align: center; font-weight: 600;">${c.quantidade_itens} itens</td>
             <td style="padding: 10px 14px; text-align: right; font-weight: 800; color: var(--primary-rose-text);">R$ ${parseFloat(c.faturamento_bruto).toFixed(2)}</td>
             <td style="padding: 10px 14px; text-align: right; color: var(--text-muted);">R$ ${parseFloat(c.preco_medio_item).toFixed(2)}</td>
@@ -15273,7 +15832,7 @@
       let html = '';
       produtos.forEach(p => {
         const thumb = p.imagem_path
-          ? `<img src="${resolveImgSrc(p.imagem_path)}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${p.produto_nome}">`
+          ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${escapeHtml(p.produto_nome)}">`
           : `<span style="font-size: 18px; color: var(--text-light);">${AppIcons.package}</span>`;
 
         html += `
@@ -15282,8 +15841,8 @@
               <div style="display: flex; align-items: center; gap: 10px;">
                 ${thumb}
                 <div>
-                  <strong style="color: var(--text-main);">${p.produto_nome}</strong>
-                  <div style="font-size: 11px; color: var(--text-muted);">${p.categoria_nome} • Cód.: ${p.produto_id}</div>
+                  <strong style="color: var(--text-main);">${escapeHtml(p.produto_nome)}</strong>
+                  <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(p.categoria_nome)} • Cód.: ${escapeHtml(p.produto_id)}</div>
                 </div>
               </div>
             </td>
@@ -15299,7 +15858,7 @@
 
     function openGrossVsDiscountReportModal(initialFilter = 'all') {
       if (!lastReportData || !lastReportData.detalhamento_total_bruto) {
-        alert('Carregando dados do relatório... Por favor tente novamente em instantes.');
+        showMessageModal('Carregando dados do relatório... Por favor tente novamente em instantes.');
         return;
       }
 
@@ -15311,14 +15870,8 @@
       document.getElementById('tbConcilTaxaDesc').textContent = `${(tb.taxa_desconto_pct || 0).toFixed(1)}%`;
       const totCartao = tb.total_acrescimo_cartao || 0;
       const totLoja = tb.total_acrescimo_loja || 0;
-      if (totCartao > 0 && totLoja > 0) {
-        document.getElementById('tbConcilAcrescimo').textContent = `+ R$ ${(tb.total_acrescimo || 0).toFixed(2)} (Loja: R$ ${totLoja.toFixed(2)} | Cartão: R$ ${totCartao.toFixed(2)})`;
-      } else if (totCartao > 0) {
-        document.getElementById('tbConcilAcrescimo').textContent = `+ R$ ${(tb.total_acrescimo || 0).toFixed(2)} (Taxa Cartão)`;
-      } else {
-        document.getElementById('tbConcilAcrescimo').textContent = `+ R$ ${(tb.total_acrescimo || 0).toFixed(2)}`;
-      }
-      document.getElementById('tbConcilTaxaAcr').textContent = `${(tb.taxa_acrescimo_pct || 0).toFixed(1)}%`;
+      document.getElementById('tbConcilAcrescimo').textContent = `+ R$ ${totLoja.toFixed(2)} (Loja)`;
+      document.getElementById('tbConcilTaxaAcr').textContent = `${(tb.total_bruto > 0 ? totLoja/tb.total_bruto*100 : 0).toFixed(1)}%`;
       document.getElementById('tbConcilConversao').textContent = `${(tb.fator_conversao_pct || 0).toFixed(1)}%`;
 
       // 6 Mini KPIs
@@ -15374,7 +15927,7 @@
 
     function openPaymentMethodsReportModal() {
       if (!lastReportData || !lastReportData.detalhamento_metodos_pagamento) {
-        alert('Carregando dados do relatório... Por favor tente novamente em instantes.');
+        showMessageModal('Carregando dados do relatório... Por favor tente novamente em instantes.');
         return;
       }
 
@@ -15405,7 +15958,8 @@
           'CARTAO_DEBITO': 'Cartão de Débito',
           'CARTAO_CREDITO': 'Cartão de Crédito',
           'CREDITO_LOJA': 'Crediário / Carnê',
-          'MULTIPLO': 'Múltiplos Pagamentos'
+          'MULTIPLO': 'Múltiplos Pagamentos',
+          'SEM_DETALHAMENTO': 'Sem detalhamento histórico'
         };
 
         let listHtml = '';
@@ -15719,7 +16273,7 @@
           tbody.innerHTML = `
             <tr>
               <td colspan="9" style="padding: 30px; text-align: center; color: #dc2626;">
-                Falha ao carregar movimentações: ${err.message}
+                Falha ao carregar movimentações: ${escapeHtml(err.message)}
               </td>
             </tr>
           `;
@@ -15767,7 +16321,7 @@
 
       let html = '';
       movs.forEach(m => {
-        const dataFmt = new Date(m.criado_em).toLocaleString('pt-BR', {
+        const dataFmt = parseSqliteDate(m.criado_em).toLocaleString('pt-BR', {
           day: '2-digit', month: '2-digit', year: 'numeric',
           hour: '2-digit', minute: '2-digit'
         });
@@ -15788,7 +16342,7 @@
         }
 
         const thumb = m.imagem_path
-          ? `<img src="${resolveImgSrc(m.imagem_path)}" style="width: 28px; height: 28px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${m.produto_nome}">`
+          ? `<img src="${escapeHtml(resolveImgSrc(m.imagem_path))}" style="width: 28px; height: 28px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" alt="${escapeHtml(m.produto_nome)}">`
           : `<span style="font-size: 16px; color: var(--text-light);"><svg class="ui-icon" viewBox="0 0 24 24" style="width: 16px; height: 16px;"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg></span>`;
 
         // Botão de atalho para Venda
@@ -15817,11 +16371,11 @@
               <div style="display: flex; align-items: center; gap: 8px;">
                 ${thumb}
                 <div style="min-width: 0;">
-                  <strong style="color: var(--text-main); font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;" title="${m.produto_nome}">
-                    ${m.produto_nome}
+                  <strong style="color: var(--text-main); font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;" title="${escapeHtml(m.produto_nome)}">
+                    ${escapeHtml(m.produto_nome)}
                   </strong>
                   <span style="font-size: 11px; color: var(--text-muted);">
-                    ${m.categoria_nome} • #${m.produto_id}
+                    ${escapeHtml(m.categoria_nome)} • #${escapeHtml(m.produto_id)}
                   </span>
                 </div>
               </div>
@@ -15832,11 +16386,11 @@
             <td style="padding: 10px 12px; text-align: center; font-size: 12px; color: var(--text-muted); white-space: nowrap;">
               <span style="font-weight: 600;">${m.quantidade_anterior}</span> → <strong style="color: var(--text-main);">${m.quantidade_nova}</strong>
             </td>
-            <td style="padding: 10px 12px; font-size: 12px; color: var(--text-muted); max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${m.motivo || '-'}">
-              ${m.motivo || '-'}
+            <td style="padding: 10px 12px; font-size: 12px; color: var(--text-muted); max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(m.motivo || '-')}">
+              ${escapeHtml(m.motivo || '-')}
             </td>
             <td style="padding: 10px 12px; font-size: 12px; color: var(--text-main); white-space: nowrap;">
-              ${m.usuario_nome}
+              ${escapeHtml(m.usuario_nome)}
             </td>
             <td style="padding: 10px 12px; text-align: center; white-space: nowrap;">
               <div style="display: inline-flex; align-items: center; gap: 4px;">
@@ -15906,7 +16460,7 @@
         const imgWrap = document.getElementById('movDetProdImgWrap');
         if (imgWrap) {
           if (m.imagem_path) {
-            imgWrap.innerHTML = `<img src="${resolveImgSrc(m.imagem_path)}" style="width: 100%; height: 100%; object-fit: cover;" alt="${m.produto_nome}">`;
+            imgWrap.innerHTML = `<img src="${escapeHtml(resolveImgSrc(m.imagem_path))}" style="width: 100%; height: 100%; object-fit: cover;" alt="${escapeHtml(m.produto_nome)}">`;
           } else {
             imgWrap.innerHTML = `<span style="font-size: 24px; color: var(--text-light);"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>`;
           }
@@ -15926,7 +16480,7 @@
         }
 
         document.getElementById('movDetEstoqueFluxo').textContent = `${m.quantidade_anterior} un. ➔ ${m.quantidade_nova} un.`;
-        document.getElementById('movDetDataHora').textContent = new Date(m.criado_em).toLocaleString('pt-BR');
+        document.getElementById('movDetDataHora').textContent = parseSqliteDate(m.criado_em).toLocaleString('pt-BR');
         document.getElementById('movDetOperador').textContent = `${m.usuario_nome} (${m.usuario_cargo || 'ADMIN'})`;
 
         const custoEst = (m.custo_total || 0).toFixed(2);
@@ -15951,7 +16505,7 @@
               };
             }
 
-            const clienteFmt = v.cliente_nome ? `${v.cliente_nome}` : 'Consumidor Final';
+            const clienteFmt = v.cliente_nome ? `${escapeHtml(v.cliente_nome)}` : 'Consumidor Final';
             const itensCount = Array.isArray(v.itens) ? v.itens.length : 1;
             document.getElementById('movDetVendaSummary').innerHTML = `
               <span><strong>Cliente:</strong> ${clienteFmt}</span>
@@ -15968,7 +16522,7 @@
         document.getElementById('modalStockMovementDetails').classList.remove('hidden');
 
       } catch (err) {
-        alert(`Erro ao abrir detalhes da movimentação: ${err.message}`);
+        showMessageModal(`Erro ao abrir detalhes da movimentação: ${err.message}`);
       }
     }
 
@@ -16002,7 +16556,7 @@
         URL.revokeObjectURL(downloadUrl);
 
       } catch (err) {
-        alert(`Falha ao exportar CSV: ${err.message}`);
+        showMessageModal(`Falha ao exportar CSV: ${err.message}`);
       }
     }
 
@@ -16060,9 +16614,9 @@
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>${p.nome}</strong></td>
+          <td><strong>${escapeHtml(p.nome)}</strong></td>
           <td><span class="badge-category">${p.tipo_alvo}</span></td>
-          <td><strong>${p.alvo_nome || p.alvo_id}</strong></td>
+          <td><strong>${escapeHtml(p.alvo_nome || p.alvo_id)}</strong></td>
           <td style="text-align: right;">${regraDesconto}</td>
           <td><span style="font-size: 12px; color: var(--text-muted);">${vigencia}</span></td>
           <td style="text-align: center;">${statusBadge}</td>
@@ -16139,7 +16693,7 @@
       tbody.innerHTML = '';
       selectedPromoProducts.forEach(p => {
         const img = p.imagem_path
-          ? `<img src="${resolveImgSrc(p.imagem_path)}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover;">`
+          ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover;">`
           : `<div style="width: 32px; height: 32px; background: #faf8f8; border: 1px solid var(--border-color); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-light);">${AppIcons.package}</div>`;
 
         const tr = document.createElement('tr');
@@ -16147,13 +16701,13 @@
           <td style="width: 44px; padding: 8px 10px;">${img}</td>
           <td style="padding: 8px 10px;">
             <strong style="font-size: 13px; color: #0f172a; display: block;">${escapeDashHtml(p.nome)}</strong>
-            <span style="font-size: 11px; color: var(--text-muted);">Cód.: ${p.id}</span>
+            <span style="font-size: 11px; color: var(--text-muted);">Cód.: ${escapeHtml(p.id)}</span>
           </td>
           <td style="text-align: right; padding: 8px 10px; font-weight: 700; color: #059669; font-size: 13px;">
             R$ ${parseFloat(p.preco_venda || 0).toFixed(2)}
           </td>
           <td style="width: 44px; text-align: center; padding: 8px 10px;">
-            <button type="button" class="btn-table-action" onclick="removePromotionProduct('${p.id}')" style="color: var(--danger-red); padding: 4px 6px;" title="Remover produto da promoção">
+            <button type="button" class="btn-table-action" data-ui-action="removePromotionProduct" data-ui-args="${escapeHtml(JSON.stringify([p.id]))}" style="color: var(--danger-red); padding: 4px 6px;" title="Remover produto da promoção">
               ${AppIcons.trash}
             </button>
           </td>
@@ -16199,7 +16753,7 @@
             div.style.padding = '10px 14px';
 
             const img = p.imagem_path
-              ? `<img src="${resolveImgSrc(p.imagem_path)}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover;">`
+              ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover;">`
               : `<div style="width: 32px; height: 32px; background: #faf8f8; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-light);">${AppIcons.package}</div>`;
 
             let actionBadge = `<strong style="color: #059669; font-size: 13.5px;">R$ ${parseFloat(p.preco_venda).toFixed(2)}</strong>`;
@@ -16211,7 +16765,7 @@
               ${img}
               <div style="flex: 1; min-width: 0;">
                 <strong style="font-size: 13px; color: #0f172a; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeDashHtml(p.nome)}</strong>
-                <div style="font-size: 11px; color: var(--text-muted);">Cód.: ${p.id} • R$ ${parseFloat(p.preco_venda).toFixed(2)}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Cód.: ${escapeHtml(p.id)} • R$ ${parseFloat(p.preco_venda).toFixed(2)}</div>
               </div>
               <div style="text-align: right; flex-shrink: 0;">
                 ${actionBadge}
@@ -16429,8 +16983,8 @@
 
       const tipo_desconto = document.getElementById('promoTipoDesconto').value;
       const valor_desconto = parseFloat(document.getElementById('promoValorDesconto').value);
-      if (isNaN(valor_desconto) || valor_desconto <= 0) {
-        showAlert('newPromoAlert', 'Informe um valor de desconto válido maior que zero.');
+      if (isNaN(valor_desconto) || valor_desconto <= 0 || (tipo_desconto === 'PORCENTAGEM' && valor_desconto > 100)) {
+        showAlert('newPromoAlert', 'Informe um desconto positivo; percentuais não podem exceder 100%.');
         return;
       }
       const data_inicio = document.getElementById('promoDataInicio').value || null;
@@ -16512,7 +17066,7 @@
       const catSelect = document.getElementById('editProdCategoria');
       catSelect.innerHTML = '';
       categoriesList.forEach(c => {
-        catSelect.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+        catSelect.innerHTML += `<option value="${c.id}">${escapeHtml(c.nome)}</option>`;
       });
 
       try {
@@ -16523,6 +17077,8 @@
         document.getElementById('editProdCategoria').value = p.categoria_id;
         document.getElementById('editProdPrecoCusto').value = p.preco_custo !== undefined ? p.preco_custo : 0;
         document.getElementById('editProdPreco').value = p.preco_venda;
+        const editValInput = document.getElementById('editProdValidade');
+        if (editValInput) editValInput.value = p.data_validade || '';
         document.getElementById('editProdAtivo').value = (p.ativo === 1 || p.ativo === '1' || p.ativo === true) ? '1' : '0';
 
         if (p.imagem_path) {
@@ -16542,7 +17098,7 @@
       if (input.files && input.files[0]) {
         const file = input.files[0];
         if (file.size > 10 * 1024 * 1024) {
-          alert('Arquivo excede o limite máximo permitido de 10MB.');
+          showMessageModal('Arquivo excede o limite máximo permitido de 10MB.');
           input.value = '';
           return;
         }
@@ -16567,6 +17123,7 @@
       const categoria_id = document.getElementById('editProdCategoria').value;
       const preco_custo = document.getElementById('editProdPrecoCusto').value || 0;
       const preco_venda = document.getElementById('editProdPreco').value;
+      const data_validade = document.getElementById('editProdValidade')?.value || null;
       const ativoVal = document.getElementById('editProdAtivo')?.value;
       const ativo = (ativoVal === '1' || ativoVal === 'true' || ativoVal === 1) ? 1 : 0;
 
@@ -16607,6 +17164,7 @@
           categoria_id: Number(categoria_id),
           preco_custo: Number(preco_custo) || 0,
           preco_venda: Number(preco_venda),
+          data_validade,
           ativo
         };
         if (imagem_path !== undefined) payload.imagem_path = imagem_path;
@@ -16629,7 +17187,7 @@
       const printArea = document.getElementById('thermalPrintArea');
       if (!printArea) return;
 
-      const dataStr = new Date(venda.criado_em).toLocaleString('pt-BR');
+      const dataStr = parseSqliteDate(venda.criado_em).toLocaleString('pt-BR');
       let itemsLines = '';
       (venda.itens || []).forEach(it => {
         const desc = it.desconto_aplicado > 0 ? ` (Desc: -R$ ${parseFloat(it.desconto_aplicado).toFixed(2)})` : '';
@@ -16726,10 +17284,10 @@
           const fullVenda = await apiRequest(`/api/vendas/${res.vendas[0].id}`);
           printSaleThermal(fullVenda.venda);
         } else {
-          alert('Nenhuma venda registrada para impressão.');
+          showMessageModal('Nenhuma venda registrada para impressão.');
         }
       } catch (e) {
-        alert('Erro ao imprimir cupom: ' + e.message);
+        showMessageModal('Erro ao imprimir cupom: ' + e.message);
       }
     }
 
@@ -16741,7 +17299,7 @@
           const res = await apiRequest(`/api/vendas/${match[1]}`);
           printSaleThermal(res.venda);
         } catch (e) {
-          alert('Erro ao imprimir cupom: ' + e.message);
+          showMessageModal('Erro ao imprimir cupom: ' + e.message);
         }
       }
     }
@@ -16752,62 +17310,29 @@
     // ==========================================
     async function exportSalesReportCsv() {
       try {
-        let url = `/api/relatorios/vendas?page=1&limit=5000`;
+        let url = '/api/relatorios/exportar-csv';
         if (customDataInicio && customDataFim) {
-          url += `&data_inicio=${customDataInicio}&data_fim=${customDataFim}`;
+          url += `?data_inicio=${customDataInicio}&data_fim=${customDataFim}`;
         } else {
-          url += `&periodo=${currentReportPeriod}`;
+          url += `?periodo=${currentReportPeriod}`;
         }
-
-        const res = await apiRequest(url);
-        const vendas = res.vendas || [];
-
-        if (vendas.length === 0) {
-          alert('Nenhuma venda encontrada para exportação no período selecionado.');
-          return;
+        const csvContent = await apiRequest(url);
+        if (csvContent.trim().split(String.fromCharCode(10)).length < 2) {
+          showMessageModal('Nenhuma venda encontrada para exportação no período selecionado.');return;
         }
-
-        let csvContent = '\uFEFF';
-        csvContent += 'ID_Venda;Data_Hora;Operador;Forma_Pagamento;Parcelas;Total_Bruto_R$;Descontos_R$;Acrescimo_R$;Total_Liquido_R$;Status;Estorno_Motivo\n';
-
-        vendas.forEach(v => {
-          const dataHora = new Date(v.criado_em).toLocaleString('pt-BR');
-          const operador = `"${(v.operador_nome || 'Caixa').replace(/"/g, '""')}"`;
-          let forma = v.forma_pagamento;
-          if (v.forma_pagamento === 'MULTIPLO' && Array.isArray(v.pagamentos) && v.pagamentos.length > 0) {
-            const detalhe = v.pagamentos.map(p => {
-              let l = p.forma_pagamento;
-              if (p.forma_pagamento === 'DINHEIRO') l = 'Dinheiro';
-              else if (p.forma_pagamento === 'PIX') l = 'PIX';
-              else if (p.forma_pagamento === 'CARTAO_DEBITO') l = 'Débito';
-              else if (p.forma_pagamento === 'CARTAO_CREDITO') l = 'Crédito';
-              else if (p.forma_pagamento === 'CREDITO_LOJA') l = 'Crediário';
-              const parc = p.parcelas && p.parcelas > 1 ? ` (${p.parcelas}x)` : '';
-              return `${l}${parc}: R$ ${parseFloat(p.valor).toFixed(2).replace('.', ',')}`;
-            }).join(' | ');
-            forma = `"MULTIPLO [${detalhe}]"`;
-          }
-          const parcelas = v.parcelas || 1;
-          const bruto = (v.total_bruto || 0).toFixed(2).replace('.', ',');
-          const desc = (v.total_desconto || 0).toFixed(2).replace('.', ',');
-          const acrescimo = (v.total_acrescimo || 0).toFixed(2).replace('.', ',');
-          const liquido = (v.total_liquido || 0).toFixed(2).replace('.', ',');
-          const status = v.status;
-          const motivo = `"${(v.estorno_motivo || '').replace(/"/g, '""')}"`;
-
-          csvContent += `${v.id};${dataHora};${operador};${forma};${parcelas};${bruto};${desc};${acrescimo};${liquido};${status};${motivo}\n`;
-        });
 
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         const fileName = `relatorio_vendas_${currentReportPeriod}_${new Date().toISOString().slice(0, 10)}.csv`;
-        link.href = URL.createObjectURL(blob);
+        const downloadUrl = URL.createObjectURL(blob);
+        link.href = downloadUrl;
         link.setAttribute('download', fileName);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        URL.revokeObjectURL(downloadUrl);
       } catch (err) {
-        alert('Erro ao exportar vendas para CSV: ' + err.message);
+        showMessageModal('Erro ao exportar vendas para CSV: ' + err.message);
       }
     }
 
@@ -16974,9 +17499,10 @@
             const dt = new Date(res.ultimoBackup.data);
             const dataFmt = isNaN(dt.getTime()) ? res.ultimoBackup.data : dt.toLocaleString('pt-BR');
             elData.textContent = dataFmt;
-            let tipoLabel = 'Periódico (3 Horas)';
+            let tipoLabel = `Periódico (${res.intervaloHoras} Horas)`;
             if (res.ultimoBackup.tipo === 'FECHAMENTO') tipoLabel = 'Ao Fechar o Programa';
             else if (res.ultimoBackup.tipo === 'MANUAL') tipoLabel = 'Disparo Manual';
+            else if (res.ultimoBackup.tipo === 'DIARIO') tipoLabel = `Diário (${res.horarioDiario})`;
             const tamMb = ((res.ultimoBackup.tamanho || 0) / (1024 * 1024)).toFixed(2);
             elTipo.textContent = `${tipoLabel} • ${tamMb} MB`;
           } else {
@@ -17023,20 +17549,18 @@
           const dt = new Date(b.criadoEm);
           const dataFmt = isNaN(dt.getTime()) ? '-' : dt.toLocaleString('pt-BR');
           const tamMb = ((b.tamanho || 0) / (1024 * 1024)).toFixed(2);
-          let badgeTipo = `<span style="background: #ecfdf5; color: #065f46; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; display: inline-block;">3 Horas</span>`;
+          let badgeTipo = `<span style="background: #ecfdf5; color: #065f46; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; display: inline-block;">${escapeHtml(b.tipo === 'DIARIO' ? 'Diário' : (/^\d+H$/.test(b.tipo) ? b.tipo.replace('H',' Horas') : 'Periódico'))}</span>`;
           if (b.tipo === 'FECHAMENTO') {
             badgeTipo = `<span style="background: #fdf2f8; color: #9d174d; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; display: inline-block;">Fechamento</span>`;
           } else if (b.tipo === 'MANUAL') {
             badgeTipo = `<span style="background: #eff6ff; color: #1e40af; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; display: inline-block;">Manual</span>`;
           }
 
-          const caminhoEscaped = b.caminho.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const nomeEscaped = b.nome.replace(/'/g, "\\'");
 
           return `
             <tr>
               <td style="padding: 10px 14px; font-weight: 600; font-family: monospace; font-size: 12px; color: var(--text-main);">
-                ${b.nome}
+                ${escapeHtml(b.nome)}
               </td>
               <td style="padding: 10px 14px; text-align: center;">
                 ${badgeTipo}
@@ -17049,7 +17573,7 @@
               </td>
               <td style="padding: 10px 14px; text-align: center;">
                 <button type="button" class="btn-action-secondary" style="height: 28px; font-size: 11.5px; padding: 0 8px; color: var(--danger-red); border-color: #fecaca;"
-                  onclick="restaurarBackupAutomaticoEspecifico('${caminhoEscaped}', '${nomeEscaped}')">
+                  data-ui-action="restaurarBackupAutomaticoEspecifico" data-ui-args="${escapeHtml(JSON.stringify([b.caminho,b.nome]))}">
                   <svg class="ui-icon" style="width: 12px; height: 12px;" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                   Restaurar
                 </button>
@@ -17060,7 +17584,7 @@
 
       } catch (err) {
         console.error('[FRONTEND] Erro ao listar backups:', err);
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger-red); padding: 16px;">Erro ao carregar lista de backups: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger-red); padding: 16px;">Erro ao carregar lista de backups: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -17128,10 +17652,10 @@
         const token = localStorage.getItem('pdv_token');
         const res = await window.api.abrirPastaAutoBackup(token);
         if (!res.sucesso) {
-          alert('Não foi possível abrir a pasta de backups: ' + (res.erro || 'Erro ao abrir diretório'));
+          showMessageModal('Não foi possível abrir a pasta de backups: ' + (res.erro || 'Erro ao abrir diretório'));
         }
       } catch (err) {
-        alert('Erro ao abrir pasta: ' + err.message);
+        showMessageModal('Erro ao abrir pasta: ' + err.message);
       }
     }
 
@@ -17190,6 +17714,11 @@
       window.api.onAppClosingStatus((msg) => {
         const overlay = document.getElementById('appClosingOverlay');
         const msgEl = document.getElementById('appClosingOverlayMsg');
+        if (msg?.includes('continua aberto')) {
+          if (overlay) { overlay.style.display = 'none'; overlay.classList.add('hidden'); }
+          showToastNotification(msg, 'error');
+          return;
+        }
         if (overlay) {
           overlay.style.display = 'flex';
           overlay.classList.remove('hidden');
@@ -17216,16 +17745,7 @@
     // MODAL CUSTOMIZADO (substitui alert/confirm)
     // ==========================================
     function showConfirmModal(msg, icon, onConfirm, okLabel = 'Confirmar', okClass = 'btn-modal-confirm') {
-      document.getElementById('confirmModalIcon').innerHTML = icon || AppIcons.alert;
-      document.getElementById('confirmModalMsg').textContent = msg;
-      const okBtn = document.getElementById('confirmModalOkBtn');
-      okBtn.textContent = okLabel;
-      okBtn.className = okClass;
-      okBtn.onclick = () => {
-        closeModal('confirmModal');
-        if (typeof onConfirm === 'function') onConfirm();
-      };
-      document.getElementById('confirmModal').classList.remove('hidden');
+      window.AppModalDialogs.confirm(msg, icon, onConfirm, okLabel, okClass);
     }
 
     // ==========================================
@@ -17274,6 +17794,7 @@
     // CLIENTES & CREDIÁRIO
     // ==========================================
     let loadedClientes = [];
+    let currentClientPage = 1;
     let clienteAtualId = null;
     let searchClientesTimer = null;
 
@@ -17282,18 +17803,27 @@
       searchClientesTimer = setTimeout(() => loadClientes(), 350);
     }
 
-    async function loadClientes() {
+    async function loadClientes(page = 1) {
       try {
         const token = localStorage.getItem('pdv_token');
         const busca = document.getElementById('searchClienteInput')?.value || '';
-        const res = await window.api.getClientes({ busca, ativo: 1 }, token);
+        const res = await window.api.getClientes({ busca, ativo: 1, page, limit: 50 }, token);
         if (!res.sucesso) throw new Error(res.erro);
         loadedClientes = res.clientes || [];
         renderClientesTable(loadedClientes);
+        currentClientPage = res.paginacao?.page || 1;
+        let pager = document.getElementById('clientesPagination');
+        if (!pager) {
+          pager = document.createElement('div'); pager.id = 'clientesPagination';
+          pager.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:12px';
+          document.getElementById('clientesTableBody').closest('table').parentElement.appendChild(pager);
+        }
+        const pages = res.paginacao?.total_pages || 1;
+        pager.innerHTML = '<button type="button" class="btn-action-secondary" onclick="loadClientes(currentClientPage-1)" '+(currentClientPage<=1?'disabled':'')+'>Anterior</button><span>Página '+currentClientPage+' de '+pages+'</span><button type="button" class="btn-action-secondary" onclick="loadClientes(currentClientPage+1)" '+(currentClientPage>=pages?'disabled':'')+'>Próxima</button>';
 
         // KPIs
-        document.getElementById('kpiTotalClientes').textContent = loadedClientes.length;
-        const totalDevedor = loadedClientes.reduce((acc, c) => acc + (c.saldo_devedor || 0), 0);
+        document.getElementById('kpiTotalClientes').textContent = res.metricas?.total_clientes ?? res.paginacao?.total ?? loadedClientes.length;
+        const totalDevedor = res.metricas?.saldo_devedor_total ?? loadedClientes.reduce((acc, c) => acc + (c.saldo_devedor || 0), 0);
         document.getElementById('kpiTotalDevedores').textContent = `R$ ${totalDevedor.toFixed(2).replace('.', ',')}`;
 
         // Atualiza status de parcelas vencidas em background
@@ -17489,7 +18019,7 @@
         const parcelaStr = `${l.numero_parcela}/${l.total_parcelas}`;
 
         const btnWhats = cleanTel.length >= 10
-          ? `<button type="button" class="btn-table-action" onclick='enviarLembreteWhatsApp("${cleanTel}", "${escapeClienteHtml(l.cliente_nome)}", ${l.valor}, "${dtFormatada}", "${parcelaStr}", ${atrasada})' style="background: var(--action-green-light); color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); padding: 3px 8px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;" title="Enviar mensagem de cobrança no WhatsApp">
+          ? `<button type="button" class="btn-table-action" data-reminder="${escapeClienteHtml(JSON.stringify({tel:cleanTel,nome:l.cliente_nome,valor:l.valor,dataVenc:dtFormatada,parcelaStr,atrasada}))}" style="background: var(--action-green-light); color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); padding: 3px 8px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;" title="Enviar mensagem de cobrança no WhatsApp">
                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span>Cobrar no WhatsApp</span>
              </button>`
           : '';
@@ -17540,6 +18070,7 @@
     }
 
     function enviarLembreteWhatsApp(tel, nome, valor, dataVenc, parcelaStr, atrasada = false) {
+      let texto;
       let clean = String(tel).replace(/\D/g, '');
       if (clean.length === 10 || clean.length === 11) {
         clean = '55' + clean;
@@ -17667,7 +18198,7 @@
         tbody.innerHTML = '';
         res.vendas.forEach(v => {
           const tr = document.createElement('tr');
-          const dtFmt = new Date(v.criado_em).toLocaleDateString('pt-BR');
+          const dtFmt = parseSqliteDate(v.criado_em).toLocaleDateString('pt-BR');
           tr.innerHTML = `
             <td class="tabular-font" style="font-weight: 700;">#${v.id}</td>
             <td class="tabular-font">${dtFmt}</td>
@@ -17677,6 +18208,7 @@
             <td class="tabular-font" style="text-align: right; font-weight: 800; color: var(--action-green);">R$ ${v.total_liquido.toFixed(2).replace('.', ',')}</td>
             <td style="text-align: center;"><span class="badge-status-${v.status.toLowerCase()}">${v.status}</span></td>
             <td style="text-align: right;">
+              ${v.status === 'CONCLUIDA' && currentUser?.cargo === 'ADMIN' ? `<button type="button" class="btn-table-action" data-credit-order="${v.id}">${AppIcons.edit} <span>Editar pedido</span></button>` : ''}
               <button class="btn-table-action" onclick="openSaleDetails(${v.id})" title="Ver itens comprados, valores e comprovante da venda">
                 <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> <span>Detalhes</span>
               </button>
@@ -17703,11 +18235,14 @@
         res.parcelas.forEach(p => {
           const vencimento = new Date(p.data_vencimento + 'T00:00:00').toLocaleDateString('pt-BR');
           const atrasada = p.status === 'ATRASADA';
+          const cancelada = p.status === 'CANCELADA';
           const paga = p.status === 'PAGA';
           const tr = document.createElement('tr');
 
           let statusBadge = '';
-          if (paga) {
+          if (cancelada) {
+            statusBadge = '<span class="badge-payment">Cancelada</span>';
+          } else if (paga) {
             statusBadge = `<span class="badge-payment" style="color: var(--action-green); background: var(--action-green-light); border: 1px solid var(--action-green-border); font-weight: 700; border-radius: var(--radius-pill); padding: 3px 8px;">${AppIcons.check} Paga</span>`;
           } else if (atrasada) {
             statusBadge = `<span class="badge-payment" style="color: var(--danger-red); background: var(--danger-red-light); border: 1px solid var(--danger-red-border); font-weight: 700; border-radius: var(--radius-pill); padding: 3px 8px;">Atrasada</span>`;
@@ -17723,7 +18258,7 @@
             <td class="tabular-font" style="color: ${atrasada ? 'var(--danger-red)' : 'inherit'}; font-weight: ${atrasada ? '700' : '400'};">${vencimento}</td>
             <td style="text-align: center;">${statusBadge}</td>
             <td style="text-align: right;">
-              ${!paga ? `<button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${p.id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px;" title="Confirmar recebimento e dar baixa">
+              ${!paga && !cancelada ? `<button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${p.id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px;" title="Confirmar recebimento e dar baixa">
                 <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> <span>Dar Baixa</span>
               </button>` : '<span style="color: var(--text-light); font-size: 12px; font-weight: 600;">Baixada</span>'}
             </td>
@@ -18041,64 +18576,6 @@
         }
       }
     }
-
-    // Patch selectPaymentMethod para novos métodos
-    const _origSelectPayment = selectPaymentMethod;
-    window.selectPaymentMethod = function (method) {
-      // Ocultar os novos painéis antes de chamar o original
-      const newPanels = ['payDetailsMultiplo', 'payDetailsCredLoja'];
-      newPanels.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      });
-      // Remover seleção dos novos botões
-      ['payBtnMultiplo', 'payBtnCredLoja'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('selected');
-      });
-
-      if (method === 'MULTIPLO') {
-        selectedPayment = 'MULTIPLO';
-        document.querySelectorAll('.payment-option-btn').forEach(btn => btn.classList.remove('selected'));
-        document.getElementById('payBtnMultiplo')?.classList.add('selected');
-        ['payDetailsDinheiro', 'payDetailsCredito', 'payDetailsPix'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.classList.add('hidden');
-        });
-        document.getElementById('payDetailsMultiplo')?.classList.remove('hidden');
-        updateCheckoutCalculations();
-        updateMultiploCalculations();
-      } else if (method === 'CREDITO_LOJA') {
-        selectedPayment = 'CREDITO_LOJA';
-        document.querySelectorAll('.payment-option-btn').forEach(btn => btn.classList.remove('selected'));
-        document.getElementById('payBtnCredLoja')?.classList.add('selected');
-        ['payDetailsDinheiro', 'payDetailsCredito', 'payDetailsPix'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.classList.add('hidden');
-        });
-        document.getElementById('payDetailsCredLoja')?.classList.remove('hidden');
-        updateCheckoutCalculations();
-      } else {
-        _origSelectPayment(method);
-      }
-    };
-
-    // Patch updateCheckoutCalculations para crediário
-    const _origUpdateCalc = updateCheckoutCalculations;
-    window.updateCheckoutCalculations = function () {
-      _origUpdateCalc();
-      if (selectedPayment === 'CREDITO_LOJA') {
-        const { baseLiquido } = getCartTotals();
-        const acrescimo = Math.max(0, parseFloat(document.getElementById('inputAcrescimoCredLoja')?.value) || 0);
-        const total = baseLiquido + acrescimo;
-        const parcelas = parseInt(document.getElementById('selectParcelasCredLoja')?.value || '1', 10) || 1;
-        const valorParcela = total / parcelas;
-        const el = document.getElementById('valorParcelaCredLoja');
-        if (el) el.value = `R$ ${valorParcela.toFixed(2).replace('.', ',')} / parcela`;
-        const aviso = document.getElementById('credLojaAvisoCliente');
-        if (aviso) aviso.style.display = checkoutClienteId ? 'none' : 'block';
-      }
-    };
 
     // ============================================================================
     // MÓDULO DE PERSONALIZAÇÃO VISUAL, CORES E TEMAS (OPERADOR / ADMIN)
@@ -18542,8 +19019,8 @@
 
       // 4. Textos de Marca e Título da Janela
       const storeName = config.storeName || 'Dani Cristina';
-      const storeSub = config.storeSubtitle || 'Store';
-      const storeSeg = config.storeSegment || 'Moda & Ponto de Vendas';
+      const storeSub = config.storeSubtitle ?? '';
+      const storeSeg = config.storeSegment ?? 'Moda & Ponto de Vendas';
 
       const loginName = document.getElementById('loginBrandName');
       if (loginName) loginName.textContent = `${storeName} ${storeSub}`.trim();
@@ -18734,14 +19211,14 @@
           badgeText.textContent = `WCAG 2.1 AA Aprovado (${res.formatted}:1)`;
           if (btnCalibrate) {
             btnCalibrate.style.opacity = '0.75';
-            btnCalibrate.innerHTML = `<span>✓ Contraste Aprovado</span>`;
+            btnCalibrate.innerHTML = `<span>${AppIcons.check} Contraste Aprovado</span>`;
           }
         } else {
           badge.className = 'wcag-compliance-badge warning';
           badgeText.textContent = `Atenção: Contraste Baixo (${res.formatted}:1)`;
           if (btnCalibrate) {
             btnCalibrate.style.opacity = '1';
-            btnCalibrate.innerHTML = `<span>⚡ Calibrar Contraste (4.5:1)</span>`;
+            btnCalibrate.innerHTML = `<span>${AppIcons.refresh} Calibrar Contraste (4.5:1)</span>`;
           }
         }
       }
@@ -19143,7 +19620,7 @@
 
         fecharModalLoginGerenciador();
         renderApp();
-        showToastNotification('🛡️ Autenticado com sucesso como Gerenciador de Sistema (Nível Master)!');
+        showToastNotification('Autenticado com sucesso como Gerenciador de Sistema (Nível Master)!');
         switchTab('customizacao');
       } catch (err) {
         console.error('[LOGIN_GERENCIADOR_ERROR]', err);
@@ -19237,7 +19714,7 @@
         }, token);
 
         if (!res || !res.sucesso) throw new Error(res?.erro || 'Erro ao salvar rotina de backup');
-        showToastNotification('⏱️ Parâmetros de rotina de backup salvos e ativados com sucesso!');
+        showToastNotification('Parâmetros de rotina de backup salvos e ativados com sucesso!');
       } catch (err) {
         console.error('[SAVE_BACKUP_ROUTINE_ERROR]', err);
         showToastNotification(err.message || 'Erro ao salvar backup.', 'error');
@@ -19302,16 +19779,37 @@
     window._gerenciadorLogsCache = [];
     window._logSendoInvestigado = null;
 
-    async function carregarGerenciadorLogs() {
+    let logsCurrentPage=1, logsRequestId=0;
+    function mudarPaginaLogs(delta) { carregarGerenciadorLogs(Math.max(1,logsCurrentPage+delta)); }
+    function logActorLabel(log) { return log.usuario_nome ? `${log.usuario_nome} (${log.usuario_cargo || 'OP'})` : log.detalhesObj?.ator?.tipo === 'GERENCIADOR' || log.usuario_id === 0 ? 'Gerenciador (Master)' : log.detalhesObj?.ator?.tipo === 'ANONIMO' ? 'Não autenticado' : 'Sistema / Auto'; }
+    function logStackText(error) {
+      if(!error)return 'Sem rastreamento técnico neste registro.';
+      const cause=error.cause ? '\n\nCausa original:\n'+logStackText(error.cause) : '';
+      return (error.stack || (error.message ? error.message+'\nSem rastreamento técnico neste registro.' : 'Sem rastreamento técnico neste registro.'))+cause;
+    }
+    async function carregarGerenciadorLogs(page = 1) {
       if (!window.api?.getSystemLogs) return;
+      const requestId=++logsRequestId;
+      const selectedPage=Math.max(1,Math.trunc(Number(page))||1),pageSize=100;
       const tipo = document.getElementById('logFiltroTipo')?.value || 'TODOS';
       const busca = document.getElementById('logInputBusca')?.value || '';
       const tbody = document.getElementById('logsTableBody');
       const token = authToken || localStorage.getItem('pdv_token');
 
       try {
-        const res = await window.api.getSystemLogs({ tipo, busca, limit: 100 }, token);
+        const res = await window.api.getSystemLogs({ tipo, busca, limit: pageSize, offset:(selectedPage-1)*pageSize }, token);
+        if(requestId!==logsRequestId)return;
         if (!res || !res.sucesso) throw new Error(res?.erro || 'Erro ao buscar logs');
+        const totalFiltered=res.totalFiltrado??res.total??0;
+        const pages=Math.max(1,Math.ceil(totalFiltered/pageSize));
+        if(selectedPage>pages)return carregarGerenciadorLogs(pages);
+        logsCurrentPage=selectedPage;
+        document.getElementById('logsPaginationInfo').textContent=totalFiltered ? `${(selectedPage-1)*pageSize+1}–${Math.min(selectedPage*pageSize,totalFiltered)} de ${totalFiltered} registros · Página ${selectedPage} de ${pages}` : 'Nenhum registro';
+        document.getElementById('logsPreviousPage').disabled=selectedPage<=1;
+        document.getElementById('logsNextPage').disabled=selectedPage>=pages;
+        const fallbackInfo=document.getElementById('logsFallbackInfo');
+        fallbackInfo.classList.toggle('hidden',!res.arquivoAlternativo);
+        fallbackInfo.textContent=res.arquivoAlternativo ? 'Há diagnósticos salvos fora do banco: '+res.arquivoAlternativo : '';
 
         const totalEl = document.getElementById('logStatTotal');
         if (totalEl) totalEl.textContent = res.total || 0;
@@ -19331,7 +19829,7 @@
         tbody.innerHTML = logs.map(l => {
           const nivel = (l.nivel || 'INFO').toUpperCase();
           const modulo = (l.modulo || 'SISTEMA').toUpperCase();
-          const moduloLower = modulo.toLowerCase();
+          const moduloLower = modulo.toLowerCase().replace(/[^a-z0-9_-]/g,'');
 
           let badgeClass = 'badge-log-info';
           if (nivel === 'CRITICO') {
@@ -19344,9 +19842,9 @@
 
           const moduloBadgeClass = `badge-modulo badge-modulo-${moduloLower}`;
 
-          const d = new Date(l.criado_em);
+          const d = parseSqliteDate(l.criado_em);
           const dateFormatted = isNaN(d) ? l.criado_em : d.toLocaleString('pt-BR');
-          const userLabel = l.usuario_nome ? `${l.usuario_nome} (${l.usuario_cargo || 'OP'})` : (l.usuario_id === 0 ? 'Gerenciador (Master)' : 'Sistema / Auto');
+          const userLabel = logActorLabel(l);
 
           let resumoMensagem = l.mensagem || '';
           if (!resumoMensagem && l.detalhesObj?.mensagem) {
@@ -19372,7 +19870,8 @@
               <td style="font-weight: 600; font-size: 12px; color: var(--text-main);">${escapeHtml(userLabel)}</td>
               <td style="font-size: 12px; color: var(--text-main); word-break: break-word;">
                 <div>${escapeHtml(resumoMensagem || '--')}</div>
-                ${l.hasError ? `<span style="display: inline-block; margin-top: 4px; font-size: 10px; background: #fee2e2; color: #dc2626; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid #fca5a5;">RASTREIO DISPONÍVEL</span>` : ''}
+                ${l.ocorrencias>1 ? `<small>${l.ocorrencias} ocorrências agrupadas</small>` : ''}
+                ${l.hasStack ? `<span style="display: inline-block; margin-top: 4px; font-size: 10px; background: #fee2e2; color: #dc2626; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid #fca5a5;">RASTREIO DISPONÍVEL</span>` : ''}
               </td>
               <td style="text-align: center;">
                 <button type="button" class="btn-investigar-log ${isErro ? 'btn-investigar-erro' : ''}" onclick="abrirModalInvestigarLog(${l.id})" title="Investigar diagnóstico detalhado deste evento">
@@ -19385,6 +19884,7 @@
         }).join('');
       } catch (err) {
         console.error('[LOAD_LOGS_ERROR]', err);
+        if(requestId!==logsRequestId)return;
         if (tbody) {
           tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--danger-red);">Erro ao carregar logs: ${escapeHtml(err.message)}</td></tr>`;
         }
@@ -19422,19 +19922,19 @@
 
       const dataEl = document.getElementById('logModalData');
       if (dataEl) {
-        const d = new Date(log.criado_em);
+        const d = parseSqliteDate(log.criado_em);
         dataEl.textContent = isNaN(d) ? log.criado_em : d.toLocaleString('pt-BR');
       }
 
       const opEl = document.getElementById('logModalOperador');
       if (opEl) {
-        opEl.textContent = log.usuario_nome ? `${log.usuario_nome} (${log.usuario_cargo || 'OP'})` : (log.usuario_id === 0 ? 'Gerenciador (Master)' : 'Sistema / Auto');
+        opEl.textContent = logActorLabel(log);
       }
 
       const origEl = document.getElementById('logModalOrigem');
       if (origEl) {
         const pid = log.detalhesObj?.ambiente?.processo_pid ? ` • PID: ${log.detalhesObj.ambiente.processo_pid}` : '';
-        origEl.textContent = `${log.ip || '127.0.0.1'}${pid}`;
+        origEl.textContent = `${log.detalhesObj?.ambiente?.processo || 'Local'}${pid} · ${log.ocorrencias || 1} ocorrência(s)${log.detalhesObj?.ultima_ocorrencia ? ' · Última: '+parseSqliteDate(log.detalhesObj.ultima_ocorrencia).toLocaleString('pt-BR') : ''}`;
       }
 
       const msgEl = document.getElementById('logModalMensagem');
@@ -19446,15 +19946,15 @@
       const stackPre = document.getElementById('logModalStackTrace');
       const errCodeEl = document.getElementById('logModalErrorCode');
 
-      const erroObj = log.detalhesObj?.erro;
-      const hasStack = (erroObj?.stack) || (typeof log.detalhes === 'string' && log.detalhes.includes('at '));
+      const erroObj = log.detalhesObj?.erro || (log.detalhesObj?.stack ? {stack:log.detalhesObj.stack} : null);
+      const hasStack = log.hasStack;
       if (erroObj || hasStack || nivel === 'ERRO' || nivel === 'CRITICO') {
         if (errSec) errSec.classList.remove('hidden');
         if (errCodeEl) {
           errCodeEl.textContent = erroObj?.code ? `CODE: ${erroObj.code}` : (erroObj?.name || 'FALHA REGISTRADA');
         }
         if (stackPre) {
-          stackPre.textContent = erroObj?.stack || erroObj?.message || (typeof log.detalhes === 'string' ? log.detalhes : 'Nenhum rastreamento de pilha disponível.');
+          stackPre.textContent = logStackText(erroObj);
         }
       } else {
         if (errSec) errSec.classList.add('hidden');
@@ -19463,7 +19963,7 @@
       // Seção de Contexto e Parâmetros
       const ctxSec = document.getElementById('logModalContextSection');
       const ctxPre = document.getElementById('logModalContextJson');
-      const contexto = log.detalhesObj?.contexto;
+      const contexto = {...(log.detalhesObj?.contexto || {}), ...(log.detalhesObj?.operacao ? {operacao:log.detalhesObj.operacao} : {}), ...(log.detalhesObj?.ultima_operacao ? {ultimaOperacao:log.detalhesObj.ultima_operacao,operacoesRecentes:log.detalhesObj.operacoes_recentes} : {})};
       if (contexto && (typeof contexto === 'object' ? Object.keys(contexto).length > 0 : String(contexto).trim().length > 0)) {
         if (ctxSec) ctxSec.classList.remove('hidden');
         if (ctxPre) {
@@ -19485,6 +19985,8 @@
         if (envPlat) envPlat.textContent = `${ambiente.plataforma || 'win32'} (${ambiente.node_version ? 'Node ' + ambiente.node_version : ''})`;
         if (envPid) envPid.textContent = ambiente.processo_pid || '--';
         if (envHeap) envHeap.textContent = ambiente.memoria_heap_usada_mb ? `${ambiente.memoria_heap_usada_mb} MB` : '--';
+        document.getElementById('logModalEnvVersion').textContent=ambiente.app_version || 'Não registrada';
+        document.getElementById('logModalEnvElectron').textContent=ambiente.electron_version || 'Não registrada';
       } else {
         if (envSec) envSec.classList.add('hidden');
       }
@@ -19506,9 +20008,9 @@
       const log = window._logSendoInvestigado;
       if (!log) return;
 
-      const d = new Date(log.criado_em);
+      const d = parseSqliteDate(log.criado_em);
       const dataFmt = isNaN(d) ? log.criado_em : d.toLocaleString('pt-BR');
-      const erroObj = log.detalhesObj?.erro;
+      const erroObj = log.detalhesObj?.erro || (log.detalhesObj?.stack ? {stack:log.detalhesObj.stack} : null);
       const contexto = log.detalhesObj?.contexto;
       const ambiente = log.detalhesObj?.ambiente;
 
@@ -19521,8 +20023,9 @@
         `SEVERIDADE: ${log.nivel || 'INFO'}`,
         `MÓDULO: [${log.modulo || 'SISTEMA'}]`,
         `AÇÃO: ${log.acao || 'EVENTO'}`,
-        `OPERADOR: ${log.usuario_nome ? `${log.usuario_nome} (${log.usuario_cargo || 'OP'})` : (log.usuario_id === 0 ? 'Gerenciador (Master)' : 'Sistema / Auto')}`,
-        `ORIGEM / IP: ${log.ip || '127.0.0.1'}`,
+        `OPERADOR: ${logActorLabel(log)}`,
+        `PROCESSO: ${log.detalhesObj?.ambiente?.processo || 'Local'}`,
+        `OCORRÊNCIAS: ${log.ocorrencias || 1}`,
         '',
         'MENSAGEM:',
         log.detalhesObj?.mensagem || log.detalhes || '--',
@@ -19535,7 +20038,7 @@
         if (erroObj?.name) relatorioLinhas.push(`Tipo: ${erroObj.name}`);
         if (erroObj?.code) relatorioLinhas.push(`Código: ${erroObj.code}`);
         relatorioLinhas.push('Stack:');
-        relatorioLinhas.push(erroObj?.stack || (typeof log.detalhes === 'string' ? log.detalhes : 'Nenhum rastreamento de pilha disponível'));
+        relatorioLinhas.push(logStackText(erroObj));
         relatorioLinhas.push('');
       }
 
@@ -19553,6 +20056,8 @@
         relatorioLinhas.push(`PID: ${ambiente.processo_pid || '--'}`);
         relatorioLinhas.push(`Heap Usado: ${ambiente.memoria_heap_usada_mb ? ambiente.memoria_heap_usada_mb + ' MB' : '--'}`);
         relatorioLinhas.push(`Node: ${ambiente.node_version || '--'}`);
+        relatorioLinhas.push(`Versão do programa: ${ambiente.app_version || 'Não registrada'}`);
+        relatorioLinhas.push(`Electron: ${ambiente.electron_version || 'Não registrada'}`);
         relatorioLinhas.push('');
       }
 
@@ -19574,55 +20079,6 @@
     window.abrirModalInvestigarLog = abrirModalInvestigarLog;
     window.fecharModalInvestigarLog = fecharModalInvestigarLog;
     window.copiarDiagnosticoLogAtual = copiarDiagnosticoLogAtual;
-
-    // Captura global de erros de execução na camada de renderização (UI)
-    window.addEventListener('error', (event) => {
-      try {
-        if (window.api?.registrarLog) {
-          const token = authToken || localStorage.getItem('pdv_token');
-          window.api.registrarLog({
-            nivel: 'ERRO',
-            modulo: 'UI',
-            acao: 'FRONTEND_WINDOW_ERROR',
-            mensagem: event.message || 'Erro não tratado no frontend (renderer)',
-            erro: {
-              message: event.message,
-              stack: event.error?.stack,
-              filename: event.filename,
-              lineno: event.lineno,
-              colno: event.colno
-            },
-            contexto: {
-              url: window.location.href,
-              userAgent: navigator.userAgent
-            }
-          }, token);
-        }
-      } catch (e) {}
-    });
-
-    window.addEventListener('unhandledrejection', (event) => {
-      try {
-        if (window.api?.registrarLog) {
-          const token = authToken || localStorage.getItem('pdv_token');
-          const reason = event.reason;
-          window.api.registrarLog({
-            nivel: 'ERRO',
-            modulo: 'UI',
-            acao: 'FRONTEND_UNHANDLED_REJECTION',
-            mensagem: reason?.message || String(reason) || 'Promessa não tratada no frontend',
-            erro: reason instanceof Error ? {
-              name: reason.name,
-              message: reason.message,
-              stack: reason.stack
-            } : { message: String(reason) },
-            contexto: {
-              url: window.location.href
-            }
-          }, token);
-        }
-      } catch (e) {}
-    });
 
     function limparLogsAntigosGerenciador() {
       showConfirmModal(
@@ -19707,7 +20163,7 @@
         const res = await window.api.ativarLicenca({ chave, titular, documento: doc }, token);
         if (!res || !res.sucesso) throw new Error(res?.erro || 'Chave de licença inválida');
 
-        showToastNotification('🔑 Chave de licença ativada com sucesso!');
+        showToastNotification('Chave de licença ativada com sucesso!');
         const inpChave = document.getElementById('inputNovaChaveSerial');
         if (inpChave) inpChave.value = '';
         const inpTit = document.getElementById('inputNovoTitularLicenca');
@@ -19755,7 +20211,7 @@
         const res = await window.api.updateSenhaGerenciador({ senhaAtual, novaSenha }, token);
         if (!res || !res.sucesso) throw new Error(res?.erro || 'Erro ao alterar senha mestre');
 
-        showToastNotification('🔒 Senha mestre do Gerenciador de Sistema atualizada com sucesso!');
+        showToastNotification('Senha mestre do Gerenciador de Sistema atualizada com sucesso!');
         const curPass = document.getElementById('masterSenhaAtual');
         if (curPass) curPass.value = '';
         const newPass = document.getElementById('masterNovaSenha');
@@ -19838,7 +20294,7 @@
               <tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="padding: 10px; font-weight: 700; color: var(--primary-rose);"><span style="background: var(--primary-rose-light); padding: 2px 8px; border-radius: 6px;">v${item.versao}</span></td>
                 <td style="padding: 10px; font-family: monospace; font-size: 11.5px; color: var(--text-muted);">${item.patch_id}</td>
-                <td style="padding: 10px; color: var(--text-main); font-weight: 500;">${item.descricao || 'Patch de atualização'}</td>
+                <td style="padding: 10px; color: var(--text-main); font-weight: 500;">${escapeHtml(item.descricao || 'Patch de atualização')}</td>
                 <td style="padding: 10px; color: var(--text-muted);">${item.arquivos_modificados} arquivos</td>
                 <td style="padding: 10px; color: var(--text-muted);">${item.aplicado_em ? new Date(item.aplicado_em).toLocaleString('pt-BR') : '--'}</td>
                 <td style="padding: 10px;">
@@ -19901,7 +20357,7 @@
       const btn = document.getElementById('btnConfirmarAplicarPatch');
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<span>⏳ Instalando atualização e gerando backup...</span>`;
+        btn.innerHTML = `<span>${AppIcons.clock} Instalando atualização e gerando backup...</span>`;
       }
 
       try {
@@ -19913,18 +20369,18 @@
           throw new Error(res?.erro || 'Falha ao aplicar patch.');
         }
 
-        showToastNotification(`🎉 Patch v${res.versao} instalado com sucesso! Seus dados e configurações estão 100% seguros.`);
+        showToastNotification(`Patch v${res.versao} instalado com sucesso! Seus dados e configurações estão 100% seguros.`);
         
         await carregarGerenciadorPatches();
 
         // Diálogo para reiniciar aplicação
-        if (confirm(`A atualização para a versão v${res.versao} foi concluída com sucesso!\n\nSeu banco de dados e tema personalizado foram preservados.\n\nDeseja reiniciar o sistema agora para carregar as alterações?`)) {
+        showConfirmModal(`A atualização para a versão v${res.versao} foi concluída com sucesso!\n\nSeu banco de dados e tema personalizado foram preservados.\n\nDeseja reiniciar o sistema agora para carregar as alterações?`, AppIcons.refresh, () => {
           if (window.api?.reiniciarApp) {
             window.api.reiniciarApp();
           } else {
             window.location.reload();
           }
-        }
+        }, 'Reiniciar');
       } catch (err) {
         console.error('[APLICAR_PATCH_ERRO]', err);
         showToastNotification(err.message || 'Erro ao aplicar patch.', 'error');
@@ -19952,7 +20408,7 @@
         }
 
         showToastNotification(`Pacote .phypatch (${res.tamanhoFormatado}) gerado com sucesso em dist/patches!`);
-        alert(`Pacote de atualização gerado com sucesso!\n\nArquivo: ${res.outputPath}\nTamanho: ${res.tamanhoFormatado}\nArquivos incluídos: ${res.arquivosCount}\n\nVocê pode distribuir este arquivo aos clientes para atualizações leves e seguras.`);
+        showMessageModal(`Pacote de atualização gerado com sucesso!\n\nArquivo: ${res.outputPath}\nTamanho: ${res.tamanhoFormatado}\nArquivos incluídos: ${res.arquivosCount}\n\nVocê pode distribuir este arquivo aos clientes para atualizações leves e seguras.`);
       } catch (err) {
         console.error('[GERAR_PATCH_ERRO]', err);
         showToastNotification(err.message || 'Erro ao gerar pacote de patch.', 'error');
@@ -20133,6 +20589,8 @@
   <!-- [INATIVO TEMPORARIAMENTE] Área de Impressão Térmica (Oculta na tela, visível no Print)
   <div id="thermalPrintArea" class="hidden"></div>
   -->
+  <script src="modal-dialog.js"></script>
+  <script src="credit-order.js"></script>
 </body>
 
 </html>

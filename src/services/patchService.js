@@ -1,3 +1,4 @@
+import { containedPath, validateArchive } from '../utils/archive.js';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -5,6 +6,7 @@ import AdmZip from 'adm-zip';
 import { fileURLToPath } from 'url';
 import { getDatabase } from '../config/database.js';
 import { ENV } from '../config/env.js';
+import { CustomizationService } from './customizationService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -113,8 +115,8 @@ export class PatchService {
 
     // Empacota os arquivos filtrados e calcula hashes
     for (const relPath of filesToInclude) {
-      const normalizedRel = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
-      const fullPath = path.join(this.appRoot, normalizedRel);
+      const normalizedRel = relPath.split(String.fromCharCode(92)).join('/');
+      const fullPath = this._safeTarget(normalizedRel);
 
       if (!fs.existsSync(fullPath)) {
         console.warn(`[PATCH_BUILD] Arquivo ignorado (não encontrado): ${fullPath}`);
@@ -140,7 +142,6 @@ export class PatchService {
       });
 
       // Adiciona ao zip mantendo a estrutura de diretórios
-      const zipDir = path.posix.dirname(normalizedRel);
       zip.addFile(normalizedRel, buffer);
     }
 
@@ -180,7 +181,7 @@ export class PatchService {
    */
   _collectDefaultPatchFiles() {
     const collected = [];
-    const targets = ['public', 'src', 'vendor', 'main.js', 'preload.cjs', 'preload.js', 'package.json'];
+    const targets = ['public', 'src', 'vendor', 'main.js', 'preload.cjs', 'package.json'];
 
     for (const target of targets) {
       const full = path.join(this.appRoot, target);
@@ -210,7 +211,9 @@ export class PatchService {
         entry.name === 'dist' ||
         entry.name === 'uploads' ||
         entry.name.endsWith('.db') ||
-        entry.name.endsWith('.sqlite')
+        entry.name.endsWith('.sqlite') ||
+        entry.name.endsWith('.backup') ||
+        /^(?:.*_ref|ref_.*)\.(?:png|jpg)$/i.test(entry.name)
       ) {
         continue;
       }
@@ -227,197 +230,119 @@ export class PatchService {
    * Inspeciona um arquivo de patch e valida sua integridade sem aplicar
    * @param {string} patchFilePath Caminho do arquivo .phypatch ou .zip
    */
-  async inspectPatch(patchFilePath) {
-    if (!fs.existsSync(patchFilePath)) {
-      throw new Error(`Arquivo de patch não encontrado em: ${patchFilePath}`);
-    }
-
+  _readValidatedPatch(patchFilePath) {
+    if (!fs.existsSync(patchFilePath)) throw new Error('Arquivo de patch não encontrado.');
     const zip = new AdmZip(patchFilePath);
+    validateArchive(zip);
     const manifestEntry = zip.getEntry('patch.json');
-    if (!manifestEntry) {
-      throw new Error('Arquivo de atualização inválido: patch.json não foi encontrado no pacote.');
+    if (!manifestEntry) throw new Error('Pacote inválido: patch.json ausente.');
+    const manifest = JSON.parse(manifestEntry.getData().toString('utf8'));
+    if (!manifest.patchId || typeof manifest.version !== 'string' || !Array.isArray(manifest.files) || !manifest.files.length) throw new Error('Estrutura de manifesto inválida ou patch vazio.');
+    if (manifest.sqlMigrations !== undefined && (!Array.isArray(manifest.sqlMigrations) || manifest.sqlMigrations.some(sql=>typeof sql !== 'string' || !sql.trim()))) throw new Error('Migrações inválidas.');
+    const declared = new Set(['patch.json']);
+    for (const file of manifest.files) {
+      const name = String(file.path || '').split(String.fromCharCode(92)).join('/');
+      this._safeTarget(name);
+      if (declared.has(name.toLowerCase())) throw new Error('Arquivo duplicado no manifesto.');
+      const entry = zip.getEntry(name);
+      if (!entry || entry.isDirectory) throw new Error('Arquivo ausente no pacote: ' + name);
+      const content = entry.getData();
+      if (!Number.isSafeInteger(file.size) || file.size !== content.length || typeof file.sha256 !== 'string' || this._calcSha256(content) !== file.sha256.toLowerCase()) throw new Error('Integridade inválida: ' + name);
+      declared.add(name.toLowerCase());
+      file.path = name;
     }
-
-    let manifest;
-    try {
-      const manifestJson = zip.readAsText(manifestEntry);
-      manifest = JSON.parse(manifestJson);
-    } catch (e) {
-      throw new Error('Falha ao decodificar manifesto patch.json do pacote.');
-    }
-
-    if (!manifest.version || !Array.isArray(manifest.files)) {
-      throw new Error('Estrutura de manifesto do patch corrompida.');
-    }
-
-    // Validação de segurança: verifica se há tentativas de sobrescrever banco de dados ou arquivos protegidos
-    for (const f of manifest.files) {
-      const norm = (f.path || '').replace(/\\/g, '/');
-      if (
-        norm.startsWith('../') ||
-        norm.includes('/../') ||
-        norm.startsWith('/') ||
-        norm.endsWith('.db') ||
-        norm.endsWith('.sqlite') ||
-        norm.startsWith('uploads/')
-      ) {
-        throw new Error(`Tentativa de violação de segurança detectada no patch: caminho proibido '${norm}'.`);
-      }
-    }
-
-    const stat = fs.statSync(patchFilePath);
-    return {
-      valido: true,
-      patchId: manifest.patchId,
-      version: manifest.version,
-      description: manifest.description || 'Sem descrição fornecida.',
-      createdAt: manifest.createdAt,
-      arquivosCount: manifest.files.length,
-      sqlMigrationsCount: (manifest.sqlMigrations || []).length,
-      tamanhoBytes: stat.size,
-      tamanhoFormatado: `${(stat.size / 1024).toFixed(1)} KB`,
-      manifesto: manifest
-    };
+    for (const entry of zip.getEntries()) if (!entry.isDirectory && !declared.has(entry.entryName.toLowerCase())) throw new Error('Arquivo não declarado no manifesto: ' + entry.entryName);
+    return {zip,manifest};
   }
 
-  /**
-   * Aplica com segurança um patch na aplicação:
-   * 1. Cria snapshot de segurança (Backup do banco e configurações)
-   * 2. Extrai e substitui apenas os arquivos de código
-   * 3. Executa migrações SQL pendentes (se houver)
-   * 4. Registra no histórico de auditoria
-   * 
-   * @param {string} patchFilePath Caminho do arquivo do patch
-   * @param {number} [usuarioId] ID do usuário que autorizou o patch
-   */
+  _safeTarget(name) {
+    const normalized = name.split(String.fromCharCode(92)).join('/');
+    if (!/^(?:src\/|public\/|vendor\/|main\.js$|preload\.cjs$|preload\.js$|package\.json$)/i.test(normalized) || /\.(?:db|sqlite|pdvbackup|backup)$/i.test(normalized) || normalized.split('/').some(part=>part.startsWith('.'))) throw new Error('Caminho protegido no patch: ' + name);
+    const target = containedPath(this.appRoot,normalized);
+    let ancestor = target;
+    while (ancestor !== this.appRoot) {
+      if (fs.existsSync(ancestor) && fs.lstatSync(ancestor).isSymbolicLink()) throw new Error('Destino de patch contém link simbólico.');
+      ancestor = path.dirname(ancestor);
+    }
+    return target;
+  }
+
+  async inspectPatch(patchFilePath) {
+    const {manifest} = this._readValidatedPatch(patchFilePath);
+    const size = fs.statSync(patchFilePath).size;
+    return {valido:true,patchId:manifest.patchId,version:manifest.version,description:manifest.description || '',createdAt:manifest.createdAt,arquivosCount:manifest.files.length,sqlMigrationsCount:(manifest.sqlMigrations || []).length,tamanhoBytes:size,tamanhoFormatado:(size/1024).toFixed(1)+' KB',manifesto:manifest};
+  }
+
+  _preserveExistingAsset(name) {
+    return /^public\//i.test(name) && /\.(?:png|jpe?g|webp|gif|svg|ico|bmp|avif|woff2?|ttf|otf)$/i.test(name);
+  }
+
   async applyPatch(patchFilePath, usuarioId = null) {
-    // 1. Validação prévia
-    const inspection = await this.inspectPatch(patchFilePath);
-    const manifest = inspection.manifesto;
-
-    // 2. Snapshot de Segurança (Backup Pré-Patch)
-    const backupResult = await this._createPrePatchBackup(manifest.version);
-
+    if (this._applying) throw new Error('Uma atualização já está em andamento.');
+    const {zip,manifest} = this._readValidatedPatch(patchFilePath);
+    this._applying = true;
+    const previousFiles = [];
+    let backup;
     try {
-      const zip = new AdmZip(patchFilePath);
-      let arquivosModificados = 0;
-
-      // 3. Extrai cada arquivo de código substituindo apenas o alvo em appRoot
-      for (const fileInfo of manifest.files) {
-        const entry = zip.getEntry(fileInfo.path);
-        if (!entry) {
-          console.warn(`[PATCH_APPLY] Arquivo declarado no manifesto não encontrado no zip: ${fileInfo.path}`);
-          continue;
-        }
-
-        const targetFullPath = path.join(this.appRoot, fileInfo.path);
-        const targetDir = path.dirname(targetFullPath);
-
-        if (!fs.existsSync(targetDir)) {
-          fs.mkdirSync(targetDir, { recursive: true });
-        }
-
-        // Escreve o novo conteúdo de código
-        const content = entry.getData();
-        fs.writeFileSync(targetFullPath, content);
-        arquivosModificados++;
-      }
-
-      // 4. Executa migrações SQL (se houver no patch)
-      if (Array.isArray(manifest.sqlMigrations) && manifest.sqlMigrations.length > 0) {
-        const db = this.getDb();
-        db.transaction(() => {
-          for (const sql of manifest.sqlMigrations) {
-            if (sql && typeof sql === 'string' && sql.trim().length > 0) {
-              db.exec(sql);
-            }
-          }
-        })();
-      }
-
-      // 5. Registra aplicação no histórico
+      backup = await this._createPrePatchBackup(manifest.version, manifest.files);
       const db = this.getDb();
-      const stmt = db.prepare(`
-        INSERT INTO patch_historico (patch_id, versao, descricao, arquivos_modificados, usuario_id, sucesso, backup_criado)
-        VALUES (?, ?, ?, ?, ?, 1, ?)
-      `);
-      stmt.run(
-        manifest.patchId,
-        manifest.version,
-        manifest.description,
-        arquivosModificados,
-        usuarioId,
-        backupResult?.caminho || null
-      );
-
-      // Atualiza versão registrada em configuracoes
-      try {
-        db.prepare(`
-          INSERT INTO configuracoes (chave, valor, atualizado_em)
-          VALUES ('sistema_versao', ?, CURRENT_TIMESTAMP)
-          ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor, atualizado_em = CURRENT_TIMESTAMP
-        `).run(manifest.version);
-      } catch (e) {}
-
-      // Registra em auditoria_logs
-      try {
-        db.prepare(`
-          INSERT INTO auditoria_logs (usuario_id, modulo, nivel, acao, detalhes)
-          VALUES (?, 'SISTEMA', 'INFO', 'PATCH_APLICADO', ?)
-        `).run(usuarioId, `Patch v${manifest.version} aplicado com sucesso. Arquivos modificados: ${arquivosModificados}. Backup: ${backupResult?.nome}`);
-      } catch (e) {}
-
-      return {
-        sucesso: true,
-        versao: manifest.version,
-        patchId: manifest.patchId,
-        descricao: manifest.description,
-        arquivosModificados,
-        backupCriado: backupResult?.caminho,
-        requiresRestart: !!manifest.requiresRestart
-      };
-    } catch (err) {
-      console.error('[PATCH_APPLY_ERROR]', err);
-      // Tenta registrar falha
-      try {
-        const db = this.getDb();
-        db.prepare(`
-          INSERT INTO patch_historico (patch_id, versao, descricao, arquivos_modificados, usuario_id, sucesso, backup_criado)
-          VALUES (?, ?, ?, 0, ?, 0, ?)
-        `).run(manifest.patchId, manifest.version, `FALHA: ${err.message}`, usuarioId, backupResult?.caminho || null);
-      } catch (e) {}
-
-      throw new Error(`Falha ao aplicar patch: ${err.message}. O banco de dados foi preservado intacto.`);
+      // File changes and SQL share one failure boundary; SQL rolls back on any error.
+      db.transaction(() => {
+        new CustomizationService(db,path.join(this.uploadsDir,'customizacao')).getThemeConfig();
+        const theme = db.prepare("SELECT valor,atualizado_em FROM configuracoes WHERE chave='customizacao_tema'").get();
+        for (const sql of manifest.sqlMigrations || []) {
+          if (/\b(?:BEGIN|END|COMMIT|ROLLBACK|VACUUM|ATTACH|DETACH|PRAGMA)\b/i.test(sql)) throw new Error('Migração não transacional proibida.');
+          db.exec(sql);
+          if (!db.inTransaction) throw new Error('A migração encerrou a transação.');
+        }
+        // Migrações de código não redefinem textos, cores nem imagens da loja.
+        db.prepare(`INSERT INTO configuracoes(chave,valor,atualizado_em) VALUES('customizacao_tema',?,?)
+          ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor,atualizado_em=excluded.atualizado_em`).run(theme.valor,theme.atualizado_em);
+        for (const file of manifest.files) {
+          const target = this._safeTarget(file.path);
+          if (this._preserveExistingAsset(file.path) && fs.existsSync(target)) continue;
+          previousFiles.push({target,content:fs.existsSync(target)?fs.readFileSync(target):null});
+          fs.mkdirSync(path.dirname(target),{recursive:true});
+          fs.writeFileSync(target,zip.getEntry(file.path).getData());
+        }
+        if (db.pragma('foreign_key_check').length) throw new Error('A atualização gerou vínculos inválidos no banco.');
+        db.prepare('INSERT INTO patch_historico(patch_id,versao,descricao,arquivos_modificados,usuario_id,sucesso,backup_criado) VALUES(?,?,?,?,?,1,?)').run(manifest.patchId,manifest.version,manifest.description || '',previousFiles.length,usuarioId,backup.caminho);
+        db.prepare("INSERT INTO configuracoes(chave,valor) VALUES('sistema_versao',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor,atualizado_em=CURRENT_TIMESTAMP").run(manifest.version);
+      })();
+      return {sucesso:true,versao:manifest.version,patchId:manifest.patchId,descricao:manifest.description,arquivosModificados:previousFiles.length,arquivosPreservados:manifest.files.length-previousFiles.length,backupCriado:backup.caminho,requiresRestart:true};
+    } catch (error) {
+      const recoveryErrors = [];
+      for (const file of previousFiles.reverse()) {
+        try {
+          if (file.content === null) { if (fs.existsSync(file.target)) fs.unlinkSync(file.target); }
+          else fs.writeFileSync(file.target,file.content);
+        } catch (recoveryError) { recoveryErrors.push(recoveryError.message); }
+      }
+      const suffix = recoveryErrors.length ? ' Falha na recuperação de arquivos: ' + recoveryErrors.join('; ') : ' Alterações revertidas.';
+      throw new Error('Falha ao aplicar patch: ' + error.message + suffix);
+    } finally {
+      this._applying = false;
     }
   }
 
-  /**
-   * Cria backup preventivo automático antes de qualquer atualização
-   */
-  async _createPrePatchBackup(versionTarget) {
-    try {
-      if (!fs.existsSync(this.backupsDir)) {
-        fs.mkdirSync(this.backupsDir, { recursive: true });
-      }
-
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const backupFilename = `pre-patch-v${versionTarget}-${timestamp}.db`;
-      const backupDestPath = path.join(this.backupsDir, backupFilename);
-
-      if (fs.existsSync(this.dbPath)) {
-        // Cópia atômica direta do SQLite
-        fs.copyFileSync(this.dbPath, backupDestPath);
-      }
-
-      return {
-        sucesso: true,
-        caminho: backupDestPath,
-        nome: backupFilename
-      };
-    } catch (err) {
-      console.warn('[PATCH] Aviso ao criar backup preventivo:', err.message);
-      return null;
+  async _createPrePatchBackup(versionTarget, files = []) {
+    fs.mkdirSync(this.backupsDir,{recursive:true});
+    const safeVersion = String(versionTarget).replace(/[^a-zA-Z0-9.-]/g,'_');
+    const filename = 'pre-patch-v' + safeVersion + '-' + Date.now() + '.db';
+    const destination = path.join(this.backupsDir,filename);
+    await this.getDb().backup(destination);
+    const codeArchive = new AdmZip();
+    const originalFiles = [];
+    for (const file of files) {
+      const target = this._safeTarget(file.path);
+      const existed = fs.existsSync(target);
+      originalFiles.push({path:file.path,existed});
+      if (existed) codeArchive.addFile(file.path,fs.readFileSync(target));
     }
+    codeArchive.addFile('recovery.json',Buffer.from(JSON.stringify({database:filename,files:originalFiles},null,2)));
+    const codePath = destination.replace(/\.db$/,'.code.zip');
+    codeArchive.writeZip(codePath);
+    return {sucesso:true,caminho:destination,nome:filename,arquivos:codePath};
   }
 
   /**

@@ -1,0 +1,35 @@
+{
+  "runtime": "v20.19.1",
+  "abi": "132",
+  "walBackup": {
+    "liveRows": 1,
+    "backupRows": 0,
+    "backupExists": true
+  },
+  "hashInspection": true,
+  "hashApply": {
+    "sucesso": true,
+    "versao": "99.0.0",
+    "patchId": "hash-mismatch",
+    "descricao": "audit",
+    "arquivosModificados": 1,
+    "backupCriado": "C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\backup_updates\\backups\\pre-patch-v99.0.0-2026-10-13T15-35-23-963Z.db",
+    "requiresRestart": true
+  },
+  "hashPayloadOnDisk": "altered payload",
+  "missingInspection": true,
+  "missingApply": {
+    "sucesso": true,
+    "versao": "99.0.0",
+    "patchId": "missing-entry",
+    "descricao": "audit",
+    "arquivosModificados": 0,
+    "backupCriado": "C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\backup_updates\\backups\\pre-patch-v99.0.0-2026-10-13T15-35-24-018Z.db",
+    "requiresRestart": true
+  },
+  "partialFailure": {
+    "error": "Falha ao aplicar patch: near \"INVALID\": syntax error. O banco de dados foi preservado intacto.",
+    "codeAfter": "new before SQL failure"
+  },
+  "retentionDeletedUnrelatedZip": true
+}

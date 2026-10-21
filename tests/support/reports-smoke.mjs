@@ -1,0 +1,167 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {getDatabase} from '../../src/config/database.js';
+import {seedUsers} from '../../src/db/seed.js';
+import {ProductService} from '../../src/services/productService.js';
+import {SaleService} from '../../src/services/saleService.js';
+import {ReportService} from '../../src/services/reportService.js';
+import {ClientService} from '../../src/services/clientService.js';
+import {CreditOrderService} from '../../src/services/creditOrderService.js';
+
+export async function runTests(win) {
+  assert.equal(process.env.AUTOMATED_TEST,'1');assert.ok(process.env.PDV_TEST_ROOT);
+  const db=getDatabase();seedUsers(db);
+  const products=new ProductService(db),sales=new SaleService(db),reports=new ReportService(db),clients=new ClientService(db);
+  const category=db.prepare("INSERT INTO categorias(nome) VALUES('Auditoria de cálculos')").run().lastInsertRowid;
+  const client=clients.createClient({nome:'Cliente fictício'});
+  const checks=[],details={},consoleErrors=[];
+  const cents=value=>Math.round(Number(value)*100);
+  const check=(name,expected,actual)=>checks.push({name,expected,actual,ok:JSON.stringify(expected)===JSON.stringify(actual)});
+  const moneyCheck=(name,expected,actual)=>check(name,cents(expected),cents(actual));
+  const product=(id,price=10,cost=4)=>products.createProduct({id,nome:'Produto '+id,categoria_id:category,quantidade_estoque:1000,preco_venda:price,preco_custo:cost,usuario_id:1});
+  const period=(start,end=start)=>({data_inicio:start,data_fim:end});
+  const sale=(date,input)=>{
+    const result=sales.createSale({usuario_id:1,forma_pagamento:'PIX',itens:[{produto_id:'BASE',quantidade:1}],...input});
+    const timestamp=date+' 15:00:00';
+    db.prepare('UPDATE vendas SET criado_em=? WHERE id=?').run(timestamp,result.id);
+    db.prepare('UPDATE movimentacoes_estoque SET criado_em=? WHERE motivo=?').run(timestamp,'Venda PDV #'+result.id);
+    return result;
+  };
+  product('BASE');product('WEIGHT');
+  const mixed=sale('2026-10-10',{itens:[{produto_id:'BASE',quantidade:2,desconto:1}],forma_pagamento:'MULTIPLO',acrescimo_cartao:2,acrescimo_loja:3,pagamentos:[{forma_pagamento:'DINHEIRO',valor:4},{forma_pagamento:'CARTAO_CREDITO',valor:20,parcelas:4}]});
+  sale('2026-10-10',{});
+  const basic=reports.getSalesReport(period('2026-10-10')),cv=basic.detalhamento_custo_venda;
+  moneyCheck('Resumo: bruto',30,basic.metricas.total_bruto);
+  moneyCheck('Resumo: descontos',1,basic.metricas.total_desconto);
+  moneyCheck('Resumo: acréscimo loja',3,basic.metricas.total_acrescimo_loja);
+  moneyCheck('Resumo: taxa cartão',2,basic.metricas.total_acrescimo_cartao);
+  moneyCheck('Resumo: total transacionado',34,basic.metricas.total_transacionado);
+  moneyCheck('Resumo: líquido loja',32,basic.metricas.total_liquido_real);
+  moneyCheck('CMV histórico',12,cv.custo_total_cmv);
+  moneyCheck('Lucro geral',20,cv.lucro_total);
+  check('Margem geral',62.5,cv.margem_media_pct);
+  check('Markup geral',166.7,cv.markup_medio_pct);
+  moneyCheck('Ticket médio líquido',16,cv.ticket_medio_liquido);
+  moneyCheck('Produtos: receita fecha com resumo',32,cv.produtos.reduce((n,p)=>n+p.receita_total,0));
+  moneyCheck('Produtos: lucro fecha com resumo',20,cv.produtos.reduce((n,p)=>n+p.lucro_bruto_real,0));
+  moneyCheck('Categorias: receita fecha com resumo',32,cv.categorias.reduce((n,p)=>n+p.receita_total,0));
+  check('Categorias: participação total',100,cv.categorias.reduce((n,p)=>n+p.participacao_pct,0));
+  check('Distribuição real dos meios',{'CARTAO_CREDITO':20,'DINHEIRO':4,'PIX':10},Object.fromEntries(basic.detalhamento_metodos_pagamento.metodos.map(p=>[p.forma_pagamento,p.valor_total]).sort(([a],[b])=>a.localeCompare(b))));
+  check('Parcelamento inclui cartão em venda mista',[{parcelas:4,quantidade:1,valor_total:20}],basic.detalhamento_metodos_pagamento.parcelamento_credito);
+  const pix=basic.detalhamento_metodos_pagamento.metodos.find(p=>p.forma_pagamento==='PIX');
+  check('Percentual usa a mesma base do valor exibido',29.4,pix.percentual);
+  details.basic={metrics:basic.metricas,cost:cv,methods:basic.detalhamento_metodos_pagamento};
+
+  win.webContents.on('console-message',(_event,level,message)=>{if(level>=3)consoleErrors.push(message);});
+  await win.webContents.executeJavaScript(`(async()=>{const login=await window.api.login({username:'admin',senha:'admin123'});if(!login.sucesso)throw Error(login.erro);authToken=login.dados.token;currentUser=login.dados.usuario;})()`);
+  const ui=async(code)=>win.webContents.executeJavaScript(code);
+  const load=async(start,end=start)=>ui(`(async()=>{customDataInicio='${start}';customDataFim='${end}';await loadReports(null,1);})()`);
+  await load('2026-10-10');
+  details.basicUi=await ui(`(async()=>{
+    const text=id=>document.getElementById(id)?.textContent.trim();
+    openCostVsSaleReportModal();
+    const cost={net:text('cvModalReceitaTotal'),profit:text('cvModalLucroReal'),cmv:text('cvModalCustoTotal'),products:text('cvModalTableBody'),categories:text('cvCategoriasTableBody')};
+    closeModal('modalCostVsSaleReport');openGrossVsDiscountReportModal();
+    const gross={net:text('tbModalTotalLiquido'),extra:text('tbConcilAcrescimo'),conversion:text('tbConcilConversao')};
+    closeModal('modalGrossVsDiscountReport');openPaymentMethodsReportModal();
+    const methods={text:text('mpModalDistributionList'),installmentsHidden:document.getElementById('mpModalCreditInstallmentsSection').classList.contains('hidden')};
+    closeModal('modalPaymentMethodsReport');await openSaleDetails(${mixed.id});
+    const receipt=text('saleDetailsContent'),receiptDate=text('saleDetailsModalSubtitle');closeModal('saleDetailsModal');
+    const expectedDate=new Date('2026-10-10T15:00:00Z').toLocaleString('pt-BR');
+    return {mainNet:text('repKpiFaturamentoLiquido'),mainGross:text('repKpiTotalBruto'),cost,gross,methods,receipt,receiptDate,expectedDate};
+  })()`);
+  check('UI: resumo líquido',true,details.basicUi.mainNet.includes('32.00'));
+  check('UI: lucro geral do modal',true,details.basicUi.cost.profit.includes('20.00'));
+  check('UI: comprovante contém valores da venda',true,details.basicUi.receipt.includes('24.00')&&details.basicUi.receipt.includes('22.00'));
+  check('UI: parcelamento misto visível',false,details.basicUi.methods.installmentsHidden);
+  check('UI: data do comprovante corresponde ao horário local',true,details.basicUi.receiptDate.endsWith(details.basicUi.expectedDate));
+
+  sale('2026-10-08',{itens:[{produto_id:'WEIGHT',quantidade:1}]});
+  products.updateProduct('WEIGHT',{preco_venda:20,preco_custo:9});
+  sale('2026-10-08',{itens:[{produto_id:'WEIGHT',quantidade:9}]});
+  const weighted=reports.getSalesReport(period('2026-10-08'));
+  moneyCheck('Preço médio ponderado pelas unidades',19,weighted.detalhamento_custo_venda.produtos[0].preco_venda_medio);
+  moneyCheck('Custo médio ponderado pelas unidades',8.5,weighted.detalhamento_custo_venda.produtos[0].preco_custo);
+  moneyCheck('CMV com mudança de custo',85,weighted.detalhamento_custo_venda.custo_total_cmv);
+  await load('2026-10-08');
+  details.weightedUi=await ui(`(()=>{openCostVsSaleReportModal();const text=document.getElementById('cvModalTableBody').textContent;closeModal('modalCostVsSaleReport');return text;})()`);
+
+  sale('2026-10-01',{});sale('2026-10-02',{});
+  const timeline=reports.getSalesReport(period('2026-10-01','2026-10-02')).graficos.timeline;
+  check('Timeline personalizada mantém os dois dias',2,timeline.length);
+  moneyCheck('Timeline preserva soma das vendas',20,timeline.reduce((n,p)=>n+p.total_valor,0));
+  details.timeline=timeline;
+  await load('2026-10-01','2026-10-02');
+  details.timelineUi=await ui(`({labels:lastReportData.graficos.timeline,chart:document.getElementById('timelineChartContainer').textContent})`);
+
+  for(let i=0;i<201;i++)sale('2026-10-11',{itens:[{produto_id:'BASE',quantidade:1,desconto:i===0?1:0}],acrescimo_loja:1});
+  const bulk=reports.getSalesReport(period('2026-10-11'));
+  check('Paginação: total de vendas',201,bulk.paginacao.total);
+  check('Paginação: primeira página',50,bulk.vendas.length);
+  check('Modal bruto: todas as vendas',201,bulk.detalhamento_total_bruto.todas_vendas.length);
+  check('Modal bruto: todas as vendas com desconto',1,bulk.detalhamento_total_bruto.vendas_com_desconto.length);
+  check('Modal bruto: todas as vendas com acréscimo',201,bulk.detalhamento_total_bruto.vendas_com_acrescimo.length);
+  check('CSV do serviço exporta tudo',201,reports.exportSalesReportCsv(period('2026-10-11')).trim().split('\n').length-1);
+  await load('2026-10-11');
+  details.bulkUi=await ui(`(async()=>{
+    openGrossVsDiscountReportModal();
+    const text=id=>document.getElementById(id)?.textContent;
+    const counts={main:text('repKpiVendasCount'),mainExtras:text('repKpiAcrescimosCount'),all:text('tbCountAll'),discount:text('tbCountDiscount'),extras:text('tbCountAcrescimo')};
+    const pageSizes=[document.querySelectorAll('#tbModalTableBody tr').length];
+    for(let page=1;page<5;page++){document.getElementById('tbSalesNext').click();pageSizes.push(document.querySelectorAll('#tbModalTableBody tr').length);}
+    const lastPage=text('tbSalesPageText');
+    filterTbModalSales('discount');const discountRows=document.querySelectorAll('#tbModalTableBody tr').length;
+    counts.pagination={pageSizes,lastPage,discountRows,reset:currentTbPage};
+    closeModal('modalGrossVsDiscountReport');
+    const create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;let captured;
+    try{URL.createObjectURL=blob=>{captured=blob;return create.call(URL,blob);};HTMLAnchorElement.prototype.click=function(){};await exportSalesReportCsv();}
+    finally{URL.createObjectURL=create;HTMLAnchorElement.prototype.click=click;}
+    const csv=captured?await captured.text():'';
+    return {counts,csvLines:csv.trim().split(String.fromCharCode(10)).length-1,csvHeader:csv.split(String.fromCharCode(10))[0]};
+  })()`);
+  check('UI: botão Exportar inclui todas as vendas',201,details.bulkUi.csvLines);
+  check('UI: paginação do modal alcança a última venda',[50,50,50,50,1],details.bulkUi.counts.pagination.pageSizes);
+  check('UI: filtro de desconto reinicia a paginação',1,details.bulkUi.counts.pagination.reset);
+  check('UI: desconto antigo continua visível',1,details.bulkUi.counts.pagination.discountRows);
+  check('UI: contador de acréscimos inclui todo o período','(201 vendas)',details.bulkUi.counts.mainExtras);
+  check('UI: CSV distingue líquido da loja e total transacionado',true,details.bulkUi.csvHeader.includes('Total_Liquido_Loja_R$')&&details.bulkUi.csvHeader.includes('Total_Pago_Cliente_R$'));
+
+  const credit=sale('2026-10-13',{cliente_id:client.id,forma_pagamento:'CREDITO_LOJA',parcelas:3});
+  moneyCheck('Crediário: parcelas somam total',10,db.prepare('SELECT SUM(valor) n FROM parcelas_credito WHERE venda_id=?').get(credit.id).n);
+  const creditBefore=reports.getSalesReport(period('2026-10-13'));
+  moneyCheck('Crediário: faturamento inclui valor contratado',10,creditBefore.metricas.total_liquido_real);
+  clients.payParcela(db.prepare('SELECT id FROM parcelas_credito WHERE venda_id=? ORDER BY id').get(credit.id).id,1);
+  moneyCheck('Baixa de parcela não duplica faturamento',10,reports.getSalesReport(period('2026-10-13')).metricas.total_liquido_real);
+  const edit=sale('2026-10-14',{cliente_id:client.id,forma_pagamento:'CREDITO_LOJA',itens:[{produto_id:'BASE',quantidade:3,desconto:1}]});
+  const editor=new CreditOrderService(db);
+  editor.updateOrder({venda_id:edit.id,usuario_id:1,versao:editor.prepareOrder(edit.id).versao,motivo:'Conferência de relatório',itens:[{produto_id:'BASE',quantidade:1}],pagamentos:[{forma_pagamento:'CREDITO_LOJA',valor:9.67}],primeiro_vencimento:'2099-01-31'});
+  moneyCheck('Pedido editado atualiza o relatório',9.67,reports.getSalesReport(period('2026-10-14')).metricas.total_liquido_real);
+  const refunded=sale('2026-10-12',{});sale('2026-10-12',{});
+  sales.refundSale({venda_id:refunded.id,motivo:'Auditoria isolada',admin_id:1});
+  db.prepare('UPDATE devolucoes SET criado_em=? WHERE venda_id=?').run('2026-10-12 16:00:00',refunded.id);
+  const refund=reports.getSalesReport(period('2026-10-12'));
+  moneyCheck('Estorno: não subtrai a mesma venda duas vezes',10,refund.metricas.total_liquido_real);
+  moneyCheck('Estorno: valor auditado separado',10,refund.metricas.total_estornado);
+  check('Estorno: quantidade concluída',1,refund.metricas.quantidade_vendas);
+
+  const movement=db.prepare("SELECT id FROM movimentacoes_estoque WHERE tipo='VENDA' AND motivo=?").get('Venda PDV #'+mixed.id).id;
+  details.stockBefore=reports.getStockMovementDetails(movement).movimentacao;
+  products.updateProduct('BASE',{preco_venda:30,preco_custo:8});
+  details.stockAfter=reports.getStockMovementDetails(movement).movimentacao;
+  moneyCheck('Relatório de vendas mantém custo histórico após recadastro',12,reports.getSalesReport(period('2026-10-10')).detalhamento_custo_venda.custo_total_cmv);
+  await ui(`openStockMovementDetailsModal(${movement})`);
+  details.stockUi=await ui(`({badge:document.getElementById('movDetTipoBadge').textContent,estimated:document.getElementById('movDetImpactoFin').textContent,quantity:document.getElementById('movDetQtdDisplay').textContent})`);
+  check('UI: tipo de movimentação identificado','Venda no PDV',details.stockUi.badge);
+  details.stockAll=reports.getStockMovementsReport(period('2026-10-10')).kpis;
+  details.stockFiltered=reports.getStockMovementsReport({...period('2026-10-10'),subtipo:'VENDA',busca:'SEM_RESULTADOS'});
+  check('Filtro de estoque: tabela respeita busca',0,details.stockFiltered.paginacao.total);
+  details.stockFiltered={kpis:details.stockFiltered.kpis,total:details.stockFiltered.paginacao.total};
+  check('Integridade SQLite','ok',db.pragma('integrity_check')[0].integrity_check);
+  check('Chaves estrangeiras',[],db.pragma('foreign_key_check'));
+  details.consoleErrors=consoleErrors;
+  const output={scope:'Auditoria somente; dados e perfil temporários',checks,passed:checks.filter(c=>c.ok).length,divergences:checks.filter(c=>!c.ok).length,details};
+  if(process.env.PDV_REPORT_AUDIT_OUTPUT)fs.writeFileSync(process.env.PDV_REPORT_AUDIT_OUTPUT,JSON.stringify(output,null,2));
+  assert.deepEqual(checks.filter(check=>!check.ok),[]);
+  assert.deepEqual(consoleErrors,[]);
+  console.log('REPORTS_SMOKE_OK '+checks.length);
+}

@@ -1,0 +1,24 @@
+
+> pdv-sistema@1.2.1 build:patch
+> powershell -ExecutionPolicy Bypass -File scripts/build_patch_installer.ps1
+
+==========================================================
+  COMPILADOR DE PATCH EXECUTÃVEL (.EXE) - DANI CRISTINA   
+  (Atualizador leve contendo apenas modificaÃ§Ãµes de cÃ³digo)
+==========================================================
+
+[1/2] Localizando compilador Inno Setup 6...
+Inno Setup encontrado: C:\Program Files (x86)\Inno Setup 6\ISCC.exe
+
+[2/2] Compilando patch executÃ¡vel ultra-leve com LZMA2 Ultra...
+
+
+Preprocessing
+==========================================================
+  PATCH EXECUTÃVEL (.EXE) GERADO COM SUCESSO!             
+==========================================================
+Arquivo: C:\Users\phil\Documents\Nova pasta\dist\Patch_Dani_Cristina_PDV_v1.2.1.exe
+Tamanho: 3.58 MB (Ultra reduzido - Sem binÃ¡rios pesados)
+Data:    10/20/2026 14:37:30
+
+Bancos de dados (pdv.db), vendas e personalizaÃ§Ãµes nÃ£o serÃ£o alterados.

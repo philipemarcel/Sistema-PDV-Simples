@@ -1,4 +1,61 @@
 import { getDatabase } from '../config/database.js';
+import { toCents, fromCents, numericInput, nonNegativeInteger, positiveInteger } from '../utils/money.js';
+
+const priceValue = (value, label) => fromCents(toCents(numericInput(value, label), label));
+
+export function getValidityWindow(refDate = new Date()) {
+  const base = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+  const pad = (n) => String(n).padStart(2, '0');
+  const formatYMD = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const hoje = formatYMD(base);
+
+  const targetMonth = base.getMonth() + 3;
+  const limitDate = new Date(base.getFullYear(), targetMonth, base.getDate());
+  if (limitDate.getMonth() !== (targetMonth % 12)) {
+    limitDate.setDate(0);
+  }
+  const limite3Meses = formatYMD(limitDate);
+  return { hoje, limite3Meses };
+}
+
+export function computeProductValidityInfo(dataValidade, refDate = new Date()) {
+  const clean = dataValidade ? String(dataValidade).trim() : '';
+  if (!clean) {
+    return {
+      data_validade: null,
+      status_validade: 'SEM_VALIDADE',
+      dias_para_vencer: null
+    };
+  }
+
+  const parts = clean.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) {
+    return {
+      data_validade: clean,
+      status_validade: 'SEM_VALIDADE',
+      dias_para_vencer: null
+    };
+  }
+
+  const [y, m, d] = parts;
+  const expDate = new Date(y, m - 1, d);
+  const todayDate = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+  const diasParaVencer = Math.round((expDate.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24));
+  const { hoje, limite3Meses } = getValidityWindow(refDate);
+
+  let statusValidade = 'EM_DIA';
+  if (clean < hoje) {
+    statusValidade = 'VENCIDO';
+  } else if (clean <= limite3Meses) {
+    statusValidade = 'VENCENDO_3M';
+  }
+
+  return {
+    data_validade: clean,
+    status_validade: statusValidade,
+    dias_para_vencer: diasParaVencer
+  };
+}
 
 export class ProductService {
   constructor(db = null) {
@@ -9,13 +66,103 @@ export class ProductService {
     return this._customDb || getDatabase();
   }
 
+  normalizeExpirationDate(raw) {
+    if (raw === undefined) return undefined;
+    if (raw === null) return null;
+    const str = String(raw).trim();
+    if (!str) return null;
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      throw new Error('A data de validade informada é inválida. Use o formato AAAA-MM-DD.');
+    }
+
+    const [y, m, d] = str.split('-').map(Number);
+    const parsed = new Date(y, m - 1, d);
+    if (
+      parsed.getFullYear() !== y ||
+      parsed.getMonth() + 1 !== m ||
+      parsed.getDate() !== d
+    ) {
+      throw new Error('A data de validade informada não existe no calendário.');
+    }
+
+    return str;
+  }
+
+  _enrichProductValidity(product, refDate = new Date()) {
+    if (!product) return product;
+    const info = computeProductValidityInfo(product.data_validade, refDate);
+    return {
+      ...product,
+      data_validade: info.data_validade,
+      status_validade: info.status_validade,
+      dias_para_vencer: info.dias_para_vencer
+    };
+  }
+
   /**
-   * Lista produtos com suporte a busca, filtro de categoria e paginação
+   * Resumo consolidado de produtos ativos vencidos ou vencendo em até 3 meses
    */
-  listProducts({ busca = '', categoria_id = null, ativo = null, page = 1, limit = 50 } = {}) {
+  getExpirationAlertsSummary(refDate = new Date()) {
+    const { hoje, limite3Meses } = getValidityWindow(refDate);
+
+    const rows = this.db.prepare(`
+      SELECT 
+        p.id,
+        p.nome,
+        p.categoria_id,
+        c.nome as categoria_nome,
+        p.quantidade_estoque,
+        p.preco_venda,
+        p.imagem_path,
+        p.data_validade,
+        p.ativo
+      FROM produtos p
+      LEFT JOIN categorias c ON c.id = p.categoria_id
+      WHERE p.ativo = 1
+        AND p.data_validade IS NOT NULL
+        AND p.data_validade != ''
+        AND p.data_validade <= ?
+      ORDER BY p.data_validade ASC, p.quantidade_estoque DESC, p.nome COLLATE NOCASE ASC
+    `).all(limite3Meses);
+
+    const enriched = rows.map(r => this._enrichProductValidity(r, refDate));
+    let totalVencidos = 0;
+    let totalVencendo3m = 0;
+    let unidadesEmAlerta = 0;
+
+    for (const item of enriched) {
+      if (item.status_validade === 'VENCIDO') {
+        totalVencidos++;
+      } else if (item.status_validade === 'VENCENDO_3M') {
+        totalVencendo3m++;
+      }
+      unidadesEmAlerta += Number(item.quantidade_estoque || 0);
+    }
+
+    return {
+      hoje,
+      limite_3_meses: limite3Meses,
+      total_vencidos: totalVencidos,
+      total_vencendo_3m: totalVencendo3m,
+      vencidos_count: totalVencidos,
+      vencendo_3_meses_count: totalVencendo3m,
+      total_em_alerta: totalVencidos + totalVencendo3m,
+      unidades_em_alerta: unidadesEmAlerta,
+      produtos_alerta: enriched
+    };
+  }
+
+  /**
+   * Lista produtos com suporte a busca, filtro de categoria, status de validade e paginação
+   */
+  listProducts({ busca = '', categoria_id = null, ativo = null, validade = null, page = 1, limit = 50 } = {}, cargo = 'ADMIN') {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
     const offset = (pageNum - 1) * limitNum;
+
+    const now = new Date();
+    const { hoje, limite3Meses } = getValidityWindow(now);
 
     const conditions = [];
     const params = [];
@@ -37,11 +184,34 @@ export class ProductService {
       params.push(isAtivo ? 1 : 0);
     }
 
+    const valFilter = validade ? String(validade).trim().toUpperCase() : '';
+    if (valFilter === 'ALERTA' || valFilter === 'ALERTA_3M' || valFilter === 'ALERTA_VALIDADE') {
+      conditions.push("p.data_validade IS NOT NULL AND p.data_validade != '' AND p.data_validade <= ?");
+      params.push(limite3Meses);
+    } else if (valFilter === 'VENCENDO_3M') {
+      conditions.push("p.data_validade IS NOT NULL AND p.data_validade != '' AND p.data_validade >= ? AND p.data_validade <= ?");
+      params.push(hoje, limite3Meses);
+    } else if (valFilter === 'VENCIDO') {
+      conditions.push("p.data_validade IS NOT NULL AND p.data_validade != '' AND p.data_validade < ?");
+      params.push(hoje);
+    } else if (valFilter === 'EM_DIA') {
+      conditions.push("p.data_validade IS NOT NULL AND p.data_validade != '' AND p.data_validade > ?");
+      params.push(limite3Meses);
+    } else if (valFilter === 'COM_VALIDADE') {
+      conditions.push("p.data_validade IS NOT NULL AND p.data_validade != ''");
+    } else if (valFilter === 'SEM_VALIDADE') {
+      conditions.push("(p.data_validade IS NULL OR p.data_validade = '')");
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     // Consulta do total de registros para metadados de paginação
     const countSql = `SELECT COUNT(*) as total FROM produtos p ${whereClause}`;
     const { total } = this.db.prepare(countSql).get(...params);
+
+    const orderByClause = (valFilter && valFilter !== 'SEM_VALIDADE')
+      ? 'ORDER BY p.data_validade ASC, p.nome COLLATE NOCASE ASC'
+      : 'ORDER BY p.nome COLLATE NOCASE ASC';
 
     // Consulta dos itens paginados com junção na categoria
     const listSql = `
@@ -54,20 +224,24 @@ export class ProductService {
         p.preco_custo,
         p.preco_venda, 
         p.imagem_path, 
+        p.data_validade,
         p.ativo, 
         p.criado_em, 
         p.atualizado_em
       FROM produtos p
       LEFT JOIN categorias c ON c.id = p.categoria_id
       ${whereClause}
-      ORDER BY p.nome COLLATE NOCASE ASC
+      ${orderByClause}
       LIMIT ? OFFSET ?
     `;
 
-    const produtos = this.db.prepare(listSql).all(...params, limitNum, offset);
+    const rawProdutos = this.db.prepare(listSql).all(...params, limitNum, offset);
+    const produtos = rawProdutos.map(p => this._enrichProductValidity(p, now));
 
     return {
-      produtos,
+      produtos: cargo === 'CAIXA' ? produtos.map(({ preco_custo, ...item }) => item) : produtos,
+      ...(cargo !== 'CAIXA' ? { metricas_estoque: this.getInventoryMetrics(now) } : {}),
+      alertas_validade: this.getExpirationAlertsSummary(now),
       paginacao: {
         total,
         page: pageNum,
@@ -77,7 +251,7 @@ export class ProductService {
     };
   }
 
-  getProductById(id) {
+  getProductById(id, cargo = 'ADMIN') {
     const stmt = this.db.prepare(`
       SELECT 
         p.id, 
@@ -88,6 +262,7 @@ export class ProductService {
         p.preco_custo,
         p.preco_venda, 
         p.imagem_path, 
+        p.data_validade,
         p.ativo, 
         p.criado_em, 
         p.atualizado_em
@@ -95,24 +270,31 @@ export class ProductService {
       LEFT JOIN categorias c ON c.id = p.categoria_id
       WHERE p.id = ?
     `);
-    return stmt.get(id);
+    const product = stmt.get(id);
+    if (!product) return product;
+    const enriched = this._enrichProductValidity(product);
+    if (cargo === 'CAIXA') delete enriched.preco_custo;
+    return enriched;
   }
 
   /**
    * Métricas financeiras e de custo do estoque (Acesso exclusivo ADMIN)
    */
-  getInventoryMetrics() {
+  getInventoryMetrics(refDate = new Date()) {
+    const { hoje, limite3Meses } = getValidityWindow(refDate);
     const sql = `
       SELECT 
         COUNT(*) as total_itens,
         COALESCE(SUM(quantidade_estoque), 0) as total_unidades,
         COALESCE(SUM(quantidade_estoque * preco_custo), 0) as custo_total_estoque,
         COALESCE(SUM(quantidade_estoque * preco_venda), 0) as valor_venda_estoque,
-        COUNT(CASE WHEN preco_custo > 0 THEN 1 END) as itens_com_custo
+        COUNT(CASE WHEN preco_custo > 0 THEN 1 END) as itens_com_custo,
+        COUNT(CASE WHEN data_validade IS NOT NULL AND data_validade != '' AND data_validade < ? THEN 1 END) as itens_vencidos,
+        COUNT(CASE WHEN data_validade IS NOT NULL AND data_validade != '' AND data_validade >= ? AND data_validade <= ? THEN 1 END) as itens_vencendo_3m
       FROM produtos
       WHERE ativo = 1
     `;
-    const row = this.db.prepare(sql).get();
+    const row = this.db.prepare(sql).get(hoje, hoje, limite3Meses);
     const lucroProjetado = Math.max(0, row.valor_venda_estoque - row.custo_total_estoque);
     const margemProjetadaPct = row.valor_venda_estoque > 0 
       ? (lucroProjetado / row.valor_venda_estoque) * 100 
@@ -125,7 +307,9 @@ export class ProductService {
       valor_venda_estoque: parseFloat(row.valor_venda_estoque.toFixed(2)),
       lucro_projetado: parseFloat(lucroProjetado.toFixed(2)),
       margem_projetada_pct: parseFloat(margemProjetadaPct.toFixed(1)),
-      itens_com_custo: row.itens_com_custo
+      itens_com_custo: row.itens_com_custo,
+      itens_vencidos: row.itens_vencidos || 0,
+      itens_vencendo_3m: row.itens_vencendo_3m || 0
     };
   }
 
@@ -136,7 +320,10 @@ export class ProductService {
   /**
    * Visão Geral Consolidada do Estoque por Categoria e Itens
    */
-  getStockOverview() {
+  getStockOverview(cargo = 'ADMIN') {
+    const now = new Date();
+    const { hoje, limite3Meses } = getValidityWindow(now);
+
     const categoriesOverview = this.db.prepare(`
       SELECT 
         c.id as categoria_id,
@@ -160,12 +347,14 @@ export class ProductService {
         COALESCE(SUM(p.quantidade_estoque * p.preco_custo), 0) as custo_total,
         COUNT(DISTINCT p.categoria_id) as total_categorias,
         COUNT(CASE WHEN p.quantidade_estoque <= 0 THEN 1 END) as total_esgotados,
-        COUNT(CASE WHEN p.quantidade_estoque > 0 AND p.quantidade_estoque <= 5 THEN 1 END) as total_estoque_baixo
+        COUNT(CASE WHEN p.quantidade_estoque > 0 AND p.quantidade_estoque <= 5 THEN 1 END) as total_estoque_baixo,
+        COUNT(CASE WHEN p.data_validade IS NOT NULL AND p.data_validade != '' AND p.data_validade < ? THEN 1 END) as total_vencidos,
+        COUNT(CASE WHEN p.data_validade IS NOT NULL AND p.data_validade != '' AND p.data_validade >= ? AND p.data_validade <= ? THEN 1 END) as total_vencendo_3m
       FROM produtos p
       WHERE p.ativo = 1
-    `).get();
+    `).get(hoje, hoje, limite3Meses);
 
-    const produtos = this.db.prepare(`
+    const rawProdutos = this.db.prepare(`
       SELECT 
         p.id, 
         p.nome, 
@@ -175,6 +364,7 @@ export class ProductService {
         p.preco_custo,
         p.preco_venda, 
         p.imagem_path, 
+        p.data_validade,
         p.ativo
       FROM produtos p
       LEFT JOIN categorias c ON c.id = p.categoria_id
@@ -182,17 +372,19 @@ export class ProductService {
       ORDER BY p.quantidade_estoque ASC, p.nome ASC
     `).all();
 
+    const produtos = rawProdutos.map(p => this._enrichProductValidity(p, now));
+
     return {
-      totais: totals,
-      categorias: categoriesOverview,
-      produtos
+      totais: cargo === 'CAIXA' ? Object.fromEntries(Object.entries(totals).filter(([key])=>key !== 'custo_total')) : totals,
+      categorias: cargo === 'CAIXA' ? categoriesOverview.map(({custo_total,...row})=>row) : categoriesOverview,
+      produtos: cargo === 'CAIXA' ? produtos.map(({preco_custo,...row})=>row) : produtos
     };
   }
 
   /**
    * Cria novo produto com transação atômica registrando estoque inicial
    */
-  createProduct({ id, nome, categoria_id, quantidade_estoque = 0, preco_custo = 0, preco_venda, imagem_path = null, ativo = 1, usuario_id }) {
+  createProduct({ id, nome, categoria_id, quantidade_estoque = 0, preco_custo = 0, preco_venda, imagem_path = null, data_validade = null, ativo = 1, usuario_id }) {
     const cleanId = id !== undefined && id !== null ? String(id).trim() : '';
     if (!cleanId) {
       throw new Error('O código de barras ou SKU (ID) do item é obrigatório.');
@@ -204,22 +396,11 @@ export class ProductService {
       throw new Error('A categoria do produto é obrigatória.');
     }
 
-    const preco = parseFloat(preco_venda);
-    if (isNaN(preco) || preco < 0) {
-      throw new Error('O preço de venda deve ser um número maior ou igual a zero.');
-    }
+    const preco = priceValue(preco_venda, 'Preço de venda');
+    const custo = priceValue(preco_custo, 'Preço de custo');
+    const qtdInicial = nonNegativeInteger(quantidade_estoque, 'Quantidade inicial');
 
-    const custo = preco_custo !== undefined && preco_custo !== null && preco_custo !== ''
-      ? parseFloat(preco_custo)
-      : 0.0;
-    if (isNaN(custo) || custo < 0) {
-      throw new Error('O preço de custo deve ser um número maior ou igual a zero.');
-    }
-
-    const qtdInicial = parseInt(quantidade_estoque, 10) || 0;
-    if (qtdInicial < 0) {
-      throw new Error('A quantidade inicial não pode ser negativa.');
-    }
+    const validadeNorm = this.normalizeExpirationDate(data_validade) ?? null;
 
     // Valida se já existe um produto com este ID único
     const existing = this.db.prepare('SELECT id FROM produtos WHERE id = ?').get(cleanId);
@@ -241,9 +422,9 @@ export class ProductService {
       // 1. Insere o produto
       try {
         this.db.prepare(`
-          INSERT INTO produtos (id, nome, categoria_id, quantidade_estoque, preco_custo, preco_venda, imagem_path, ativo)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(cleanId, cleanNome, categoria_id, qtdInicial, custo, preco, imagem_path, isAtivo);
+          INSERT INTO produtos (id, nome, categoria_id, quantidade_estoque, preco_custo, preco_venda, imagem_path, data_validade, ativo)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(cleanId, cleanNome, categoria_id, qtdInicial, custo, preco, imagem_path, validadeNorm, isAtivo);
       } catch (err) {
         if (err.message.includes('UNIQUE constraint failed: produtos.id') || err.message.includes('PRIMARY KEY')) {
           throw new Error(`Já existe um produto cadastrado com o código/SKU "${cleanId}".`);
@@ -267,7 +448,7 @@ export class ProductService {
   /**
    * Atualiza informações cadastrais do produto
    */
-  updateProduct(id, { nome, categoria_id, preco_custo, preco_venda, imagem_path, ativo }) {
+  updateProduct(id, { nome, categoria_id, preco_custo, preco_venda, imagem_path, data_validade, ativo }) {
     const product = this.getProductById(id);
     if (!product) {
       throw new Error('Produto não encontrado.');
@@ -275,11 +456,12 @@ export class ProductService {
 
     const newNome = nome !== undefined ? nome.trim() : product.nome;
     const newCatId = categoria_id !== undefined ? categoria_id : product.categoria_id;
-    const newPreco = preco_venda !== undefined ? parseFloat(preco_venda) : product.preco_venda;
-    const newCusto = preco_custo !== undefined && preco_custo !== null && preco_custo !== ''
-      ? parseFloat(preco_custo)
-      : (product.preco_custo !== undefined ? product.preco_custo : 0.0);
+    const newPreco = priceValue(preco_venda !== undefined ? preco_venda : product.preco_venda, 'Preço de venda');
+    const newCusto = priceValue(preco_custo !== undefined ? preco_custo : (product.preco_custo ?? 0), 'Preço de custo');
     const newImg = imagem_path !== undefined ? imagem_path : product.imagem_path;
+    const newValidade = data_validade !== undefined
+      ? this.normalizeExpirationDate(data_validade)
+      : (product.data_validade || null);
     let newAtivo = product.ativo;
     if (ativo !== undefined && ativo !== null) {
       newAtivo = (ativo === 0 || ativo === '0' || ativo === false || ativo === 'false') ? 0 : 1;
@@ -287,12 +469,6 @@ export class ProductService {
 
     if (!newNome) {
       throw new Error('O nome do produto não pode ser vazio.');
-    }
-    if (isNaN(newPreco) || newPreco < 0) {
-      throw new Error('O preço de venda deve ser maior ou igual a zero.');
-    }
-    if (isNaN(newCusto) || newCusto < 0) {
-      throw new Error('O preço de custo deve ser maior ou igual a zero.');
     }
 
     // Valida categoria se foi alterada
@@ -303,9 +479,9 @@ export class ProductService {
 
     this.db.prepare(`
       UPDATE produtos
-      SET nome = ?, categoria_id = ?, preco_custo = ?, preco_venda = ?, imagem_path = ?, ativo = ?, atualizado_em = CURRENT_TIMESTAMP
+      SET nome = ?, categoria_id = ?, preco_custo = ?, preco_venda = ?, imagem_path = ?, data_validade = ?, ativo = ?, atualizado_em = CURRENT_TIMESTAMP
       WHERE id = ?
-    `).run(newNome, newCatId, newCusto, newPreco, newImg, newAtivo, id);
+    `).run(newNome, newCatId, newCusto, newPreco, newImg, newValidade, newAtivo, id);
 
     return this.getProductById(id);
   }
@@ -318,10 +494,7 @@ export class ProductService {
       throw new Error('O tipo de movimentação deve ser "ENTRADA_MANUAL" ou "SAIDA_MANUAL".');
     }
 
-    const qtd = parseInt(quantidade, 10);
-    if (isNaN(qtd) || qtd <= 0) {
-      throw new Error('A quantidade deve ser um número inteiro maior que zero.');
-    }
+    const qtd = positiveInteger(quantidade);
 
     if (!motivo || !motivo.trim()) {
       throw new Error('É obrigatório informar o motivo da movimentação de estoque.');
@@ -352,6 +525,8 @@ export class ProductService {
         }
         qtdNova = qtdAnterior - qtd;
       }
+
+      nonNegativeInteger(qtdNova, 'Estoque resultante');
 
       // 1. Atualiza estoque no produto
       this.db.prepare(`

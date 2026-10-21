@@ -1,0 +1,63 @@
+
+> pdv-sistema@1.2.2 test
+> node scripts/run_tests.cjs tests/diagnostics.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DIAGNOSTICO] Falha no arquivo alternativo: EEXIST: file already exists, mkdir 'C:\\Users\\phil\\AppData\\Local\\Packages\\sandbox.{18dedc38-4a31-436a-b60e-ee83bbdb88c9}\\AC\\Temp\\pdv-tests-l93GW3\\blocked-fallback'
+# Subtest: diagnóstico protege segredos em campos, texto livre, pilha e causas
+ok 1 - diagnóstico protege segredos em campos, texto livre, pilha e causas
+  ---
+  duration_ms: 4.6141
+  ...
+# Subtest: contextos circulares, BigInt e listas extensas não perdem o erro
+ok 2 - contextos circulares, BigInt e listas extensas não perdem o erro
+  ---
+  duration_ms: 2.6134
+  ...
+# Subtest: registro respeita 32 KB também com Unicode e conserva mensagem e metadados de versão
+ok 3 - registro respeita 32 KB também com Unicode e conserva mensagem e metadados de versão
+  ---
+  duration_ms: 2.6066
+  ...
+# Subtest: mestre é persistido sem violar chave estrangeira e sem atribuição a operador falso
+ok 4 - mestre é persistido sem violar chave estrangeira e sem atribuição a operador falso
+  ---
+  duration_ms: 2.2125
+  ...
+# Subtest: arquivo alternativo sanitizado tem rotação e resultado explícito de gravação
+ok 5 - arquivo alternativo sanitizado tem rotação e resultado explícito de gravação
+  ---
+  duration_ms: 346.3965
+  ...
+# Subtest: repetições agrupam por ator e sessão durante janela limitada
+ok 6 - repetições agrupam por ator e sessão durante janela limitada
+  ---
+  duration_ms: 6.1455
+  ...
+# Subtest: filtro crediário e paginação retornam somente registros correspondentes
+ok 7 - filtro crediário e paginação retornam somente registros correspondentes
+  ---
+  duration_ms: 81.1719
+  ...
+# Subtest: rastreamento é indicado apenas quando existe; auditoria auth usa módulo e nível próprios
+ok 8 - rastreamento é indicado apenas quando existe; auditoria auth usa módulo e nível próprios
+  ---
+  duration_ms: 5.3149
+  ...
+# Subtest: validação comum é aviso e parâmetros selecionados não copiam formulário
+ok 9 - validação comum é aviso e parâmetros selecionados não copiam formulário
+  ---
+  duration_ms: 0.8298
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1558.3836

@@ -1,0 +1,109 @@
+
+> pdv-sistema@1.2.4 test
+> node scripts/run_tests.cjs tests/customization_preservation.test.js tests/patchService.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: tema padrão fica salvo e mudanças futuras dos padrões não trocam o nome existente
+ok 1 - tema padrão fica salvo e mudanças futuras dos padrões não trocam o nome existente
+  ---
+  duration_ms: 29.0634
+  ...
+# Subtest: configuração parcial é congelada sem trocar campos existentes e subtítulo vazio
+ok 2 - configuração parcial é congelada sem trocar campos existentes e subtítulo vazio
+  ---
+  duration_ms: 13.4401
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [CUSTOMIZATION_GET_ERROR] Expected property name or '}' in JSON at position 1 (line 1 column 2)
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: patch mantém a identidade mesmo se uma migração tentar redefini-la
+ok 3 - patch mantém a identidade mesmo se uma migração tentar redefini-la
+  ---
+  duration_ms: 128.7504
+  ...
+# Subtest: pré-instalação preserva o padrão da versão antiga antes de atualizar código
+ok 4 - pré-instalação preserva o padrão da versão antiga antes de atualizar código
+  ---
+  duration_ms: 473.9256
+  ...
+# Subtest: pré-instalação mantém nome salvo diferente do padrão e rejeita configuração corrompida
+ok 5 - pré-instalação mantém nome salvo diferente do padrão e rejeita configuração corrompida
+  ---
+  duration_ms: 1173.7326
+  ...
+# Subtest: patch preserva toda a personalização e os bytes de imagens e fontes, atualizando somente código e assets ausentes
+ok 6 - patch preserva toda a personalização e os bytes de imagens e fontes, atualizando somente código e assets ausentes
+  ---
+  duration_ms: 283.8795
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: PatchService: Atualizações Incrementais sem Perda de Dados
+    # Subtest: 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+    ok 1 - 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+      ---
+      duration_ms: 58.7578
+      ...
+    # Subtest: 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+    ok 2 - 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+      ---
+      duration_ms: 35.7152
+      ...
+    # Subtest: 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+    ok 3 - 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+      ---
+      duration_ms: 57.2988
+      ...
+    # Subtest: 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+    ok 4 - 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+      ---
+      duration_ms: 1.3467
+      ...
+    # Subtest: 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+    ok 5 - 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+      ---
+      duration_ms: 2.3796
+      ...
+    1..5
+ok 7 - PatchService: Atualizações Incrementais sem Perda de Dados
+  ---
+  duration_ms: 221.3419
+  type: 'suite'
+  ...
+1..7
+# tests 11
+# suites 1
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3162.0417

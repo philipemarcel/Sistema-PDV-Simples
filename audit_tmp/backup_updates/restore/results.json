@@ -1,0 +1,13 @@
+{
+  "original": 1,
+  "restoreError": "no such column: username",
+  "categoryRowsAfter": 0,
+  "userColumnsAfter": [
+    "id"
+  ],
+  "integrityAfter": [
+    {
+      "integrity_check": "ok"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "firstDatabaseIntegrity": {
+    "schema": [
+      {
+        "integrity_check": "ok"
+      }
+    ],
+    "foreignKeys": []
+  },
+  "secondDatabaseIntegrity": {
+    "schema": [
+      {
+        "integrity_check": "ok"
+      }
+    ],
+    "foreignKeys": []
+  },
+  "results": [
+    {
+      "id": "quantidade_fracionaria",
+      "expected": "Recusar 1.75 unidades sem alterar estoque",
+      "issue": true,
+      "input": 1.75,
+      "recorded": 1,
+      "stockDelta": 1
+    },
+    {
+      "id": "preco_nao_finito",
+      "expected": "Recusar preço infinito no cadastro",
+      "issue": true,
+      "stored": "Infinity"
+    },
+    {
+      "id": "taxa_cartao_sem_cartao",
+      "expected": "Recusar taxa de cartão quando o pagamento é exclusivamente PIX",
+      "issue": true,
+      "method": "PIX",
+      "total": 12,
+      "cardFee": 2,
+      "storeRevenue": 10
+    },
+    {
+      "id": "desconto_apos_reducao_e_retorno",
+      "expected": "Restaurar o total de R$29,00 ao voltar de 3 para 1 e depois 3 unidades",
+      "issue": true,
+      "before": 29,
+      "after": 29.01,
+      "discount": 0.99
+    },
+    {
+      "id": "cache_categorias_apos_troca_banco",
+      "expected": "Não devolver categorias do banco anterior",
+      "issue": true,
+      "first": [
+        "Integridade"
+      ],
+      "second": [
+        "Integridade"
+      ]
+    }
+  ]
+}

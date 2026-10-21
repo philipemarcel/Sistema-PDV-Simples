@@ -1,0 +1,97 @@
+
+> pdv-sistema@1.2.2 test
+> node scripts/run_tests.cjs tests/diagnostics.test.js tests/diagnostics_ui.test.js
+
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DIAGNOSTICO] Não foi possível salvar o registro no banco nem no arquivo alternativo.
+# Subtest: diagnóstico protege segredos em campos, texto livre, pilha e causas
+ok 1 - diagnóstico protege segredos em campos, texto livre, pilha e causas
+  ---
+  duration_ms: 3.9591
+  ...
+# Subtest: contextos circulares, BigInt e listas extensas não perdem o erro
+ok 2 - contextos circulares, BigInt e listas extensas não perdem o erro
+  ---
+  duration_ms: 2.6087
+  ...
+# Subtest: registro respeita 32 KB também com Unicode e conserva mensagem e metadados de versão
+ok 3 - registro respeita 32 KB também com Unicode e conserva mensagem e metadados de versão
+  ---
+  duration_ms: 2.0023
+  ...
+# Subtest: mestre é persistido sem violar chave estrangeira e sem atribuição a operador falso
+ok 4 - mestre é persistido sem violar chave estrangeira e sem atribuição a operador falso
+  ---
+  duration_ms: 2.7088
+  ...
+# Subtest: arquivo alternativo sanitizado tem rotação e resultado explícito de gravação
+not ok 5 - arquivo alternativo sanitizado tem rotação e resultado explícito de gravação
+  ---
+  duration_ms: 8.1318
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\tests\\diagnostics.test.js:40:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + null
+    - 'arquivo'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'arquivo'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/phil/Documents/Nova%20pasta/tests/diagnostics.test.js:43:30)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:526:18)
+    Test.postRun (node:internal/test_runner/test:889:19)
+    Test.run (node:internal/test_runner/test:835:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: repetições agrupam por ator e sessão durante janela limitada
+ok 6 - repetições agrupam por ator e sessão durante janela limitada
+  ---
+  duration_ms: 5.658
+  ...
+# Subtest: filtro crediário e paginação retornam somente registros correspondentes
+ok 7 - filtro crediário e paginação retornam somente registros correspondentes
+  ---
+  duration_ms: 65.7656
+  ...
+# Subtest: rastreamento é indicado apenas quando existe; auditoria auth usa módulo e nível próprios
+ok 8 - rastreamento é indicado apenas quando existe; auditoria auth usa módulo e nível próprios
+  ---
+  duration_ms: 3.5689
+  ...
+# Subtest: validação comum é aviso e parâmetros selecionados não copiam formulário
+ok 9 - validação comum é aviso e parâmetros selecionados não copiam formulário
+  ---
+  duration_ms: 0.9565
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: diagnósticos no Electron: falhas, autoria, sigilo, modais e paginação
+ok 10 - diagnósticos no Electron: falhas, autoria, sigilo, modais e paginação
+  ---
+  duration_ms: 6354.8051
+  ...
+# Subtest: falha de inicialização é preservada fora do SQLite antes de abrir a interface
+ok 11 - falha de inicialização é preservada fora do SQLite antes de abrir a interface
+  ---
+  duration_ms: 698.5797
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 10
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7649.8154

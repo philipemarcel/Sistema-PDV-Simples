@@ -1,3 +1,4 @@
+import {DiagnosticLogger, auditClassification} from './diagnosticLogger.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { getDatabase } from '../config/database.js';
@@ -105,14 +106,9 @@ export class AuthService {
   }
 
   logAudit(usuarioId, acao, detalhes = null, ip = null) {
-    try {
-      const stmt = this.db.prepare(`
-        INSERT INTO auditoria_logs (usuario_id, acao, detalhes, ip)
-        VALUES (?, ?, ?, ?)
-      `);
-      stmt.run(usuarioId, acao, detalhes, ip);
-    } catch (err) {
-      console.error('[AUDIT_ERROR]', err.message);
-    }
+    this._diagnostics ||= new DiagnosticLogger({getDatabase:()=>this.db});
+    return this._diagnostics.logEvent({...auditClassification(acao),usuarioId,acao,ip,
+      mensagem:typeof detalhes==='string'?detalhes:null,
+      contexto:detalhes && typeof detalhes==='object'?detalhes:null});
   }
 }

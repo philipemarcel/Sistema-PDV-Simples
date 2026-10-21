@@ -1,0 +1,354 @@
+TAP version 13
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js
+not ok 1 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js
+  ---
+  duration_ms: 584.5348
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\auth.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# Subtest: BackupService: Geração e Restauração de Cópia de Segurança
+    # Subtest: Deve gerar arquivo de backup com manifesto e estatísticas
+    ok 1 - Deve gerar arquivo de backup com manifesto e estatísticas
+      ---
+      duration_ms: 57.5364
+      ...
+    # Subtest: Deve restaurar os dados sobrescrevendo alterações posteriores
+    ok 2 - Deve restaurar os dados sobrescrevendo alterações posteriores
+      ---
+      duration_ms: 77.2849
+      ...
+    # Subtest: Deve rejeitar arquivos inexistentes ou corrompidos
+    ok 3 - Deve rejeitar arquivos inexistentes ou corrompidos
+      ---
+      duration_ms: 5.0824
+      ...
+    1..3
+ok 2 - BackupService: Geração e Restauração de Cópia de Segurança
+  ---
+  duration_ms: 166.9619
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: CustomizationService: Gestão Visual, Extração de Cores e WCAG
+    # Subtest: Deve retornar a configuração padrão quando nada foi alterado
+    ok 1 - Deve retornar a configuração padrão quando nada foi alterado
+      ---
+      duration_ms: 0.9583
+      ...
+    # Subtest: Deve salvar nova personalização e garantir calibração de contraste WCAG AA no texto
+    ok 2 - Deve salvar nova personalização e garantir calibração de contraste WCAG AA no texto
+      ---
+      duration_ms: 0.8598
+      ...
+    # Subtest: Deve gerar paleta harmônica completa calibrada a partir de uma cor primária
+    ok 3 - Deve gerar paleta harmônica completa calibrada a partir de uma cor primária
+      ---
+      duration_ms: 0.3154
+      ...
+    # Subtest: Deve extrair cores predominantes de uma imagem de logo
+    ok 4 - Deve extrair cores predominantes de uma imagem de logo
+      ---
+      duration_ms: 22.3115
+      ...
+    # Subtest: Deve restaurar o tema para o padrão original de fábrica
+    ok 5 - Deve restaurar o tema para o padrão original de fábrica
+      ---
+      duration_ms: 0.4109
+      ...
+    1..5
+ok 3 - CustomizationService: Gestão Visual, Extração de Cores e WCAG
+  ---
+  duration_ms: 29.5876
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js
+not ok 4 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js
+  ---
+  duration_ms: 556.9253
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\inventory.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: PatchService: Atualizações Incrementais sem Perda de Dados
+    # Subtest: 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+    ok 1 - 1. Deve gerar um pacote de patch (.phypatch) compacto contendo apenas arquivos de código
+      ---
+      duration_ms: 29.6768
+      ...
+    # Subtest: 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+    ok 2 - 2. Deve inspecionar e validar integridade do patch sem aplicá-lo
+      ---
+      duration_ms: 15.2719
+      ...
+    # Subtest: 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+    ok 3 - 3. Deve aplicar o patch atualizando o código e gerando backup preventivo
+      ---
+      duration_ms: 15.5618
+      ...
+    # Subtest: 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+    ok 4 - 4. GARANTIA CRÍTICA: Dados do SQLite e Personalização Visual permanecem 100% intactos após o patch
+      ---
+      duration_ms: 0.4789
+      ...
+    # Subtest: 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+    ok 5 - 5. Deve registrar o patch aplicado no histórico e atualizar versão do sistema
+      ---
+      duration_ms: 1.9679
+      ...
+    1..5
+ok 5 - PatchService: Atualizações Incrementais sem Perda de Dados
+  ---
+  duration_ms: 95.4963
+  type: 'suite'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js
+not ok 6 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js
+  ---
+  duration_ms: 559.9369
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\reports_promotions.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# node:internal/modules/esm/resolve:283
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\src\\app.js' imported from C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:283:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:959:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1195:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:642:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:591:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:574:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:236:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:130:49) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/test_project/src/app.js'
+# }
+# Node.js v20.19.1
+# Subtest: C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js
+not ok 7 - C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js
+  ---
+  duration_ms: 559.8876
+  location: 'C:\\Users\\phil\\Documents\\Nova pasta\\audit_tmp\\test_project\\tests\\sales.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: Relatório de Movimentações de Estoque (Entradas & Saídas)
+    # Subtest: 1. Deve listar todas as movimentações de estoque com KPIs consolidados
+    ok 1 - 1. Deve listar todas as movimentações de estoque com KPIs consolidados
+      ---
+      duration_ms: 1.4869
+      ...
+    # Subtest: 2. Deve filtrar corretamente apenas ENTRADAS de estoque
+    ok 2 - 2. Deve filtrar corretamente apenas ENTRADAS de estoque
+      ---
+      duration_ms: 0.6546
+      ...
+    # Subtest: 3. Deve filtrar corretamente apenas SAÍDAS de estoque
+    ok 3 - 3. Deve filtrar corretamente apenas SAÍDAS de estoque
+      ---
+      duration_ms: 0.6875
+      ...
+    # Subtest: 4. Deve filtrar especificamente por SAÍDA POR VENDA (PDV)
+    ok 4 - 4. Deve filtrar especificamente por SAÍDA POR VENDA (PDV)
+      ---
+      duration_ms: 0.7161
+      ...
+    # Subtest: 5. Deve filtrar especificamente por SAÍDA MANUAL (Ajuste / Baixa)
+    ok 5 - 5. Deve filtrar especificamente por SAÍDA MANUAL (Ajuste / Baixa)
+      ---
+      duration_ms: 0.7915
+      ...
+    # Subtest: 6. Deve filtrar por busca textual (nome do produto ou código)
+    ok 6 - 6. Deve filtrar por busca textual (nome do produto ou código)
+      ---
+      duration_ms: 0.9165
+      ...
+    # Subtest: 7. Deve carregar detalhes completos de uma movimentação com dados de Venda vinculada
+    ok 7 - 7. Deve carregar detalhes completos de uma movimentação com dados de Venda vinculada
+      ---
+      duration_ms: 0.9083
+      ...
+    # Subtest: 8. Deve exportar extrato de movimentações em CSV formatado com BOM UTF-8
+    ok 8 - 8. Deve exportar extrato de movimentações em CSV formatado com BOM UTF-8
+      ---
+      duration_ms: 17.3858
+      ...
+    1..8
+ok 8 - Relatório de Movimentações de Estoque (Entradas & Saídas)
+  ---
+  duration_ms: 29.0139
+  type: 'suite'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# Subtest: Visão Geral do Estoque e Panorama por Categorias
+    # Subtest: deve retornar a estrutura completa de totais, categorias e produtos
+    ok 1 - deve retornar a estrutura completa de totais, categorias e produtos
+      ---
+      duration_ms: 1.3401
+      ...
+    # Subtest: deve calcular corretamente a quantidade de unidades físicas por categoria
+    ok 2 - deve calcular corretamente a quantidade de unidades físicas por categoria
+      ---
+      duration_ms: 0.6455
+      ...
+    # Subtest: deve contabilizar alertas de estoque esgotado e estoque baixo nos totais
+    ok 3 - deve contabilizar alertas de estoque esgotado e estoque baixo nos totais
+      ---
+      duration_ms: 0.441
+      ...
+    # Subtest: deve manter o alias getStockMetrics() compatível com getInventoryMetrics()
+    ok 4 - deve manter o alias getStockMetrics() compatível com getInventoryMetrics()
+      ---
+      duration_ms: 0.2973
+      ...
+    1..4
+ok 9 - Visão Geral do Estoque e Panorama por Categorias
+  ---
+  duration_ms: 7.7951
+  type: 'suite'
+  ...
+# [DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+# [DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+# [SEED] Usuários padrão criados: admin e caixa1
+# [AUDIT_LOG ERRO] [AUTH] LOGIN_GERENCIADOR_FALHA: Senha mestre incorreta fornecida.
+# [AUDIT_LOG ERRO] [AUTH] LOGIN_GERENCIADOR_FALHA: Tentativa de login com usuário desconhecido: usuario_inexistente
+# [AUDIT_LOG ERRO] [PDV] FALHA_PROCESSAR_VENDA: Erro ao processar checkout para cliente teste
+# Subtest: SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+    # Subtest: 1. Credenciais Master e Isolamento da tabela de operadores
+    ok 1 - 1. Credenciais Master e Isolamento da tabela de operadores
+      ---
+      duration_ms: 0.9529
+      ...
+    # Subtest: 2. Autenticação Master com sucesso e falhas
+    ok 2 - 2. Autenticação Master com sucesso e falhas
+      ---
+      duration_ms: 201.3363
+      ...
+    # Subtest: 3. Atualização da Senha Mestre do Gerenciador
+    ok 3 - 3. Atualização da Senha Mestre do Gerenciador
+      ---
+      duration_ms: 557.9361
+      ...
+    # Subtest: 4. Licença do Sistema: Leitura e Ativação
+    ok 4 - 4. Licença do Sistema: Leitura e Ativação
+      ---
+      duration_ms: 0.5993
+      ...
+    # Subtest: 5. Rotina de Backup: Consulta e Configuração
+    ok 5 - 5. Rotina de Backup: Consulta e Configuração
+      ---
+      duration_ms: 0.6281
+      ...
+    # Subtest: 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+    ok 6 - 6. Logs Forenses do Sistema, Rastreio de Erros e Sanitização
+      ---
+      duration_ms: 2.8378
+      ...
+    # Subtest: 7. Diagnósticos do Sistema
+    ok 7 - 7. Diagnósticos do Sistema
+      ---
+      duration_ms: 1.3229
+      ...
+    1..7
+ok 10 - SystemManagerService: Acesso Mestre, Licença, Rotinas de Backup e Logs
+  ---
+  duration_ms: 852.0591
+  ...
+1..10
+# tests 39
+# suites 3
+# pass 35
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6927.7302

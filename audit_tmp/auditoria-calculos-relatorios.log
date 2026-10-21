@@ -1,0 +1,299 @@
+
+[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...
+[DB MIGRATION] Tabela devolucoes atualizada com ON DELETE SET NULL.
+[SEED] Usuários padrão criados: admin e caixa1
+{
+  "passed": 31,
+  "divergences": 15,
+  "checks": [
+    {
+      "name": "Resumo: bruto",
+      "expected": 3000,
+      "actual": 3000,
+      "ok": true
+    },
+    {
+      "name": "Resumo: descontos",
+      "expected": 100,
+      "actual": 100,
+      "ok": true
+    },
+    {
+      "name": "Resumo: acréscimo loja",
+      "expected": 300,
+      "actual": 300,
+      "ok": true
+    },
+    {
+      "name": "Resumo: taxa cartão",
+      "expected": 200,
+      "actual": 200,
+      "ok": true
+    },
+    {
+      "name": "Resumo: total transacionado",
+      "expected": 3400,
+      "actual": 3400,
+      "ok": true
+    },
+    {
+      "name": "Resumo: líquido loja",
+      "expected": 3200,
+      "actual": 3200,
+      "ok": true
+    },
+    {
+      "name": "CMV histórico",
+      "expected": 1200,
+      "actual": 1200,
+      "ok": true
+    },
+    {
+      "name": "Lucro geral",
+      "expected": 2000,
+      "actual": 2000,
+      "ok": true
+    },
+    {
+      "name": "Margem geral",
+      "expected": 62.5,
+      "actual": 62.5,
+      "ok": true
+    },
+    {
+      "name": "Markup geral",
+      "expected": 166.7,
+      "actual": 166.7,
+      "ok": true
+    },
+    {
+      "name": "Ticket médio líquido",
+      "expected": 1600,
+      "actual": 1600,
+      "ok": true
+    },
+    {
+      "name": "Produtos: receita fecha com resumo",
+      "expected": 3200,
+      "actual": 2900,
+      "ok": false
+    },
+    {
+      "name": "Produtos: lucro fecha com resumo",
+      "expected": 2000,
+      "actual": 1700,
+      "ok": false
+    },
+    {
+      "name": "Categorias: receita fecha com resumo",
+      "expected": 3200,
+      "actual": 2900,
+      "ok": false
+    },
+    {
+      "name": "Categorias: participação total",
+      "expected": 100,
+      "actual": 90.6,
+      "ok": false
+    },
+    {
+      "name": "Distribuição real dos meios",
+      "expected": {
+        "CARTAO_CREDITO": 20,
+        "DINHEIRO": 4,
+        "PIX": 10
+      },
+      "actual": {
+        "MULTIPLO": 24,
+        "PIX": 10
+      },
+      "ok": false
+    },
+    {
+      "name": "Parcelamento inclui cartão em venda mista",
+      "expected": [
+        {
+          "parcelas": 4,
+          "quantidade": 1,
+          "valor_total": 20
+        }
+      ],
+      "actual": [],
+      "ok": false
+    },
+    {
+      "name": "Percentual usa a mesma base do valor exibido",
+      "expected": 29.4,
+      "actual": 31.3,
+      "ok": false
+    },
+    {
+      "name": "UI: resumo líquido",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "UI: lucro geral do modal",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "UI: comprovante contém valores da venda",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "UI: parcelamento misto visível",
+      "expected": false,
+      "actual": true,
+      "ok": false
+    },
+    {
+      "name": "UI: data do comprovante corresponde ao horário local",
+      "expected": true,
+      "actual": false,
+      "ok": false
+    },
+    {
+      "name": "Preço médio ponderado pelas unidades",
+      "expected": 1900,
+      "actual": 1500,
+      "ok": false
+    },
+    {
+      "name": "Custo médio ponderado pelas unidades",
+      "expected": 850,
+      "actual": 850,
+      "ok": true
+    },
+    {
+      "name": "CMV com mudança de custo",
+      "expected": 8500,
+      "actual": 8500,
+      "ok": true
+    },
+    {
+      "name": "Timeline personalizada mantém os dois dias",
+      "expected": 2,
+      "actual": 1,
+      "ok": false
+    },
+    {
+      "name": "Timeline preserva soma das vendas",
+      "expected": 2000,
+      "actual": 2000,
+      "ok": true
+    },
+    {
+      "name": "Paginação: total de vendas",
+      "expected": 201,
+      "actual": 201,
+      "ok": true
+    },
+    {
+      "name": "Paginação: primeira página",
+      "expected": 50,
+      "actual": 50,
+      "ok": true
+    },
+    {
+      "name": "Modal bruto: todas as vendas",
+      "expected": 201,
+      "actual": 200,
+      "ok": false
+    },
+    {
+      "name": "Modal bruto: todas as vendas com desconto",
+      "expected": 1,
+      "actual": 0,
+      "ok": false
+    },
+    {
+      "name": "Modal bruto: todas as vendas com acréscimo",
+      "expected": 201,
+      "actual": 200,
+      "ok": false
+    },
+    {
+      "name": "CSV do serviço exporta tudo",
+      "expected": 201,
+      "actual": 201,
+      "ok": true
+    },
+    {
+      "name": "UI: botão Exportar inclui todas as vendas",
+      "expected": 201,
+      "actual": 100,
+      "ok": false
+    },
+    {
+      "name": "Crediário: parcelas somam total",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Crediário: faturamento inclui valor contratado",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Baixa de parcela não duplica faturamento",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Pedido editado atualiza o relatório",
+      "expected": 967,
+      "actual": 967,
+      "ok": true
+    },
+    {
+      "name": "Estorno: não subtrai a mesma venda duas vezes",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Estorno: valor auditado separado",
+      "expected": 1000,
+      "actual": 1000,
+      "ok": true
+    },
+    {
+      "name": "Estorno: quantidade concluída",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Relatório de vendas mantém custo histórico após recadastro",
+      "expected": 1200,
+      "actual": 1200,
+      "ok": true
+    },
+    {
+      "name": "Filtro de estoque: tabela respeita busca",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "Integridade SQLite",
+      "expected": "ok",
+      "actual": "ok",
+      "ok": true
+    },
+    {
+      "name": "Chaves estrangeiras",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    }
+  ]
+}

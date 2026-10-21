@@ -36,11 +36,13 @@ CREATE TABLE IF NOT EXISTS produtos (
     preco_custo REAL NOT NULL DEFAULT 0.0 CHECK (preco_custo >= 0),
     preco_venda REAL NOT NULL CHECK (preco_venda >= 0),
     imagem_path TEXT,
+    data_validade TEXT,
     ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
 );
+CREATE INDEX IF NOT EXISTS idx_produtos_validade ON produtos(data_validade);
 
 -- 4. HISTÓRICO DE MOVIMENTAÇÕES DE ESTOQUE
 CREATE TABLE IF NOT EXISTS movimentacoes_estoque (
@@ -84,7 +86,11 @@ CREATE TABLE IF NOT EXISTS itens_venda (
     produto_id TEXT NOT NULL,
     quantidade INTEGER NOT NULL CHECK (quantidade > 0),
     preco_unitario REAL NOT NULL CHECK (preco_unitario >= 0),
+    preco_custo_unitario REAL CHECK (preco_custo_unitario >= 0),
+    custo_historico_estimado INTEGER NOT NULL DEFAULT 0 CHECK (custo_historico_estimado IN (0, 1)),
     desconto_aplicado REAL NOT NULL DEFAULT 0.0 CHECK (desconto_aplicado >= 0),
+    desconto_base_centavos INTEGER CHECK (desconto_base_centavos >= 0),
+    quantidade_base_desconto INTEGER CHECK (quantidade_base_desconto > 0),
     subtotal REAL NOT NULL CHECK (subtotal >= 0),
     FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE CASCADE,
     FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE RESTRICT
@@ -136,6 +142,7 @@ CREATE TABLE IF NOT EXISTS venda_pagamentos (
     forma_pagamento TEXT NOT NULL CHECK (forma_pagamento IN ('DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'CREDITO_LOJA')),
     valor REAL NOT NULL CHECK (valor > 0),
     parcelas INTEGER NOT NULL DEFAULT 1,
+    a_prazo INTEGER CHECK (a_prazo IN (0, 1)),
     FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE CASCADE
 );
 
@@ -148,9 +155,11 @@ CREATE TABLE IF NOT EXISTS parcelas_credito (
     total_parcelas INTEGER NOT NULL,
     valor REAL NOT NULL CHECK (valor > 0),
     data_vencimento DATE NOT NULL,
-    status TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE', 'PAGA', 'ATRASADA')),
+    status TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE', 'PAGA', 'ATRASADA', 'CANCELADA')),
     data_pagamento DATETIME,
     usuario_baixa_id INTEGER,
+    venda_pagamento_id INTEGER REFERENCES venda_pagamentos(id) ON DELETE SET NULL,
+    substituida_edicao_id INTEGER REFERENCES venda_edicoes(id),
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
     FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT,
@@ -209,4 +218,28 @@ CREATE TABLE IF NOT EXISTS configuracoes (
     chave TEXT PRIMARY KEY,
     valor TEXT NOT NULL,
     atualizado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS venda_requisicoes (
+    chave TEXT PRIMARY KEY,
+    usuario_id INTEGER,
+    request_hash TEXT NOT NULL,
+    venda_id INTEGER NOT NULL,
+    resposta TEXT NOT NULL,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+    FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS venda_edicoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    venda_id INTEGER NOT NULL REFERENCES vendas(id) ON DELETE RESTRICT,
+    usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    operador_nome TEXT,
+    motivo TEXT NOT NULL,
+    versao_anterior TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    antes_json TEXT NOT NULL,
+    depois_json TEXT NOT NULL,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(venda_id, versao_anterior)
 );

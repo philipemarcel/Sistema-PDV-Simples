@@ -1,0 +1,9 @@
+[PATCH_APPLY] Arquivo declarado no manifesto não encontrado no zip: src/not-there.js
+[PATCH_APPLY_ERROR] SqliteError: near "INVALID": syntax error
+    at Database.exec (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\methods\wrappers.js:9:14)
+    at file:///C:/Users/phil/Documents/Nova%20pasta/src/services/patchService.js:332:18
+    at sqliteTransaction (C:\Users\phil\Documents\Nova pasta\node_modules\better-sqlite3\lib\methods\transaction.js:65:24)
+    at PatchService.applyPatch (file:///C:/Users/phil/Documents/Nova%20pasta/src/services/patchService.js:335:11)
+    at async file:///C:/Users/phil/Documents/Nova%20pasta/audit_tmp/backup_updates/reproduce.mjs:45:7 {
+  code: 'SQLITE_ERROR'
+}
