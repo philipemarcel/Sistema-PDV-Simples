@@ -57,6 +57,39 @@ export function computeProductValidityInfo(dataValidade, refDate = new Date()) {
   };
 }
 
+export function computeProductInstallmentInfo(product = {}) {
+  const rawParcelas = product.parcelas_prazo;
+  const rawValorParcela = product.valor_parcela_prazo;
+
+  const parcelas = rawParcelas !== null && rawParcelas !== undefined && rawParcelas !== ''
+    ? parseInt(rawParcelas, 10)
+    : null;
+  const valorParcelaNum = rawValorParcela !== null && rawValorParcela !== undefined && rawValorParcela !== ''
+    ? Number(rawValorParcela)
+    : null;
+
+  if (!parcelas || isNaN(parcelas) || parcelas < 1 || !valorParcelaNum || isNaN(valorParcelaNum) || valorParcelaNum <= 0) {
+    return {
+      parcelas_prazo: null,
+      valor_parcela_prazo: null,
+      preco_prazo_total: null,
+      acrescimo_prazo_unitario: 0
+    };
+  }
+
+  const valorParcelaCents = Math.round((valorParcelaNum + Number.EPSILON) * 100);
+  const precoPrazoTotalCents = valorParcelaCents * parcelas;
+  const precoVendaCents = Math.round(((Number(product.preco_venda) || 0) + Number.EPSILON) * 100);
+  const acrescimoUnitarioCents = Math.max(0, precoPrazoTotalCents - precoVendaCents);
+
+  return {
+    parcelas_prazo: parcelas,
+    valor_parcela_prazo: fromCents(valorParcelaCents),
+    preco_prazo_total: fromCents(precoPrazoTotalCents),
+    acrescimo_prazo_unitario: fromCents(acrescimoUnitarioCents)
+  };
+}
+
 export class ProductService {
   constructor(db = null) {
     this._customDb = db;
@@ -64,6 +97,30 @@ export class ProductService {
 
   get db() {
     return this._customDb || getDatabase();
+  }
+
+  normalizeInstallmentOption(parcelasRaw, valorParcelaRaw) {
+    const isParcelasEmpty = parcelasRaw === undefined || parcelasRaw === null || String(parcelasRaw).trim() === '' || Number(parcelasRaw) === 0;
+    const isValorEmpty = valorParcelaRaw === undefined || valorParcelaRaw === null || String(valorParcelaRaw).trim() === '' || Number(valorParcelaRaw) === 0;
+
+    if (isParcelasEmpty && isValorEmpty) {
+      return { parcelas_prazo: null, valor_parcela_prazo: null };
+    }
+
+    if (isParcelasEmpty || isValorEmpty) {
+      throw new Error('Para configurar o valor a prazo, informe tanto a quantidade de parcelas quanto o valor da parcela (ou deixe ambos em branco).');
+    }
+
+    const parcelas = positiveInteger(parcelasRaw, 'Quantidade de parcelas a prazo');
+    const valorParcela = priceValue(valorParcelaRaw, 'Valor da parcela a prazo');
+    if (valorParcela <= 0) {
+      throw new Error('O valor da parcela a prazo deve ser maior que zero.');
+    }
+
+    return {
+      parcelas_prazo: parcelas,
+      valor_parcela_prazo: valorParcela
+    };
   }
 
   normalizeExpirationDate(raw) {
@@ -92,11 +149,16 @@ export class ProductService {
   _enrichProductValidity(product, refDate = new Date()) {
     if (!product) return product;
     const info = computeProductValidityInfo(product.data_validade, refDate);
+    const installmentInfo = computeProductInstallmentInfo(product);
     return {
       ...product,
       data_validade: info.data_validade,
       status_validade: info.status_validade,
-      dias_para_vencer: info.dias_para_vencer
+      dias_para_vencer: info.dias_para_vencer,
+      parcelas_prazo: installmentInfo.parcelas_prazo,
+      valor_parcela_prazo: installmentInfo.valor_parcela_prazo,
+      preco_prazo_total: installmentInfo.preco_prazo_total,
+      acrescimo_prazo_unitario: installmentInfo.acrescimo_prazo_unitario
     };
   }
 
@@ -114,6 +176,8 @@ export class ProductService {
         c.nome as categoria_nome,
         p.quantidade_estoque,
         p.preco_venda,
+        p.parcelas_prazo,
+        p.valor_parcela_prazo,
         p.imagem_path,
         p.data_validade,
         p.ativo
@@ -223,6 +287,8 @@ export class ProductService {
         p.quantidade_estoque, 
         p.preco_custo,
         p.preco_venda, 
+        p.parcelas_prazo,
+        p.valor_parcela_prazo,
         p.imagem_path, 
         p.data_validade,
         p.ativo, 
@@ -261,6 +327,8 @@ export class ProductService {
         p.quantidade_estoque, 
         p.preco_custo,
         p.preco_venda, 
+        p.parcelas_prazo,
+        p.valor_parcela_prazo,
         p.imagem_path, 
         p.data_validade,
         p.ativo, 
@@ -363,6 +431,8 @@ export class ProductService {
         p.quantidade_estoque, 
         p.preco_custo,
         p.preco_venda, 
+        p.parcelas_prazo,
+        p.valor_parcela_prazo,
         p.imagem_path, 
         p.data_validade,
         p.ativo
@@ -384,7 +454,7 @@ export class ProductService {
   /**
    * Cria novo produto com transação atômica registrando estoque inicial
    */
-  createProduct({ id, nome, categoria_id, quantidade_estoque = 0, preco_custo = 0, preco_venda, imagem_path = null, data_validade = null, ativo = 1, usuario_id }) {
+  createProduct({ id, nome, categoria_id, quantidade_estoque = 0, preco_custo = 0, preco_venda, parcelas_prazo = null, valor_parcela_prazo = null, imagem_path = null, data_validade = null, ativo = 1, usuario_id }) {
     const cleanId = id !== undefined && id !== null ? String(id).trim() : '';
     if (!cleanId) {
       throw new Error('O código de barras ou SKU (ID) do item é obrigatório.');
@@ -401,6 +471,7 @@ export class ProductService {
     const qtdInicial = nonNegativeInteger(quantidade_estoque, 'Quantidade inicial');
 
     const validadeNorm = this.normalizeExpirationDate(data_validade) ?? null;
+    const installmentNorm = this.normalizeInstallmentOption(parcelas_prazo, valor_parcela_prazo);
 
     // Valida se já existe um produto com este ID único
     const existing = this.db.prepare('SELECT id FROM produtos WHERE id = ?').get(cleanId);
@@ -422,9 +493,9 @@ export class ProductService {
       // 1. Insere o produto
       try {
         this.db.prepare(`
-          INSERT INTO produtos (id, nome, categoria_id, quantidade_estoque, preco_custo, preco_venda, imagem_path, data_validade, ativo)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(cleanId, cleanNome, categoria_id, qtdInicial, custo, preco, imagem_path, validadeNorm, isAtivo);
+          INSERT INTO produtos (id, nome, categoria_id, quantidade_estoque, preco_custo, preco_venda, parcelas_prazo, valor_parcela_prazo, imagem_path, data_validade, ativo)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(cleanId, cleanNome, categoria_id, qtdInicial, custo, preco, installmentNorm.parcelas_prazo, installmentNorm.valor_parcela_prazo, imagem_path, validadeNorm, isAtivo);
       } catch (err) {
         if (err.message.includes('UNIQUE constraint failed: produtos.id') || err.message.includes('PRIMARY KEY')) {
           throw new Error(`Já existe um produto cadastrado com o código/SKU "${cleanId}".`);
@@ -448,7 +519,7 @@ export class ProductService {
   /**
    * Atualiza informações cadastrais do produto
    */
-  updateProduct(id, { nome, categoria_id, preco_custo, preco_venda, imagem_path, data_validade, ativo }) {
+  updateProduct(id, { nome, categoria_id, preco_custo, preco_venda, parcelas_prazo, valor_parcela_prazo, imagem_path, data_validade, ativo }) {
     const product = this.getProductById(id);
     if (!product) {
       throw new Error('Produto não encontrado.');
@@ -462,6 +533,17 @@ export class ProductService {
     const newValidade = data_validade !== undefined
       ? this.normalizeExpirationDate(data_validade)
       : (product.data_validade || null);
+
+    let newParcelasPrazo = product.parcelas_prazo ?? null;
+    let newValorParcelaPrazo = product.valor_parcela_prazo ?? null;
+    if (parcelas_prazo !== undefined || valor_parcela_prazo !== undefined) {
+      const pArg = parcelas_prazo !== undefined ? parcelas_prazo : product.parcelas_prazo;
+      const vArg = valor_parcela_prazo !== undefined ? valor_parcela_prazo : product.valor_parcela_prazo;
+      const installmentNorm = this.normalizeInstallmentOption(pArg, vArg);
+      newParcelasPrazo = installmentNorm.parcelas_prazo;
+      newValorParcelaPrazo = installmentNorm.valor_parcela_prazo;
+    }
+
     let newAtivo = product.ativo;
     if (ativo !== undefined && ativo !== null) {
       newAtivo = (ativo === 0 || ativo === '0' || ativo === false || ativo === 'false') ? 0 : 1;
@@ -479,9 +561,9 @@ export class ProductService {
 
     this.db.prepare(`
       UPDATE produtos
-      SET nome = ?, categoria_id = ?, preco_custo = ?, preco_venda = ?, imagem_path = ?, data_validade = ?, ativo = ?, atualizado_em = CURRENT_TIMESTAMP
+      SET nome = ?, categoria_id = ?, preco_custo = ?, preco_venda = ?, parcelas_prazo = ?, valor_parcela_prazo = ?, imagem_path = ?, data_validade = ?, ativo = ?, atualizado_em = CURRENT_TIMESTAMP
       WHERE id = ?
-    `).run(newNome, newCatId, newCusto, newPreco, newImg, newValidade, newAtivo, id);
+    `).run(newNome, newCatId, newCusto, newPreco, newParcelasPrazo, newValorParcelaPrazo, newImg, newValidade, newAtivo, id);
 
     return this.getProductById(id);
   }

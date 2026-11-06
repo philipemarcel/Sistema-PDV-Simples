@@ -141,7 +141,24 @@ contextBridge.exposeInMainWorld('api', {
   aplicarPatch: (caminho, token) => ipcRenderer.invoke('patch:aplicar', caminho, token),
   gerarPatch: (opcoes, token) => ipcRenderer.invoke('patch:gerar', opcoes, token),
   getPatchHistorico: (token) => ipcRenderer.invoke('patch:historico', token),
-  reiniciarApp: () => ipcRenderer.invoke('app:reiniciar')
+  reiniciarApp: () => ipcRenderer.invoke('app:reiniciar'),
+
+  // Atualizações Online via GitHub Releases
+  verificarAtualizacoesOnline: (opcoes) => ipcRenderer.invoke('update:check', opcoes),
+  baixarAtualizacaoOnline: (asset) => ipcRenderer.invoke('update:download', asset),
+  aplicarAtualizacaoOnline: (caminho, token) => ipcRenderer.invoke('update:apply', caminho, token),
+  getConfigAtualizacaoOnline: () => ipcRenderer.invoke('update:get-config'),
+  salvarConfigAtualizacaoOnline: (config, token) => ipcRenderer.invoke('update:save-config', config, token),
+  onUpdateAvailable: (callback) => {
+    const subscription = (event, info) => callback(info);
+    ipcRenderer.on('update:available', subscription);
+    return () => ipcRenderer.removeListener('update:available', subscription);
+  },
+  onUpdateDownloadProgress: (callback) => {
+    const subscription = (event, progresso) => callback(progresso);
+    ipcRenderer.on('update:download-progress', subscription);
+    return () => ipcRenderer.removeListener('update:download-progress', subscription);
+  }
 });
 
 

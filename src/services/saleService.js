@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { toCents, fromCents, positiveInteger, splitCents, validateCardFee } from '../utils/money.js';
+import { toCents, fromCents, positiveInteger, splitCents, allocateCents, validateCardFee } from '../utils/money.js';
 import { getDatabase } from '../config/database.js';
 import { PromotionService } from './promotionService.js';
 
@@ -14,6 +14,53 @@ export class SaleService {
   }
 
   /**
+   * Classifica automaticamente o acréscimo em Cartão vs Dinheiro/PIX/Loja
+   * com precisão em centavos.
+   */
+  classifySurcharge({ extraCents = 0, forma_pagamento, pagamentos = [] }) {
+    const extra = Math.max(0, Number(extraCents) || 0);
+    if (extra <= 0) {
+      return { cardExtra: 0, storeExtra: 0 };
+    }
+
+    if (String(forma_pagamento).startsWith('CARTAO_')) {
+      return { cardExtra: extra, storeExtra: 0 };
+    }
+
+    if (['DINHEIRO', 'PIX', 'CREDITO_LOJA'].includes(forma_pagamento)) {
+      return { cardExtra: 0, storeExtra: extra };
+    }
+
+    if (forma_pagamento === 'MULTIPLO' && Array.isArray(pagamentos) && pagamentos.length > 0) {
+      let cardWeight = 0;
+      let storeWeight = 0;
+      for (const p of pagamentos) {
+        const valCents = toCents(p.valor ?? 0, 'Pagamento');
+        if (String(p.forma_pagamento).startsWith('CARTAO_')) {
+          cardWeight += valCents;
+        } else {
+          storeWeight += valCents;
+        }
+      }
+
+      if (cardWeight > 0 && storeWeight === 0) {
+        return { cardExtra: extra, storeExtra: 0 };
+      }
+      if (storeWeight > 0 && cardWeight === 0) {
+        return { cardExtra: 0, storeExtra: extra };
+      }
+      if (cardWeight > 0 && storeWeight > 0) {
+        const [allocatedCard, allocatedStore] = allocateCents(extra, [cardWeight, storeWeight]);
+        const safeCard = Math.min(allocatedCard, cardWeight);
+        const safeStore = extra - safeCard;
+        return { cardExtra: safeCard, storeExtra: safeStore };
+      }
+    }
+
+    return { cardExtra: 0, storeExtra: extra };
+  }
+
+  /**
    * Finaliza uma venda utilizando transações atômicas ACID.
    * Em caso de qualquer erro ou estoque insuficiente, o SQLite desfaz 100%
    * das operações via Rollback automático.
@@ -21,7 +68,8 @@ export class SaleService {
   createSale(input) {
     const { usuario_id, cliente_id = null, itens = [], forma_pagamento, pagamentos = [],
       parcelas = 1, valor_pago = null, acrescimo = 0, total_acrescimo = 0,
-      acrescimo_cartao, acrescimo_loja, idempotency_key = null, a_prazo = false } = input;
+      acrescimo_cartao, acrescimo_loja, idempotency_key = null, a_prazo = false,
+      usar_preco_prazo = false } = input;
     if (!usuario_id) throw new Error('Usuário/Operador responsável pela venda é obrigatório.');
     if (!Array.isArray(itens) || !itens.length) throw new Error('A venda deve conter pelo menos um item.');
     const methods = ['DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'CREDITO_LOJA'];
@@ -53,14 +101,23 @@ export class SaleService {
         if (!item?.produto_id) throw new Error('ID do produto não informado em um dos itens.');
         const quantity = positiveInteger(item.quantidade);
         const discount = toCents(item.desconto ?? 0, 'Desconto');
-        const product = this.db.prepare('SELECT id, nome, categoria_id, preco_venda, preco_custo, quantidade_estoque, ativo FROM produtos WHERE id = ?').get(item.produto_id);
+        const product = this.db.prepare('SELECT id, nome, categoria_id, preco_venda, preco_custo, parcelas_prazo, valor_parcela_prazo, quantidade_estoque, ativo FROM produtos WHERE id = ?').get(item.produto_id);
         if (!product || product.ativo !== 1) throw new Error('Produto não encontrado ou inativo: ' + item.produto_id);
         const unit = toCents(product.preco_venda, 'Preço');
+        const prazoParcelas = product.parcelas_prazo && Number(product.parcelas_prazo) >= 1 ? Number(product.parcelas_prazo) : 0;
+        const prazoValorParcelaCents = product.valor_parcela_prazo && Number(product.valor_parcela_prazo) > 0 ? toCents(product.valor_parcela_prazo, 'Valor da parcela a prazo') : 0;
+        const unitPrazoExtra = (prazoParcelas >= 1 && prazoValorParcelaCents > 0)
+          ? Math.max(0, prazoParcelas * prazoValorParcelaCents - unit)
+          : 0;
+        const applyItemPrazo = Boolean(usar_preco_prazo || item.usar_preco_prazo);
         const effectiveDiscount = discount || toCents(this.promotionService.calculateBestDiscount(product.id, product.categoria_id, product.preco_venda).desconto) * quantity;
         if (effectiveDiscount > unit * quantity) throw new Error('O desconto não pode superar o valor do item.');
-        const row = grouped.get(product.id) || { product, quantity: 0, discount: 0, unit };
+        const row = grouped.get(product.id) || { product, quantity: 0, discount: 0, unit, prazoExtra: 0, unitPrazoExtra };
         row.quantity += quantity;
         row.discount += effectiveDiscount;
+        if (applyItemPrazo) {
+          row.prazoExtra += unitPrazoExtra * quantity;
+        }
         if (!Number.isSafeInteger(row.quantity) || !Number.isSafeInteger(row.unit * row.quantity)) throw new Error('Quantidade ou valor excede o limite permitido.');
         if (row.quantity > product.quantidade_estoque) throw new Error('Estoque insuficiente para o produto "' + product.nome + '". Solicitado: ' + row.quantity + ', Disponível em estoque: ' + product.quantidade_estoque + '.');
         grouped.set(product.id, row);
@@ -74,14 +131,24 @@ export class SaleService {
       }));
       const gross = [...grouped.values()].reduce((sum, row) => sum + row.unit * row.quantity, 0);
       const discount = [...grouped.values()].reduce((sum, row) => sum + row.discount, 0);
+      const autoPrazoExtra = [...grouped.values()].reduce((sum, row) => sum + row.prazoExtra, 0);
+
       let cardExtra = 0, storeExtra = 0;
-      if (acrescimo_cartao !== undefined || acrescimo_loja !== undefined) {
-        cardExtra = toCents(acrescimo_cartao ?? 0, 'Acréscimo de cartão');
-        storeExtra = toCents(acrescimo_loja ?? 0, 'Acréscimo da loja');
-      } else {
-        const extra = toCents(acrescimo || total_acrescimo, 'Acréscimo');
-        const hasCard = forma_pagamento.startsWith('CARTAO_') || pagamentos.some(p => String(p.forma_pagamento).startsWith('CARTAO_'));
-        if (hasCard) cardExtra = extra; else storeExtra = extra;
+      const explicitCardCents = acrescimo_cartao !== undefined && acrescimo_cartao !== null ? toCents(acrescimo_cartao, 'Acréscimo de cartão') : 0;
+      const explicitStoreCents = acrescimo_loja !== undefined && acrescimo_loja !== null ? toCents(acrescimo_loja, 'Acréscimo da loja') : 0;
+      const rawExtraCents = toCents(acrescimo || total_acrescimo || 0, 'Acréscimo') || autoPrazoExtra;
+
+      if (explicitCardCents > 0 || explicitStoreCents > 0) {
+        cardExtra = explicitCardCents;
+        storeExtra = explicitStoreCents;
+      } else if (rawExtraCents > 0) {
+        const classified = this.classifySurcharge({
+          extraCents: rawExtraCents,
+          forma_pagamento,
+          pagamentos
+        });
+        cardExtra = classified.cardExtra;
+        storeExtra = classified.storeExtra;
       }
       const total = gross - discount + cardExtra + storeExtra;
       if (!Number.isSafeInteger(total)) throw new Error('Valor da venda excede o limite permitido.');

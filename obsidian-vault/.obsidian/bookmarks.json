@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "type": "file",
+      "ctime": 1793880000000,
+      "path": "00 - Índice Mestre (MOC)/00 - Home & Mapa do Projeto.md",
+      "title": "00 - Home & Mapa do Projeto"
+    },
+    {
+      "type": "file",
+      "ctime": 1793880001000,
+      "path": "00 - Índice Mestre (MOC)/02 - Guia de Contexto Rápido para IA.md",
+      "title": "02 - Guia de Contexto Rápido para IA"
+    },
+    {
+      "type": "file",
+      "ctime": 1793880002000,
+      "path": "00 - Índice Mestre (MOC)/01 - Escopo & Visão do Produto.md",
+      "title": "01 - Escopo & Visão do Produto"
+    },
+    {
+      "type": "file",
+      "ctime": 1793880003000,
+      "path": "03 - Histórico de Versões & Changelog/Linha do Tempo de Versões.md",
+      "title": "Linha do Tempo de Versões"
+    },
+    {
+      "type": "file",
+      "ctime": 1793880004000,
+      "path": "05 - Mapa Visual (Canvas)/Arquitetura_Sistema_PDV.canvas",
+      "title": "Mapa Visual da Arquitetura (Canvas)"
+    }
+  ]
+}

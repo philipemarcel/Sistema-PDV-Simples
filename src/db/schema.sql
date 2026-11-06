@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS produtos (
     quantidade_estoque INTEGER NOT NULL DEFAULT 0 CHECK (quantidade_estoque >= 0),
     preco_custo REAL NOT NULL DEFAULT 0.0 CHECK (preco_custo >= 0),
     preco_venda REAL NOT NULL CHECK (preco_venda >= 0),
+    parcelas_prazo INTEGER CHECK (parcelas_prazo IS NULL OR parcelas_prazo >= 1),
+    valor_parcela_prazo REAL CHECK (valor_parcela_prazo IS NULL OR valor_parcela_prazo >= 0),
     imagem_path TEXT,
     data_validade TEXT,
     ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),

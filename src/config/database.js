@@ -34,6 +34,14 @@ function applyMigrations(db) {
       if (!hasDataValidade) {
         db.exec('ALTER TABLE produtos ADD COLUMN data_validade TEXT');
       }
+      const hasParcelasPrazo = columns.some(c => c.name === 'parcelas_prazo');
+      if (!hasParcelasPrazo) {
+        db.exec('ALTER TABLE produtos ADD COLUMN parcelas_prazo INTEGER CHECK (parcelas_prazo IS NULL OR parcelas_prazo >= 1)');
+      }
+      const hasValorParcelaPrazo = columns.some(c => c.name === 'valor_parcela_prazo');
+      if (!hasValorParcelaPrazo) {
+        db.exec('ALTER TABLE produtos ADD COLUMN valor_parcela_prazo REAL CHECK (valor_parcela_prazo IS NULL OR valor_parcela_prazo >= 0)');
+      }
       db.exec('CREATE INDEX IF NOT EXISTS idx_produtos_validade ON produtos(data_validade)');
     }
   } catch (err) {

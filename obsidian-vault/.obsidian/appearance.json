@@ -1,0 +1,8 @@
+{
+  "baseFontSize": 15,
+  "theme": "moonstone",
+  "accentColor": "#2563eb",
+  "monospaceFontFamily": "JetBrains Mono, Consolas, monospace",
+  "textFontFamily": "Inter, Plus Jakarta Sans, -apple-system, sans-serif",
+  "interfaceFontFamily": "Inter, -apple-system, sans-serif"
+}

@@ -96,3 +96,44 @@ test('data_validade é opcional no produto e gera alertas de vencimento em 3 mes
   assert.equal(atualizadoSemVal.status_validade, 'SEM_VALIDADE');
 });
 
+test('opção de valor de parcelas a prazo (ex: à vista 200, a prazo 4x60) calcula total e acréscimo embutido', () => {
+  const prodPrazo = products.createProduct({
+    id: 'P_PRAZO_200',
+    nome: 'Perfume Importado',
+    categoria_id: category,
+    quantidade_estoque: 10,
+    preco_venda: 200,
+    preco_custo: 110,
+    parcelas_prazo: 4,
+    valor_parcela_prazo: 60,
+    usuario_id: 1
+  });
+
+  assert.equal(prodPrazo.preco_venda, 200);
+  assert.equal(prodPrazo.parcelas_prazo, 4);
+  assert.equal(prodPrazo.valor_parcela_prazo, 60);
+  assert.equal(prodPrazo.preco_prazo_total, 240);
+  assert.equal(prodPrazo.acrescimo_prazo_unitario, 40);
+
+  // Atualizar para 3x de 75 (total 225, acréscimo 25)
+  const atualizado = products.updateProduct('P_PRAZO_200', {
+    parcelas_prazo: 3,
+    valor_parcela_prazo: 75
+  });
+  assert.equal(atualizado.parcelas_prazo, 3);
+  assert.equal(atualizado.valor_parcela_prazo, 75);
+  assert.equal(atualizado.preco_prazo_total, 225);
+  assert.equal(atualizado.acrescimo_prazo_unitario, 25);
+
+  // Limpar configuração opcional de parcelas a prazo
+  const semPrazo = products.updateProduct('P_PRAZO_200', {
+    parcelas_prazo: null,
+    valor_parcela_prazo: null
+  });
+  assert.equal(semPrazo.parcelas_prazo, null);
+  assert.equal(semPrazo.valor_parcela_prazo, null);
+  assert.equal(semPrazo.preco_prazo_total, null);
+  assert.equal(semPrazo.acrescimo_prazo_unitario, 0);
+});
+
+

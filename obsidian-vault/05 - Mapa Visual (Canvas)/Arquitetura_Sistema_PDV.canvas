@@ -1,0 +1,152 @@
+{
+  "nodes": [
+    {
+      "id": "node-moc",
+      "type": "file",
+      "file": "00 - Índice Mestre (MOC)/00 - Home & Mapa do Projeto.md",
+      "x": -520,
+      "y": -260,
+      "width": 420,
+      "height": 240,
+      "color": "4"
+    },
+    {
+      "id": "node-ia-guide",
+      "type": "file",
+      "file": "00 - Índice Mestre (MOC)/02 - Guia de Contexto Rápido para IA.md",
+      "x": -520,
+      "y": 40,
+      "width": 420,
+      "height": 240,
+      "color": "5"
+    },
+    {
+      "id": "node-electron",
+      "type": "file",
+      "file": "01 - Arquitetura & Banco de Dados/Arquitetura Electron & IPC.md",
+      "x": 0,
+      "y": -260,
+      "width": 420,
+      "height": 220,
+      "color": "1"
+    },
+    {
+      "id": "node-sqlite",
+      "type": "file",
+      "file": "01 - Arquitetura & Banco de Dados/Esquema SQLite & Migrações.md",
+      "x": 0,
+      "y": 40,
+      "width": 420,
+      "height": 240,
+      "color": "1"
+    },
+    {
+      "id": "node-pdv",
+      "type": "file",
+      "file": "02 - Módulos & Serviços/PDV, Vendas & Pagamentos.md",
+      "x": 540,
+      "y": -380,
+      "width": 400,
+      "height": 180,
+      "color": "4"
+    },
+    {
+      "id": "node-estoque",
+      "type": "file",
+      "file": "02 - Módulos & Serviços/Estoque, Produtos & Validades.md",
+      "x": 540,
+      "y": -160,
+      "width": 400,
+      "height": 180,
+      "color": "4"
+    },
+    {
+      "id": "node-crediario",
+      "type": "file",
+      "file": "02 - Módulos & Serviços/Clientes, Crediário & Edição de Pedidos.md",
+      "x": 540,
+      "y": 60,
+      "width": 400,
+      "height": 180,
+      "color": "4"
+    },
+    {
+      "id": "node-relatorios",
+      "type": "file",
+      "file": "02 - Módulos & Serviços/Relatórios Financeiros & Conciliação.md",
+      "x": 540,
+      "y": 280,
+      "width": 400,
+      "height": 180,
+      "color": "4"
+    },
+    {
+      "id": "node-patches",
+      "type": "file",
+      "file": "02 - Módulos & Serviços/Sistema de Atualizações & Patches.md",
+      "x": 0,
+      "y": 330,
+      "width": 420,
+      "height": 200,
+      "color": "2"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-1",
+      "fromNode": "node-moc",
+      "fromSide": "right",
+      "toNode": "node-electron",
+      "toSide": "left",
+      "label": "Arquitetura"
+    },
+    {
+      "id": "edge-2",
+      "fromNode": "node-ia-guide",
+      "fromSide": "right",
+      "toNode": "node-sqlite",
+      "toSide": "left",
+      "label": "Persistência"
+    },
+    {
+      "id": "edge-3",
+      "fromNode": "node-electron",
+      "fromSide": "right",
+      "toNode": "node-pdv",
+      "toSide": "left",
+      "label": "IPC Vendas"
+    },
+    {
+      "id": "edge-4",
+      "fromNode": "node-electron",
+      "fromSide": "right",
+      "toNode": "node-estoque",
+      "toSide": "left",
+      "label": "IPC Estoque & Validade 3M"
+    },
+    {
+      "id": "edge-5",
+      "fromNode": "node-sqlite",
+      "fromSide": "right",
+      "toNode": "node-crediario",
+      "toSide": "left",
+      "label": "Transações ACID"
+    },
+    {
+      "id": "edge-6",
+      "fromNode": "node-sqlite",
+      "fromSide": "right",
+      "toNode": "node-relatorios",
+      "toSide": "left",
+      "label": "Conciliação em Centavos"
+    },
+    {
+      "id": "edge-7",
+      "fromNode": "node-sqlite",
+      "fromSide": "bottom",
+      "toNode": "node-patches",
+      "toSide": "top",
+      "label": "Preservação 100%"
+    }
+  ]
+}

@@ -1,0 +1,319 @@
+    :root {
+      /* Identidade Padrão de Fábrica: Phystems • Sistemas Personalizados (Tech Blue #2563eb, Dark Navy #0f172a & Ice Blue #eff6ff) */
+      --primary-rose: #2563eb;
+      --primary-rose-hover: #1d4ed8;
+      --primary-rose-light: #eff6ff;
+      --primary-rose-subtle: rgba(37, 99, 235, 0.16);
+      --primary-rose-glow: rgba(37, 99, 235, 0.28);
+
+      /* Compatibilidade com variáveis existentes */
+      --primary-blue: #2563eb;
+      --primary-blue-hover: #1d4ed8;
+      --primary-blue-light: #eff6ff;
+
+      /* Gradientes de Assinatura Tech Calibrados (>= 4.5:1 com texto branco) */
+      --rose-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #0f172a 100%);
+      --rose-gradient-deep: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #2563eb 100%);
+      --rose-gradient-sheen: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      --emerald-gradient: linear-gradient(135deg, #059669 0%, #047857 100%);
+      --dark-surface-gradient: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+
+      /* Cartões Hero / Bento Destaque Dinâmicos (Sintonizados com a Identidade e Customização) */
+      --hero-card-bg: linear-gradient(150deg, #141c30 0%, #0b101d 100%);
+      --hero-card-border: rgba(37, 99, 235, 0.32);
+      --hero-card-border-hover: var(--primary-rose);
+      --hero-card-glow: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%);
+      --hero-card-shadow: 0 18px 42px -8px rgba(11, 16, 29, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --hero-card-shadow-hover: 0 22px 48px -6px rgba(37, 99, 235, 0.28);
+
+      /* Barra de Rolagem Sintonizada com a Identidade e Customização */
+      --scrollbar-thumb: rgba(37, 99, 235, 0.45);
+      --scrollbar-thumb-hover: #1d4ed8;
+      --scrollbar-track: transparent;
+
+      /* Neutrais Tinturados (Paleta Refinada Tech) */
+      --app-bg: #f8fafc;
+      --card-bg: #ffffff;
+      --card-hover-bg: #f8fafc;
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #334155;
+      --sidebar-border: rgba(37, 99, 235, 0.22);
+
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #64748b;
+      /* Calibrado WCAG 2.1 AA (5.81:1 em card branco) */
+      --text-inverse: #ffffff;
+      --primary-rose-text: #1d4ed8;
+      /* Calibrado WCAG 2.1 AA (>= 4.5:1 em card branco) */
+
+      --border-color: #e2e8f0;
+      --border-color-hover: #cbd5e1;
+      --border-focus: #2563eb;
+
+      /* Semântica Refinada Calibrada WCAG 2.1 AA (>= 4.5:1 sobre cartões e badges) */
+      --action-green: #206b48;
+      /* 6.45:1 em branco / 5.90:1 em badge */
+      --action-green-hover: #175438;
+      --action-green-light: #eef7f2;
+      --action-green-border: #b8e2cb;
+
+      --danger-red: #b93544;
+      /* 5.74:1 em branco / 5.20:1 em badge */
+      --danger-red-hover: #a12b39;
+      --danger-red-light: #fcf1f2;
+      --danger-red-border: #f5c4ca;
+
+      --accent-yellow: #94580c;
+      /* 5.74:1 em branco / 5.35:1 em badge */
+      --accent-yellow-hover: #7d4908;
+      --accent-yellow-light: #fdf6ec;
+      --accent-yellow-border: #f7dcb6;
+
+      --accent-purple: #7a4d70;
+      --accent-purple-light: #f8eef5;
+      --accent-purple-border: #edd1e5;
+
+      --accent-cyan: #9e5246;
+
+      /* Sombras Suaves em Camadas (Layered Soft Shadows) */
+      --shadow-xs: 0 1px 2px rgba(43, 27, 40, 0.03);
+      --shadow-sm: 0 1px 3px rgba(43, 27, 40, 0.04), 0 1px 2px rgba(43, 27, 40, 0.02);
+      --shadow-md: 0 4px 16px -2px rgba(43, 27, 40, 0.06), 0 2px 6px -1px rgba(43, 27, 40, 0.03);
+      --shadow-lg: 0 12px 32px -4px rgba(43, 27, 40, 0.1), 0 4px 12px -2px rgba(43, 27, 40, 0.04);
+      --shadow-xl: 0 20px 48px -8px rgba(43, 27, 40, 0.16);
+      --shadow-glow: 0 0 0 3.5px rgba(209, 153, 140, 0.22);
+      --shadow-glow-green: 0 0 0 3.5px rgba(43, 130, 91, 0.2);
+
+      /* Escala de Raios Rigorosa */
+      --radius-sm: 8px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --radius-card: 16px;
+      --radius-modal: 20px;
+      --radius-pill: 9999px;
+
+      /* Física de Transição (Apple/Linear Spring) */
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+      /* Moldura de Janela Estilo App Moderno (Content-as-Window) */
+      --window-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(209, 153, 140, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html {
+      background: transparent;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background-color: var(--app-bg);
+      color: var(--text-main);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      border-radius: var(--window-radius);
+      box-shadow: var(--window-shadow);
+      border: 1px solid rgba(209, 153, 140, 0.3);
+      transition: border-radius 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    /* Estado maximizado: a janela preenche a tela sem arredondamento */
+    body.is-maximized {
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      border: none !important;
+    }
+
+    /* Botões de Controle de Janela Integrados (Minimizar, Maximizar, Fechar) */
+    .win-control-btn {
+      width: 36px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer !important;
+      outline: none;
+      transition: all 0.15s var(--ease-spring);
+      -webkit-app-region: no-drag !important;
+      pointer-events: auto !important;
+      position: relative;
+      z-index: 20;
+    }
+
+    .win-control-btn:hover {
+      background-color: var(--primary-rose-light);
+      color: var(--primary-rose);
+      border-color: rgba(196, 109, 116, 0.2);
+    }
+
+    .win-control-btn.btn-win-close:hover {
+      background-color: #cf3b4d !important;
+      color: #ffffff !important;
+      border-color: #b52c3e !important;
+    }
+
+    .win-control-btn:active {
+      transform: scale(0.92);
+    }
+
+    .win-ctrl-icon {
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+    }
+
+    /* Controles de Janela Flutuantes na Tela de Login */
+    .login-drag-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 140px;
+      height: 52px;
+      -webkit-app-region: drag;
+      z-index: 150;
+    }
+
+    .login-window-controls {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 200;
+      -webkit-app-region: no-drag !important;
+    }
+
+    .login-window-controls .win-control-btn {
+      background: rgba(22, 13, 19, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+    }
+
+    .login-window-controls .win-control-btn:hover {
+      background: rgba(22, 13, 19, 0.75);
+      border-color: var(--primary-rose);
+      color: var(--primary-rose);
+    }
+
+    .login-window-controls .win-control-btn.btn-win-close:hover {
+      background: #cf3b4d !important;
+      border-color: #b52c3e !important;
+      color: #ffffff !important;
+    }
+
+    /* Scrollbar personalizada refinada e dinâmica */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--scrollbar-track, transparent);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb, var(--primary-rose));
+      border-radius: var(--radius-pill);
+      transition: background-color 0.2s ease;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background: var(--scrollbar-thumb-hover, var(--primary-rose-hover));
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    /* Padrão W3C para navegadores modernos */
+    * {
+      scrollbar-color: var(--scrollbar-thumb, var(--primary-rose)) var(--scrollbar-track, transparent);
+      scrollbar-width: thin;
+    }
+
+    /* SISTEMA DE ÍCONES VETORIAIS SVG */
+    .ui-icon {
+      width: 1.15em;
+      height: 1.15em;
+      display: inline-block;
+      vertical-align: -0.15em;
+      stroke-width: 1.8;
+      stroke: currentColor;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      transition: transform 0.2s var(--ease-spring);
+    }
+
+    .ui-icon-fill {
+      fill: currentColor;
+    }
+
+    .nav-icon .ui-icon {
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+    }
+
+    .btn-action-primary .ui-icon,
+    .btn-action-secondary .ui-icon,
+    .btn-sidebar-add .ui-icon,
+    .btn-sidebar-venda .ui-icon,
+    .btn-pos-checkout .ui-icon {
+      width: 17px;
+      height: 17px;
+      vertical-align: middle;
+    }
+
+    .stat-icon-box .ui-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    /* ANIMAÇÕES GLOBAIS DE ENTRADA E TRANSIÇÃO ENTRE ABAS */
+    @keyframes tabContentEntrance {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.996);
+        filter: blur(4px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+
+    #tabDashboardSection:not(.hidden),
+    #tabCaixaSection:not(.hidden),
+    #tabEstoqueSection:not(.hidden),
+    #tabUsuariosSection:not(.hidden),
+    #tabClientesSection:not(.hidden),
+    #tabRelatoriosSection:not(.hidden),
+    #tabPromocoesSection:not(.hidden),
+    #tabBackupSection:not(.hidden),
+    #tabCustomizacaoSection:not(.hidden) {
+      animation: tabContentEntrance 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }

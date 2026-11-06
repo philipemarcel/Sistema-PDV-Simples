@@ -23,6 +23,7 @@ import { ClientService } from './src/services/clientService.js';
 import { CustomizationService } from './src/services/customizationService.js';
 import { SystemManagerService } from './src/services/systemManagerService.js';
 import { PatchService } from './src/services/patchService.js';
+import { UpdateService } from './src/services/updateService.js';
 import { getDatabase, closeDatabase } from './src/config/database.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -82,6 +83,7 @@ const clientService = new ClientService();
 const customizationService = new CustomizationService(null, path.join(process.env.UPLOAD_DIR, 'customizacao'));
 systemManagerService = new SystemManagerService();
 const patchService = new PatchService();
+const updateService = new UpdateService(null, patchService);
 const sessionService = new SessionService(authService, systemManagerService);
 
 // Configura privilégios para o protocolo local media://
@@ -194,6 +196,23 @@ function createWindow() {
         console.error('[TESTS ERROR]', err);
         app.exit(1);
       }
+    });
+  } else {
+    // Verificação silenciosa de atualizações no GitHub ao iniciar o aplicativo
+    mainWindow.webContents.once('did-finish-load', () => {
+      setTimeout(async () => {
+        try {
+          const config = updateService.getConfig();
+          if (config.autoCheckOnStartup) {
+            const updateRes = await updateService.checkForUpdates();
+            if (updateRes && updateRes.hasUpdate && mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('update:available', updateRes);
+            }
+          }
+        } catch (e) {
+          console.warn('[UPDATE SERVICE] Verificação silenciosa inicial ignorada:', e.message);
+        }
+      }, 3500);
     });
   }
 
@@ -1530,6 +1549,58 @@ handleIpc('app:reiniciar', async () => {
     app.exit(0);
   } catch (e) {
     return ipcFailure(e);
+  }
+});
+
+// ============================================================================
+// CANAIS IPC: ATUALIZAÇÕES ONLINE VIA GITHUB RELEASES
+// ============================================================================
+handleIpc('update:check', async (event, opcoes) => {
+  try {
+    return await updateService.checkForUpdates(opcoes);
+  } catch (error) {
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('update:download', async (event, asset) => {
+  try {
+    const onProgress = (progresso) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('update:download-progress', progresso);
+      }
+    };
+    return await updateService.downloadUpdate(asset, onProgress);
+  } catch (error) {
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('update:apply', async (event, caminho, token) => {
+  try {
+    requireGerenciador(token);
+    const user = getUserFromToken(token);
+    return await updateService.applyDownloadedUpdate(caminho, user ? user.id : 0);
+  } catch (error) {
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('update:get-config', async () => {
+  try {
+    return { sucesso: true, config: updateService.getConfig() };
+  } catch (error) {
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('update:save-config', async (event, novaConfig, token) => {
+  try {
+    requireGerenciador(token);
+    const salvo = updateService.saveConfig(novaConfig);
+    return { sucesso: true, config: salvo };
+  } catch (error) {
+    return ipcFailure(error);
   }
 });
 
