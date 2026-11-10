@@ -1,8 +1,12 @@
 import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { getDatabase } from '../config/database.js';
 import { ENV } from '../config/env.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 /**
  * Utilitários de Cor e WCAG 2.1 AA
@@ -204,10 +208,12 @@ export const DEFAULT_THEME_CONFIG = {
 };
 
 export class CustomizationService {
-  constructor(db = null, uploadDir = null) {
+  constructor(db = null, uploadDir = null, publicDir = null) {
     this._customDb = db;
     this.uploadDir = uploadDir || path.resolve(ENV.UPLOAD_DIR, 'customizacao');
+    this.publicDir = publicDir || path.resolve(__dirname, '../../public');
     this.ensureDirectoryExists();
+    this._ensureDefaultFaviconBackup();
   }
 
   get db() {
@@ -215,8 +221,216 @@ export class CustomizationService {
   }
 
   ensureDirectoryExists() {
-    if (!fs.existsSync(this.uploadDir)) {
-      fs.mkdirSync(this.uploadDir, { recursive: true });
+    if (this.uploadDir && !fs.existsSync(this.uploadDir)) {
+      try {
+        fs.mkdirSync(this.uploadDir, { recursive: true });
+      } catch (e) {}
+    }
+    if (this.publicDir && !fs.existsSync(this.publicDir)) {
+      try {
+        fs.mkdirSync(this.publicDir, { recursive: true });
+      } catch (e) {}
+    }
+  }
+
+  _ensureDefaultFaviconBackup() {
+    try {
+      if (!this.publicDir) return;
+      const favPath = path.join(this.publicDir, 'favicon.ico');
+      const backupPath = path.join(this.publicDir, 'favicon_default.ico');
+      if (fs.existsSync(favPath) && !fs.existsSync(backupPath)) {
+        fs.copyFileSync(favPath, backupPath);
+      }
+    } catch (e) {}
+  }
+
+  /**
+   * Constrói um buffer de ícone .ico do Windows multi-resolução com suporte a transparência RGBA
+   */
+  async generateIcoFromBuffer(imageBuffer) {
+    if (!imageBuffer || imageBuffer.length === 0) {
+      throw new Error('Buffer de imagem inválido para geração de ícone.');
+    }
+    const sizes = [16, 32, 48, 64, 128, 256];
+    const pngBuffers = [];
+
+    for (const s of sizes) {
+      const buf = await sharp(imageBuffer)
+        .resize(s, s, {
+          fit: 'contain',
+          background: { r: 0, g: 0, b: 0, alpha: 0 }
+        })
+        .png()
+        .toBuffer();
+      pngBuffers.push({ size: s, buffer: buf });
+    }
+
+    const count = pngBuffers.length;
+    const headerSize = 6 + count * 16;
+    let offset = headerSize;
+    const entries = [];
+
+    for (const item of pngBuffers) {
+      const entry = Buffer.alloc(16);
+      entry.writeUInt8(item.size === 256 ? 0 : item.size, 0);
+      entry.writeUInt8(item.size === 256 ? 0 : item.size, 1);
+      entry.writeUInt8(0, 2);
+      entry.writeUInt8(0, 3);
+      entry.writeUInt16LE(1, 4);
+      entry.writeUInt16LE(32, 6);
+      entry.writeUInt32LE(item.buffer.length, 8);
+      entry.writeUInt32LE(offset, 12);
+      offset += item.buffer.length;
+      entries.push(entry);
+    }
+
+    const dir = Buffer.alloc(6);
+    dir.writeUInt16LE(0, 0);
+    dir.writeUInt16LE(1, 2);
+    dir.writeUInt16LE(count, 4);
+
+    return Buffer.concat([dir, ...entries, ...pngBuffers.map(p => p.buffer)]);
+  }
+
+  /**
+   * Constrói um buffer de ícone PNG quadrado de alta resolução (256x256)
+   */
+  async generatePngIconFromBuffer(imageBuffer, size = 256) {
+    if (!imageBuffer || imageBuffer.length === 0) {
+      throw new Error('Buffer de imagem inválido para geração de PNG.');
+    }
+    return await sharp(imageBuffer)
+      .resize(size, size, {
+        fit: 'contain',
+        background: { r: 0, g: 0, b: 0, alpha: 0 }
+      })
+      .png()
+      .toBuffer();
+  }
+
+  /**
+   * Retorna o caminho do arquivo de ícone (.ico ou .png) ativo do programa
+   */
+  getActiveAppIconPath() {
+    try {
+      if (this.publicDir) {
+        const favIco = path.join(this.publicDir, 'favicon.ico');
+        if (fs.existsSync(favIco)) return favIco;
+
+        const appPng = path.join(this.publicDir, 'app_icon.png');
+        if (fs.existsSync(appPng)) return appPng;
+
+        const defaultIco = path.join(this.publicDir, 'favicon_default.ico');
+        if (fs.existsSync(defaultIco)) return defaultIco;
+      }
+      if (this.uploadDir) {
+        const uploadIco = path.join(this.uploadDir, 'app_icon.ico');
+        if (fs.existsSync(uploadIco)) return uploadIco;
+      }
+    } catch (e) {}
+
+    return path.join(this.publicDir || '', 'favicon.ico');
+  }
+
+  /**
+   * Sincroniza o ícone do programa (.ico e .png) com o logotipo da loja
+   * Se buffer for fornecido, usa-o diretamente. Caso contrário, busca a logo configurada no banco.
+   */
+  async syncAppIconWithLogo(buffer = null) {
+    try {
+      let imageBuffer = buffer;
+
+      if (!imageBuffer) {
+        const theme = this.getThemeConfig();
+        const logoUrl = theme.logoUrl;
+
+        // Se estiver usando o logotipo padrão de fábrica, restaura o favicon padrão
+        if (!logoUrl || logoUrl === DEFAULT_THEME_CONFIG.logoUrl || logoUrl === 'phystems_logo_transparent.png') {
+          return this.restoreDefaultAppIcon();
+        }
+
+        // Tenta localizar a imagem do logotipo no disco
+        const filename = path.basename(logoUrl);
+        const candidates = [
+          path.join(this.uploadDir, filename),
+          path.join(this.publicDir, filename),
+          path.resolve(logoUrl)
+        ];
+
+        let foundPath = null;
+        for (const c of candidates) {
+          if (fs.existsSync(c)) {
+            foundPath = c;
+            break;
+          }
+        }
+
+        if (foundPath) {
+          imageBuffer = fs.readFileSync(foundPath);
+        } else {
+          console.warn('[CUSTOMIZATION] Arquivo de logo não encontrado para sincronizar ícone:', logoUrl);
+          return { sucesso: false, erro: 'Arquivo de logo não encontrado' };
+        }
+      }
+
+      // Gera os buffers de ícone
+      const icoBuffer = await this.generateIcoFromBuffer(imageBuffer);
+      const pngBuffer = await this.generatePngIconFromBuffer(imageBuffer, 256);
+
+      const targetIcoPublic = path.join(this.publicDir, 'favicon.ico');
+      const targetPngPublic = path.join(this.publicDir, 'app_icon.png');
+      const targetIcoUpload = path.join(this.uploadDir, 'app_icon.ico');
+      const targetPngUpload = path.join(this.uploadDir, 'app_icon.png');
+
+      if (this.publicDir && fs.existsSync(this.publicDir)) {
+        fs.writeFileSync(targetIcoPublic, icoBuffer);
+        fs.writeFileSync(targetPngPublic, pngBuffer);
+      }
+
+      if (this.uploadDir && fs.existsSync(this.uploadDir)) {
+        fs.writeFileSync(targetIcoUpload, icoBuffer);
+        fs.writeFileSync(targetPngUpload, pngBuffer);
+      }
+
+      return {
+        sucesso: true,
+        isDefault: false,
+        icoPath: targetIcoPublic,
+        pngPath: targetPngPublic
+      };
+    } catch (err) {
+      console.error('[CUSTOMIZATION] Erro ao sincronizar ícone do programa com o logotipo:', err);
+      return { sucesso: false, erro: err.message };
+    }
+  }
+
+  /**
+   * Restaura o ícone original de fábrica do programa
+   */
+  restoreDefaultAppIcon() {
+    try {
+      const defaultIco = path.join(this.publicDir, 'favicon_default.ico');
+      const targetIco = path.join(this.publicDir, 'favicon.ico');
+      const targetPng = path.join(this.publicDir, 'app_icon.png');
+
+      if (fs.existsSync(defaultIco)) {
+        fs.copyFileSync(defaultIco, targetIco);
+      }
+
+      if (fs.existsSync(targetPng)) {
+        try {
+          fs.unlinkSync(targetPng);
+        } catch (e) {}
+      }
+
+      return {
+        sucesso: true,
+        isDefault: true,
+        icoPath: targetIco
+      };
+    } catch (err) {
+      console.error('[CUSTOMIZATION] Erro ao restaurar ícone padrão:', err);
+      return { sucesso: false, erro: err.message };
     }
   }
 
@@ -316,6 +530,10 @@ export class CustomizationService {
       DELETE FROM configuracoes WHERE chave = 'customizacao_tema'
     `);
     stmt.run();
+
+    try {
+      this.restoreDefaultAppIcon();
+    } catch (e) {}
 
     if (adminUserId) {
       try {
@@ -453,13 +671,21 @@ export class CustomizationService {
 
     const logoUrl = `/uploads/customizacao/${filename}`;
 
+    // Sincroniza o ícone do programa (.ico e .png) com o novo logotipo da loja
+    try {
+      await this.syncAppIconWithLogo(buffer);
+    } catch (iconErr) {
+      console.warn('[CUSTOMIZATION] Aviso ao sincronizar ícone do aplicativo com a logo:', iconErr.message);
+    }
+
     // Extrai paleta de cores
     const { dominantColors, suggestedTheme } = await this.extractColorsFromBuffer(buffer);
 
     return {
       logoUrl,
       dominantColors,
-      suggestedTheme
+      suggestedTheme,
+      iconUpdated: true
     };
   }
 

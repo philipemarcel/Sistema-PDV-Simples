@@ -8,7 +8,7 @@ tags:
   - status
   - telemetria
 versao: "1.5.0"
-atualizado_em: "2026-11-05"
+atualizado_em: "2026-11-10"
 gerado_por: "scripts/sync_obsidian_vault.js"
 ---
 

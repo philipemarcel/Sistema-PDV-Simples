@@ -420,7 +420,7 @@
         }
       }
 
-      // 2. Logotipos
+      // 2. Logotipos e Ícone do Programa
       const resolvedLogo = resolveImgSrc(config.logoUrl || 'logo_vector_gradient.png');
       const loginLogo = document.getElementById('loginBrandLogoImg');
       if (loginLogo) loginLogo.src = resolvedLogo;
@@ -430,6 +430,16 @@
 
       const glassLogo = document.getElementById('loginGlassLogoImg');
       if (glassLogo) glassLogo.src = resolvedLogo;
+
+      // Sincroniza o favicon / ícone do aplicativo com o logotipo da loja
+      const faviconLink = document.getElementById('appFavicon') || document.querySelector("link[rel*='icon']");
+      if (faviconLink) {
+        if (!config.logoUrl || config.logoUrl === 'phystems_logo_transparent.png') {
+          faviconLink.href = 'phystems_p_icon.png';
+        } else {
+          faviconLink.href = `${resolvedLogo}?t=${Date.now()}`;
+        }
+      }
 
       // 3. Fundo do Login
       const loginPane = document.getElementById('loginRightPane') || document.querySelector('.login-right-pane');
@@ -965,4 +975,15 @@
           }
         }
       );
+    }
+
+    // Ouvinte em tempo real para sincronização do ícone do aplicativo
+    if (window.api?.onIconUpdated) {
+      window.api.onIconUpdated((data) => {
+        const faviconLink = document.getElementById('appFavicon') || document.querySelector("link[rel*='icon']");
+        if (faviconLink && data?.iconUrl) {
+          const resolved = resolveImgSrc(data.iconUrl);
+          faviconLink.href = `${resolved}?t=${data.timestamp || Date.now()}`;
+        }
+      });
     }

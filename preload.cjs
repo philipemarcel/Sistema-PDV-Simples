@@ -117,6 +117,13 @@ contextBridge.exposeInMainWorld('api', {
   uploadLogoCustomizacao: (dados, token) => ipcRenderer.invoke('customizacao:upload-logo', dados, token),
   uploadLoginBgCustomizacao: (dados, token) => ipcRenderer.invoke('customizacao:upload-login-bg', dados, token),
   extrairCoresCustomizacao: (dados, token) => ipcRenderer.invoke('customizacao:extrair-cores', dados, token),
+  onIconUpdated: (callback) => {
+    if (typeof callback === 'function') {
+      const handler = (event, data) => callback(data);
+      ipcRenderer.on('customizacao:icon-updated', handler);
+      return () => ipcRenderer.removeListener('customizacao:icon-updated', handler);
+    }
+  },
 
   // Gerenciador do Sistema (Nível Master • Infraestrutura & Licença)
   loginGerenciador: (dados) => ipcRenderer.invoke('gerenciador:login', dados),

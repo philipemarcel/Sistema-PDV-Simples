@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Phystems • Sistemas Personalizados • PDV & Gestão</title>
-  <link rel="icon" type="image/png" href="phystems_p_icon.png">
+  <link id="appFavicon" rel="icon" type="image/png" href="phystems_p_icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -3579,7 +3579,7 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
           <div class="input-notched">
             <label for="newProdEstoque">Qtd. Inicial</label>
-            <input type="number" id="newProdEstoque" value="0" min="0" required>
+            <input type="number" id="newProdEstoque" value="0" min="0" placeholder="0" required>
           </div>
 
           <div class="input-notched">
@@ -3601,16 +3601,13 @@
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px;">
             <div class="input-notched" style="margin-bottom: 0; background: #ffffff;">
-              <label for="newProdParcelasPrazo">Qtd. Parcelas (ex: 4)</label>
-              <input type="number" id="newProdParcelasPrazo" class="tabular-font" step="1" min="1" max="120" placeholder="ex: 4" oninput="updateProductPrazoPreview('new')">
+              <label for="newProdParcelasPrazo">Qtd. Parcelas</label>
+              <input type="number" id="newProdParcelasPrazo" class="tabular-font" step="1" min="1" max="120" placeholder="" oninput="updateProductPrazoPreview('new')">
             </div>
             <div class="input-notched" style="margin-bottom: 0; background: #ffffff;">
               <label for="newProdValorParcelaPrazo">Valor da Parcela (R$)</label>
-              <input type="number" id="newProdValorParcelaPrazo" class="tabular-font" step="0.01" min="0" placeholder="ex: 60.00" oninput="updateProductPrazoPreview('new')">
+              <input type="number" id="newProdValorParcelaPrazo" class="tabular-font" step="0.01" min="0" placeholder="" oninput="updateProductPrazoPreview('new')">
             </div>
-          </div>
-          <div id="newProdPrazoPreview" class="tabular-font" style="margin-top: 8px; font-size: 11.5px; color: var(--text-muted); font-weight: 600;">
-            Opcional: ex. à vista R$ 200,00 e a prazo 4x de R$ 60,00 (total R$ 240,00).
           </div>
         </div>
 

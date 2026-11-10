@@ -101,8 +101,8 @@ export class UpdateService {
     for (const r of rows) map[r.chave] = r.valor;
 
     return {
-      githubRepo: map['github_repo'] || 'philipemarcel/Sistema-PDV-Simples',
-      githubToken: map['github_token'] || '',
+      githubRepo: map['github_repo'] || process.env.GITHUB_REPO || 'philipemarcel/Sistema-PDV-Simples',
+      githubToken: map['github_token'] || process.env.GITHUB_TOKEN || '',
       autoCheckOnStartup: map['update_auto_check'] !== '0',
       autoDownload: map['update_auto_download'] === '1',
       lastCheckAt: map['update_last_check_at'] || null,
@@ -163,10 +163,12 @@ export class UpdateService {
     const phypatchAsset = assets.find(a => /\.phypatch$/i.test(a.name));
     if (phypatchAsset) {
       return {
+        id: phypatchAsset.id,
         name: phypatchAsset.name,
         size: phypatchAsset.size,
         sizeFormatted: formatBytes(phypatchAsset.size),
         downloadUrl: phypatchAsset.browser_download_url,
+        apiUrl: phypatchAsset.url,
         type: 'phypatch'
       };
     }
@@ -175,10 +177,12 @@ export class UpdateService {
     const patchExeAsset = assets.find(a => /^Patch_.*\.exe$/i.test(a.name));
     if (patchExeAsset) {
       return {
+        id: patchExeAsset.id,
         name: patchExeAsset.name,
         size: patchExeAsset.size,
         sizeFormatted: formatBytes(patchExeAsset.size),
         downloadUrl: patchExeAsset.browser_download_url,
+        apiUrl: patchExeAsset.url,
         type: 'exe_patch'
       };
     }
@@ -187,10 +191,12 @@ export class UpdateService {
     const exeAsset = assets.find(a => /\.exe$/i.test(a.name));
     if (exeAsset) {
       return {
+        id: exeAsset.id,
         name: exeAsset.name,
         size: exeAsset.size,
         sizeFormatted: formatBytes(exeAsset.size),
         downloadUrl: exeAsset.browser_download_url,
+        apiUrl: exeAsset.url,
         type: 'exe_setup'
       };
     }
@@ -199,10 +205,12 @@ export class UpdateService {
     const zipAsset = assets.find(a => /\.zip$/i.test(a.name));
     if (zipAsset) {
       return {
+        id: zipAsset.id,
         name: zipAsset.name,
         size: zipAsset.size,
         sizeFormatted: formatBytes(zipAsset.size),
         downloadUrl: zipAsset.browser_download_url,
+        apiUrl: zipAsset.url,
         type: 'zip'
       };
     }
@@ -307,10 +315,12 @@ export class UpdateService {
         releaseUrl: releaseData.html_url,
         asset: bestAsset,
         allAssets: (releaseData.assets || []).map(a => ({
+          id: a.id,
           name: a.name,
           size: a.size,
           sizeFormatted: formatBytes(a.size),
-          downloadUrl: a.browser_download_url
+          downloadUrl: a.browser_download_url,
+          apiUrl: a.url
         }))
       };
 
@@ -354,7 +364,10 @@ export class UpdateService {
       headers['Authorization'] = `Bearer ${config.githubToken}`;
     }
 
-    const response = await fetchFunc(asset.downloadUrl, { headers, redirect: 'follow' });
+    // Para repositórios privados, a API do GitHub requer a URL direta do asset na API (/releases/assets/:id)
+    // ao invés de browser_download_url, acompanhada do cabeçalho Accept: application/octet-stream
+    const urlToFetch = (config.githubToken && asset.apiUrl) ? asset.apiUrl : asset.downloadUrl;
+    const response = await fetchFunc(urlToFetch, { headers, redirect: 'follow' });
 
     if (!response.ok) {
       throw new Error(`Falha no download da atualização: HTTP ${response.status} ${response.statusText}`);

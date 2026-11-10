@@ -30,7 +30,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const require = createRequire(import.meta.url);
 
-const { app, BrowserWindow, ipcMain, protocol, net, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, dialog, shell, nativeImage } = require('electron');
 
 // Caminho base para persistência (diretório da aplicação instalada ou raiz do projeto)
 const baseDataDir = app.isPackaged ? path.dirname(process.execPath) : __dirname;
@@ -80,7 +80,7 @@ const promotionService = new PromotionService();
 const imageService = new ImageService(path.join(process.env.UPLOAD_DIR, 'produtos'));
 const backupService = new BackupService();
 const clientService = new ClientService();
-const customizationService = new CustomizationService(null, path.join(process.env.UPLOAD_DIR, 'customizacao'));
+const customizationService = new CustomizationService(null, path.join(process.env.UPLOAD_DIR, 'customizacao'), path.join(__dirname, 'public'));
 systemManagerService = new SystemManagerService();
 const patchService = new PatchService();
 const updateService = new UpdateService(null, patchService);
@@ -106,7 +106,14 @@ if (!gotTheLock) {
     }
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    // Sincroniza o ícone do programa com a logo configurada da loja
+    try {
+      await customizationService.syncAppIconWithLogo();
+    } catch (e) {
+      console.warn('[CUSTOMIZATION] Aviso ao sincronizar ícone inicial:', e.message);
+    }
+
     // Registra protocolo media:// para carregar uploads e imagens locais com segurança
     protocol.handle('media', (request) => {
       try {
@@ -157,7 +164,25 @@ function startAutoBackupRoutine() {
   backupScheduler.start(systemManagerService.getBackupRoutineConfig());
 }
 
+function updateWindowIcon(iconPathOrBuffer) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    let img = null;
+    if (Buffer.isBuffer(iconPathOrBuffer)) {
+      img = nativeImage.createFromBuffer(iconPathOrBuffer);
+    } else if (typeof iconPathOrBuffer === 'string' && fs.existsSync(iconPathOrBuffer)) {
+      img = nativeImage.createFromPath(iconPathOrBuffer);
+    }
+    if (img && !img.isEmpty()) {
+      mainWindow.setIcon(img);
+    }
+  } catch (e) {
+    console.warn('[MAIN] Falha ao atualizar ícone da janela:', e.message);
+  }
+}
+
 function createWindow() {
+  const appIconPath = customizationService.getActiveAppIconPath();
   mainWindow = new BrowserWindow({
     show: process.env.AUTOMATED_TEST !== '1',
     width: 1280,
@@ -165,7 +190,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: 'Dani Cristina Store • PDV & Gestão',
-    icon: path.join(__dirname, 'public', 'favicon.ico'),
+    icon: appIconPath,
     autoHideMenuBar: true,
     frame: false,
     thickFrame: true,
@@ -1298,6 +1323,15 @@ handleIpc('customizacao:save-config', async (event, config, token) => {
   try {
     const user = requireGerenciador(token);
     const updated = customizationService.saveThemeConfig(config, user.id);
+    await customizationService.syncAppIconWithLogo();
+    const iconPath = customizationService.getActiveAppIconPath();
+    updateWindowIcon(iconPath);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('customizacao:icon-updated', {
+        iconUrl: updated.logoUrl,
+        timestamp: Date.now()
+      });
+    }
     return { sucesso: true, dados: updated };
   } catch (error) {
     return ipcFailure(error);
@@ -1308,6 +1342,14 @@ handleIpc('customizacao:reset-default', async (event, token) => {
   try {
     const user = requireGerenciador(token);
     const dados = customizationService.resetToDefault(user.id);
+    const iconPath = customizationService.getActiveAppIconPath();
+    updateWindowIcon(iconPath);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('customizacao:icon-updated', {
+        iconUrl: dados.logoUrl,
+        timestamp: Date.now()
+      });
+    }
     return { sucesso: true, dados };
   } catch (error) {
     return ipcFailure(error);
@@ -1323,6 +1365,14 @@ handleIpc('customizacao:upload-logo', async (event, { base64Data, filename }, to
     const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
     const buffer = Buffer.from(cleanBase64, 'base64');
     const resultado = await customizationService.saveLogo(buffer, filename || 'logo');
+    const iconPath = customizationService.getActiveAppIconPath();
+    updateWindowIcon(iconPath);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('customizacao:icon-updated', {
+        iconUrl: resultado.logoUrl,
+        timestamp: Date.now()
+      });
+    }
     return { sucesso: true, ...resultado };
   } catch (error) {
     return ipcFailure(error);

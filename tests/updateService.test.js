@@ -174,22 +174,31 @@ describe('UpdateService: Atualizações Online via GitHub Releases', () => {
     assert.match(resNet.erro, /Erro de conexão/);
   });
 
-  test('7. Download do Pacote com Rastreamento de Progresso', async () => {
+  test('7. Download do Pacote com Rastreamento de Progresso e Suporte a Repo Privado', async () => {
     const sampleContent = Buffer.from('CONTEUDO_DO_PATCH_PARA_TESTE_DE_DOWNLOAD');
     const asset = {
       name: 'patch-test.phypatch',
       size: sampleContent.length,
       downloadUrl: 'https://github.com/downloads/patch-test.phypatch',
+      apiUrl: 'https://api.github.com/repos/test/releases/assets/999',
       type: 'phypatch'
     };
 
+    updateService.saveConfig({ githubToken: 'ghp_test_token_123' });
+
+    let fetchedUrl = '';
+    let fetchedHeaders = {};
     const progressReports = [];
-    const mockFetch = async () => ({
-      ok: true,
-      status: 200,
-      headers: new Map([['content-length', String(sampleContent.length)]]),
-      arrayBuffer: async () => sampleContent
-    });
+    const mockFetch = async (url, opts) => {
+      fetchedUrl = url;
+      fetchedHeaders = opts.headers;
+      return {
+        ok: true,
+        status: 200,
+        headers: new Map([['content-length', String(sampleContent.length)]]),
+        arrayBuffer: async () => sampleContent
+      };
+    };
 
     const dlResult = await updateService.downloadUpdate(
       asset,
@@ -198,6 +207,9 @@ describe('UpdateService: Atualizações Online via GitHub Releases', () => {
     );
 
     assert.equal(dlResult.sucesso, true);
+    assert.equal(fetchedUrl, 'https://api.github.com/repos/test/releases/assets/999');
+    assert.equal(fetchedHeaders['Authorization'], 'Bearer ghp_test_token_123');
+    assert.equal(fetchedHeaders['Accept'], 'application/octet-stream');
     assert.ok(fs.existsSync(dlResult.filePath));
     assert.equal(dlResult.size, sampleContent.length);
     assert.ok(progressReports.length > 0);
