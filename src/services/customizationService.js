@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -333,6 +334,50 @@ export class CustomizationService {
   }
 
   /**
+   * Retorna o caminho do ícone .ico com hash único (para evitar cache do Explorer/Taskbar do Windows)
+   */
+  getActiveTaskbarIcoPath() {
+    try {
+      if (this.uploadDir && fs.existsSync(this.uploadDir)) {
+        const files = fs.readdirSync(this.uploadDir)
+          .filter(f => /^app_icon_[a-f0-9]+\.ico$/i.test(f))
+          .map(f => ({
+            fullPath: path.join(this.uploadDir, f),
+            mtime: fs.statSync(path.join(this.uploadDir, f)).mtimeMs
+          }))
+          .sort((a, b) => b.mtime - a.mtime);
+        if (files.length > 0) return files[0].fullPath;
+
+        const uploadIco = path.join(this.uploadDir, 'app_icon.ico');
+        if (fs.existsSync(uploadIco)) return uploadIco;
+      }
+    } catch (e) {}
+
+    return this.getActiveAppIconPath();
+  }
+
+  /**
+   * Retorna o caminho do ícone PNG de alta resolução ativo (para nativeImage do Electron)
+   */
+  getActiveAppPngPath() {
+    try {
+      if (this.uploadDir) {
+        const uploadPng = path.join(this.uploadDir, 'app_icon.png');
+        if (fs.existsSync(uploadPng)) return uploadPng;
+      }
+      if (this.publicDir) {
+        const publicPng = path.join(this.publicDir, 'app_icon.png');
+        if (fs.existsSync(publicPng)) return publicPng;
+
+        const defaultPng = path.join(this.publicDir, 'phystems_p_icon.png');
+        if (fs.existsSync(defaultPng)) return defaultPng;
+      }
+    } catch (e) {}
+
+    return this.getActiveAppIconPath();
+  }
+
+  /**
    * Sincroniza o ícone do programa (.ico e .png) com o logotipo da loja
    * Se buffer for fornecido, usa-o diretamente. Caso contrário, busca a logo configurada no banco.
    */
@@ -376,27 +421,45 @@ export class CustomizationService {
       // Gera os buffers de ícone
       const icoBuffer = await this.generateIcoFromBuffer(imageBuffer);
       const pngBuffer = await this.generatePngIconFromBuffer(imageBuffer, 256);
+      const iconHash = crypto.createHash('sha256').update(icoBuffer).digest('hex').slice(0, 8);
 
       const targetIcoPublic = path.join(this.publicDir, 'favicon.ico');
       const targetPngPublic = path.join(this.publicDir, 'app_icon.png');
       const targetIcoUpload = path.join(this.uploadDir, 'app_icon.ico');
+      const targetHashedIcoUpload = path.join(this.uploadDir, `app_icon_${iconHash}.ico`);
       const targetPngUpload = path.join(this.uploadDir, 'app_icon.png');
 
-      if (this.publicDir && fs.existsSync(this.publicDir)) {
-        fs.writeFileSync(targetIcoPublic, icoBuffer);
-        fs.writeFileSync(targetPngPublic, pngBuffer);
+      if (this.uploadDir && fs.existsSync(this.uploadDir)) {
+        try {
+          for (const f of fs.readdirSync(this.uploadDir)) {
+            if (/^app_icon_[a-f0-9]+\.ico$/i.test(f) && f !== `app_icon_${iconHash}.ico`) {
+              try { fs.unlinkSync(path.join(this.uploadDir, f)); } catch (_e) {}
+            }
+          }
+          fs.writeFileSync(targetHashedIcoUpload, icoBuffer);
+          fs.writeFileSync(targetIcoUpload, icoBuffer);
+          fs.writeFileSync(targetPngUpload, pngBuffer);
+        } catch (upErr) {
+          console.warn('[CUSTOMIZATION] Aviso ao gravar ícone na pasta de uploads:', upErr.message);
+        }
       }
 
-      if (this.uploadDir && fs.existsSync(this.uploadDir)) {
-        fs.writeFileSync(targetIcoUpload, icoBuffer);
-        fs.writeFileSync(targetPngUpload, pngBuffer);
+      if (this.publicDir && fs.existsSync(this.publicDir)) {
+        try {
+          fs.writeFileSync(targetIcoPublic, icoBuffer);
+          fs.writeFileSync(targetPngPublic, pngBuffer);
+        } catch (pubErr) {
+          console.warn('[CUSTOMIZATION] Aviso ao gravar ícone na pasta public:', pubErr.message);
+        }
       }
 
       return {
         sucesso: true,
         isDefault: false,
+        iconHash,
         icoPath: targetIcoPublic,
-        pngPath: targetPngPublic
+        taskbarIcoPath: fs.existsSync(targetHashedIcoUpload) ? targetHashedIcoUpload : targetIcoPublic,
+        pngPath: fs.existsSync(targetPngUpload) ? targetPngUpload : targetPngPublic
       };
     } catch (err) {
       console.error('[CUSTOMIZATION] Erro ao sincronizar ícone do programa com o logotipo:', err);
@@ -414,13 +477,19 @@ export class CustomizationService {
       const targetPng = path.join(this.publicDir, 'app_icon.png');
 
       if (fs.existsSync(defaultIco)) {
-        fs.copyFileSync(defaultIco, targetIco);
+        try { fs.copyFileSync(defaultIco, targetIco); } catch (e) {}
       }
 
       if (fs.existsSync(targetPng)) {
-        try {
-          fs.unlinkSync(targetPng);
-        } catch (e) {}
+        try { fs.unlinkSync(targetPng); } catch (e) {}
+      }
+
+      if (this.uploadDir && fs.existsSync(this.uploadDir)) {
+        for (const f of fs.readdirSync(this.uploadDir)) {
+          if (/^app_icon(_[a-f0-9]+)?\.(ico|png)$/i.test(f)) {
+            try { fs.unlinkSync(path.join(this.uploadDir, f)); } catch (e) {}
+          }
+        }
       }
 
       return {
@@ -680,6 +749,19 @@ export class CustomizationService {
 
     // Extrai paleta de cores
     const { dominantColors, suggestedTheme } = await this.extractColorsFromBuffer(buffer);
+
+    // Persiste imediatamente a nova logoUrl no banco de dados para que o logotipo e o ícone
+    // permaneçam ativos mesmo se o aplicativo for fechado antes de clicar em "Salvar Alterações"
+    try {
+      const currentTheme = this.getThemeConfig();
+      this.saveThemeConfig({
+        ...currentTheme,
+        logoUrl,
+        extractedPalette: dominantColors && dominantColors.length > 0 ? dominantColors : currentTheme.extractedPalette
+      });
+    } catch (persistErr) {
+      console.warn('[CUSTOMIZATION] Aviso ao persistir logoUrl automaticamente:', persistErr.message);
+    }
 
     return {
       logoUrl,

@@ -841,19 +841,40 @@
 
         renderCustomizacaoView();
         applyThemeToUI(window.editingCustomization);
-        showToastNotification('Nova logo carregada e paleta de cores extraída com sucesso!');
+
+        if (window.api?.saveCustomizationConfig) {
+          try {
+            const saveRes = await window.api.saveCustomizationConfig(window.editingCustomization, token);
+            if (saveRes?.sucesso && saveRes.dados) {
+              window.currentCustomization = saveRes.dados;
+              window.editingCustomization = JSON.parse(JSON.stringify(saveRes.dados));
+            }
+          } catch (_saveErr) {}
+        }
+
+        showToastNotification('Nova logo aplicada automaticamente como ícone do programa!');
       } catch (err) {
         console.error('[UPLOAD_LOGO_ERROR]', err);
         showToastNotification(err.message || 'Erro ao enviar logotipo.', 'error');
       }
     }
 
-    function restaurarLogoPadrao() {
+    async function restaurarLogoPadrao() {
       if (!window.editingCustomization) return;
       window.editingCustomization.logoUrl = 'phystems_logo_transparent.png';
       renderCustomizacaoView();
       applyThemeToUI(window.editingCustomization);
-      showToastNotification('Logotipo padrão da Phystems restaurado na prévia.');
+      if (window.api?.saveCustomizationConfig) {
+        try {
+          const token = authToken || localStorage.getItem('pdv_token');
+          const saveRes = await window.api.saveCustomizationConfig(window.editingCustomization, token);
+          if (saveRes?.sucesso && saveRes.dados) {
+            window.currentCustomization = saveRes.dados;
+            window.editingCustomization = JSON.parse(JSON.stringify(saveRes.dados));
+          }
+        } catch (_e) {}
+      }
+      showToastNotification('Logotipo e ícone padrão da Phystems restaurados.');
     }
 
     async function selecionarEUploadaLoginBg() {

@@ -302,6 +302,13 @@ export class UpdateService {
       }
 
       const releaseData = await response.json();
+      if ((options.repo || options.token) && this.db) {
+        try {
+          this.saveConfig({ githubRepo: repo, githubToken: token });
+        } catch (_e) {
+          // Ignora falha silenciosa de persistência secundária
+        }
+      }
       const latestTag = releaseData.tag_name || releaseData.name || '';
       const latestVersion = latestTag.replace(/^v/i, '').trim();
 
@@ -372,7 +379,10 @@ export class UpdateService {
 
     // Para repositórios privados, a API do GitHub requer a URL direta do asset na API (/releases/assets/:id)
     // ao invés de browser_download_url, acompanhada do cabeçalho Accept: application/octet-stream
-    const urlToFetch = (config.githubToken && asset.apiUrl) ? asset.apiUrl : asset.downloadUrl;
+    const apiAssetUrl = asset.apiUrl || (asset.id && config.githubRepo
+      ? `https://api.github.com/repos/${config.githubRepo}/releases/assets/${asset.id}`
+      : null);
+    const urlToFetch = (config.githubToken && apiAssetUrl) ? apiAssetUrl : asset.downloadUrl;
     const response = await fetchFunc(urlToFetch, { headers, redirect: 'follow' });
 
     if (!response.ok) {

@@ -3,7 +3,7 @@
 
 #define MyAppName "Dani Cristina Store • PDV & Gestão"
 #define MyAppShortName "Dani Cristina PDV"
-#define MyAppVersion "1.5.1"
+#define MyAppVersion "1.5.2"
 #define MyAppPublisher "Dani Cristina Store"
 #define MyAppExeName "DaniCristinaPDV.exe"
 

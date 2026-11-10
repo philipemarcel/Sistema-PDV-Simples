@@ -1,6 +1,6 @@
 {
   "name": "pdv-sistema",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Sistema de Ponto de Vendas (PDV) com gestão de estoque e controle de acessos",
   "main": "main.js",
   "type": "module",

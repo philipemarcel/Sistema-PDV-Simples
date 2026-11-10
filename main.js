@@ -164,14 +164,73 @@ function startAutoBackupRoutine() {
   backupScheduler.start(systemManagerService.getBackupRoutineConfig());
 }
 
+function syncWindowsShortcutsIcon(icoPath) {
+  if (process.platform !== 'win32' || !icoPath || !fs.existsSync(icoPath)) return;
+  if (process.env.AUTOMATED_TEST === '1') return;
+  try {
+    const candidateDirs = [
+      process.env.PUBLIC ? path.join(process.env.PUBLIC, 'Desktop') : 'C:\\Users\\Public\\Desktop',
+      process.env.USERPROFILE ? path.join(process.env.USERPROFILE, 'Desktop') : null,
+      process.env.ProgramData ? path.join(process.env.ProgramData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Dani Cristina Store • PDV & Gestão') : null,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Dani Cristina Store • PDV & Gestão') : null,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar') : null
+    ].filter(Boolean);
+
+    for (const dir of candidateDirs) {
+      if (!fs.existsSync(dir)) continue;
+      let entries = [];
+      try { entries = fs.readdirSync(dir); } catch (_e) { continue; }
+      for (const entry of entries) {
+        if (!entry.toLowerCase().endsWith('.lnk')) continue;
+        const lnkPath = path.join(dir, entry);
+        try {
+          const details = shell.readShortcutLink(lnkPath);
+          const isOurApp = (details.target && details.target.toLowerCase().includes('danicristinapdv.exe')) ||
+            entry.toLowerCase().includes('dani cristina pdv');
+          if (isOurApp) {
+            shell.writeShortcutLink(lnkPath, 'update', {
+              target: details.target,
+              cwd: details.cwd,
+              args: details.args || '',
+              description: details.description || '',
+              icon: icoPath,
+              iconIndex: 0
+            });
+          }
+        } catch (_e) {}
+      }
+    }
+  } catch (e) {
+    console.warn('[MAIN] Aviso ao atualizar atalhos do Windows:', e.message);
+  }
+}
+
 function updateWindowIcon(iconPathOrBuffer) {
+  const taskbarIcoPath = customizationService.getActiveTaskbarIcoPath?.() ||
+    (typeof iconPathOrBuffer === 'string' ? iconPathOrBuffer : customizationService.getActiveAppIconPath());
+  const pngPath = customizationService.getActiveAppPngPath?.() || taskbarIcoPath;
+
+  syncWindowsShortcutsIcon(taskbarIcoPath);
+
   if (!mainWindow || mainWindow.isDestroyed()) return;
   try {
+    if (process.platform === 'win32' && taskbarIcoPath && fs.existsSync(taskbarIcoPath)) {
+      const iconTag = path.basename(taskbarIcoPath, path.extname(taskbarIcoPath));
+      mainWindow.setAppDetails({
+        appId: `Phystems.DaniCristinaPDV.${iconTag}`,
+        appIconPath: taskbarIcoPath,
+        appIconIndex: 0,
+        relaunchCommand: `"${process.execPath}"`,
+        relaunchDisplayName: 'Dani Cristina PDV'
+      });
+    }
     let img = null;
     if (Buffer.isBuffer(iconPathOrBuffer)) {
       img = nativeImage.createFromBuffer(iconPathOrBuffer);
-    } else if (typeof iconPathOrBuffer === 'string' && fs.existsSync(iconPathOrBuffer)) {
-      img = nativeImage.createFromPath(iconPathOrBuffer);
+    } else if (pngPath && fs.existsSync(pngPath)) {
+      img = nativeImage.createFromBuffer(fs.readFileSync(pngPath));
+    } else if (taskbarIcoPath && fs.existsSync(taskbarIcoPath)) {
+      img = nativeImage.createFromPath(taskbarIcoPath);
     }
     if (img && !img.isEmpty()) {
       mainWindow.setIcon(img);
@@ -182,7 +241,7 @@ function updateWindowIcon(iconPathOrBuffer) {
 }
 
 function createWindow() {
-  const appIconPath = customizationService.getActiveAppIconPath();
+  const appIconPath = customizationService.getActiveTaskbarIcoPath?.() || customizationService.getActiveAppIconPath();
   mainWindow = new BrowserWindow({
     show: process.env.AUTOMATED_TEST !== '1',
     width: 1280,
@@ -202,6 +261,8 @@ function createWindow() {
       sandbox: false
     }
   });
+
+  updateWindowIcon(appIconPath);
 
   // Carrega a interface via sistema de arquivos local
   mainWindow.loadFile(path.join(__dirname, 'public', 'index.html'));
@@ -1628,9 +1689,19 @@ handleIpc('update:download', async (event, asset) => {
 
 handleIpc('update:apply', async (event, caminho, token) => {
   try {
-    requireGerenciador(token);
-    const user = getUserFromToken(token);
-    return await updateService.applyDownloadedUpdate(caminho, user ? user.id : 0);
+    let userId = null;
+    if (token) {
+      try {
+        const user = getUserFromToken(token);
+        if (user) userId = user.id;
+      } catch (e) { }
+    }
+    const resolvedPath = path.resolve(String(caminho || ''));
+    const resolvedDownloadsDir = path.resolve(updateService.downloadsDir);
+    if (!resolvedPath.startsWith(resolvedDownloadsDir + path.sep)) {
+      requireGerenciador(token);
+    }
+    return await updateService.applyDownloadedUpdate(resolvedPath, userId);
   } catch (error) {
     return ipcFailure(error);
   }
