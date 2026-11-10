@@ -114,6 +114,7 @@
           produto_id: product.id,
           nome: product.nome,
           categoria_id: product.categoria_id,
+          preco: product.preco_venda,
           preco_venda: product.preco_venda,
           parcelas_prazo: parcelasPrazo,
           valor_parcela_prazo: valorParcelaPrazo,
@@ -289,9 +290,11 @@
       for (const item of posCart) {
         const parc = parseInt(item.parcelas_prazo, 10) || 0;
         const valParc = Number(item.valor_parcela_prazo);
-        const precoAvista = Number(item.preco) || 0;
+        const precoAvista = Number(item.preco_venda ?? item.preco ?? 0);
+        const { descontoUnit } = typeof calculateItemPromoDiscount === 'function' ? calculateItemPromoDiscount(item) : { descontoUnit: 0 };
+        const precoAvistaEfetivo = Math.max(0, precoAvista - (descontoUnit || 0));
         const qtd = parseInt(item.quantidade, 10) || 1;
-        const avistaUnitCents = Math.round((precoAvista + Number.EPSILON) * 100);
+        const avistaUnitCents = Math.round((precoAvistaEfetivo + Number.EPSILON) * 100);
         if (parc >= 1 && Number.isFinite(valParc) && valParc > 0) {
           hasPrazoItems = true;
           if (parc > sugestaoParcelas) sugestaoParcelas = parc;
@@ -378,23 +381,27 @@
       const enable = options.forceEnable !== undefined ? options.forceEnable : (usarPrecoPrazoCheckout || prazoInfo.hasPrazoItems);
 
       if (method === 'CARTAO_CREDITO') {
+        const isPrazo = typeof creditoModalidade !== 'undefined' ? (creditoModalidade === 'PRAZO') : Boolean(enable);
         const selectEl = document.getElementById('selectParcelas');
         const inputValEl = document.getElementById('inputValorParcelaCredito');
         const inputAcrEl = document.getElementById('inputAcrescimoCredito');
         const badgeEl = document.getElementById('badgeAcrescimoCreditoAuto');
 
         let parc = 1;
-        if (enable && prazoInfo.hasPrazoItems) {
+        if (isPrazo && prazoInfo.hasPrazoItems) {
           parc = prazoInfo.sugestaoParcelas;
           ensureSelectInstallmentOption(selectEl, parc);
+        } else if (isPrazo) {
+          parc = Math.max(1, parseInt(selectEl?.value, 10) || 1);
         } else {
-          parc = parseInt(selectEl?.value, 10) || 1;
+          parc = 1;
+          if (selectEl) selectEl.value = '1';
         }
 
         let valParcela = 0;
         let acr = 0;
 
-        if (enable && prazoInfo.hasPrazoItems) {
+        if (isPrazo && prazoInfo.hasPrazoItems) {
           valParcela = prazoInfo.sugestaoValorParcela;
           acr = prazoInfo.totalAcrescimoPrazo;
         } else {
@@ -493,12 +500,14 @@
         let valParcela = 0;
         let acr = 0;
 
-        if (usarPrecoPrazoCheckout && prazoInfo.hasPrazoItems && parc === prazoInfo.sugestaoParcelas) {
-          valParcela = prazoInfo.sugestaoValorParcela;
-          acr = prazoInfo.totalAcrescimoPrazo;
+        const isPrazoMode = typeof creditoModalidade !== 'undefined' ? (creditoModalidade === 'PRAZO') : Boolean(usarPrecoPrazoCheckout);
+        if (isPrazoMode && prazoInfo.hasPrazoItems) {
+          const totalPrazo = prazoInfo.totalPrazoLiquido;
+          valParcela = parc > 0 ? Math.round((totalPrazo / parc + Number.EPSILON) * 100) / 100 : totalPrazo;
+          acr = Math.max(0, Math.round(((parc * valParcela) - baseLiquido + Number.EPSILON) * 100) / 100);
         } else {
-          const totalAtual = baseLiquido + (parseFloat(inputAcrEl?.value) || (usarPrecoPrazoCheckout ? prazoInfo.totalAcrescimoPrazo : 0));
-          valParcela = parc > 0 ? (totalAtual / parc) : totalAtual;
+          const totalAtual = baseLiquido + (parseFloat(inputAcrEl?.value) || 0);
+          valParcela = parc > 0 ? Math.round((totalAtual / parc + Number.EPSILON) * 100) / 100 : totalAtual;
           acr = Math.max(0, Math.round(((parc * valParcela) - baseLiquido + Number.EPSILON) * 100) / 100);
         }
 
@@ -518,12 +527,13 @@
         let valParcela = 0;
         let acr = 0;
 
-        if (usarPrecoPrazoCheckout && prazoInfo.hasPrazoItems && parc === prazoInfo.sugestaoParcelas) {
-          valParcela = prazoInfo.sugestaoValorParcela;
-          acr = prazoInfo.totalAcrescimoPrazo;
+        if (pixModalidade === 'PRAZO' && prazoInfo.hasPrazoItems) {
+          const totalPrazo = prazoInfo.totalPrazoLiquido;
+          valParcela = parc > 0 ? Math.round((totalPrazo / parc + Number.EPSILON) * 100) / 100 : totalPrazo;
+          acr = Math.max(0, Math.round(((parc * valParcela) - baseLiquido + Number.EPSILON) * 100) / 100);
         } else {
-          const totalAtual = baseLiquido + (parseFloat(inputAcrEl?.value) || (usarPrecoPrazoCheckout ? prazoInfo.totalAcrescimoPrazo : 0));
-          valParcela = parc > 0 ? (totalAtual / parc) : totalAtual;
+          const totalAtual = baseLiquido + (parseFloat(inputAcrEl?.value) || 0);
+          valParcela = parc > 0 ? Math.round((totalAtual / parc + Number.EPSILON) * 100) / 100 : totalAtual;
           acr = Math.max(0, Math.round(((parc * valParcela) - baseLiquido + Number.EPSILON) * 100) / 100);
         }
 
@@ -543,12 +553,13 @@
         let valParcela = 0;
         let acr = 0;
 
-        if (usarPrecoPrazoCheckout && prazoInfo.hasPrazoItems && parc === prazoInfo.sugestaoParcelas) {
-          valParcela = prazoInfo.sugestaoValorParcela;
-          acr = prazoInfo.totalAcrescimoPrazo;
+        if (prazoInfo.hasPrazoItems) {
+          const totalPrazo = prazoInfo.totalPrazoLiquido;
+          valParcela = parc > 0 ? Math.round((totalPrazo / parc + Number.EPSILON) * 100) / 100 : totalPrazo;
+          acr = Math.max(0, Math.round(((parc * valParcela) - baseLiquido + Number.EPSILON) * 100) / 100);
         } else {
-          const totalAtual = baseLiquido + (parseFloat(inputAcrEl?.value) || (usarPrecoPrazoCheckout ? prazoInfo.totalAcrescimoPrazo : 0));
-          valParcela = parc > 0 ? (totalAtual / parc) : totalAtual;
+          const totalAtual = baseLiquido + (parseFloat(inputAcrEl?.value) || 0);
+          valParcela = parc > 0 ? Math.round((totalAtual / parc + Number.EPSILON) * 100) / 100 : totalAtual;
           acr = Math.max(0, Math.round(((parc * valParcela) - baseLiquido + Number.EPSILON) * 100) / 100);
         }
 

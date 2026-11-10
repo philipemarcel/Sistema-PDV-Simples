@@ -8,13 +8,20 @@ Write-Host "  COMPILADOR DE PATCH EXECUTÁVEL (.EXE) - DANI CRISTINA   " -Foregr
 Write-Host "  (Atualizador leve contendo apenas modificações de código)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# 1. Garante a pasta dist
+# 1. Garante a pasta dist e gera o pacote .phypatch com bump automático de versão
 if (-not (Test-Path "dist")) {
     New-Item -ItemType Directory -Path "dist" | Out-Null
 }
 
+Write-Host "`n[1/3] Incrementando versão e gerando pacote .phypatch..." -ForegroundColor Yellow
+node scripts/create_patch.js $args
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Erro ao gerar o pacote .phypatch."
+    exit $LASTEXITCODE
+}
+
 # 2. Localizar Inno Setup Compiler (ISCC)
-Write-Host "`n[1/2] Localizando compilador Inno Setup 6..." -ForegroundColor Yellow
+Write-Host "`n[2/3] Localizando compilador Inno Setup 6..." -ForegroundColor Yellow
 $isccPaths = @(
     "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
     "C:\Program Files\Inno Setup 6\ISCC.exe"

@@ -74,21 +74,27 @@ export class UpdateService {
    * Obtém a versão atual do sistema a partir do package.json ou banco
    */
   getCurrentVersion() {
+    let pkgVersion = null;
     try {
       const pkgPath = path.join(this.appRoot, 'package.json');
       if (fs.existsSync(pkgPath)) {
         const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-        if (pkg.version) return pkg.version;
+        if (pkg.version) pkgVersion = pkg.version;
       }
     } catch (e) { }
 
+    let dbVersion = null;
     try {
       const db = this.getDb();
       const row = db.prepare("SELECT valor FROM configuracoes WHERE chave='sistema_versao'").get();
-      if (row && row.valor) return row.valor;
+      if (row && row.valor) dbVersion = row.valor;
     } catch (e) { }
 
-    return '1.0.0';
+    if (pkgVersion && dbVersion) {
+      return compareVersions(dbVersion, pkgVersion) > 0 ? dbVersion : pkgVersion;
+    }
+
+    return pkgVersion || dbVersion || '1.0.0';
   }
 
   /**

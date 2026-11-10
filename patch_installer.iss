@@ -8,7 +8,7 @@
 
 #define MyAppName "Patch de Atualização - Dani Cristina PDV"
 #define MyAppShortName "Dani Cristina PDV"
-#define MyAppVersion "1.5.0"
+#define MyAppVersion "1.5.1"
 #define MyAppPublisher "Dani Cristina Store"
 #define MyAppExeName "DaniCristinaPDV.exe"
 

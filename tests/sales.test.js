@@ -79,3 +79,82 @@ test('venda com produto a prazo (200 à vista / 4x60) classifica automaticamente
   assert.equal(saleMultiplo.liquido_loja, 220);
 });
 
+test('venda a prazo com múltiplos itens iguais e produtos diferentes calcula acréscimo proporcional exato', () => {
+  // Produto 1: Leite (13 à vista, a prazo: 3x de 5 = 15; acréscimo unitário = 2)
+  products.createProduct({
+    id: 'P_LEITE_3X5',
+    nome: 'Leite Integral',
+    categoria_id: category,
+    quantidade_estoque: 50,
+    preco_venda: 13,
+    preco_custo: 6,
+    parcelas_prazo: 3,
+    valor_parcela_prazo: 5,
+    usuario_id: 1
+  });
+
+  // Produto 2: Pão (10 à vista, a prazo: 2x de 6 = 12; acréscimo unitário = 2)
+  products.createProduct({
+    id: 'P_PAO_2X6',
+    nome: 'Pão de Forma',
+    categoria_id: category,
+    quantidade_estoque: 30,
+    preco_venda: 10,
+    preco_custo: 4,
+    parcelas_prazo: 2,
+    valor_parcela_prazo: 6,
+    usuario_id: 1
+  });
+
+  // Produto 3: Manteiga (20 à vista, sem parcelamento a prazo configurado)
+  products.createProduct({
+    id: 'P_MANTEIGA_AVISTA',
+    nome: 'Manteiga Extra',
+    categoria_id: category,
+    quantidade_estoque: 20,
+    preco_venda: 20,
+    preco_custo: 12,
+    usuario_id: 1
+  });
+
+  // Teste 1: 3 unidades de Leite a prazo (3x de 5 = 15 por unidade, 3x13=39 à vista, 3x2=6 de acréscimo total, total 45)
+  // Certifica que NÃO explode para 45 de acréscimo e 84 de total!
+  const sale3Leite = sales.createSale({
+    usuario_id: 1,
+    usar_preco_prazo: true,
+    itens: [{ produto_id: 'P_LEITE_3X5', quantidade: 3 }],
+    forma_pagamento: 'CARTAO_CREDITO',
+    parcelas: 3
+  });
+  assert.equal(sale3Leite.total_bruto, 39, 'Subtotal bruto de 3 unidades a 13 deve ser 39');
+  assert.equal(sale3Leite.total_acrescimo, 6, 'Acréscimo de 3 unidades com 2 reais de acréscimo deve ser exatamente 6');
+  assert.equal(sale3Leite.acrescimo_cartao, 6);
+  assert.equal(sale3Leite.acrescimo_loja, 0);
+  assert.equal(sale3Leite.total_liquido, 45, 'Total a pagar deve ser exatamente 45 (3x de 15)');
+
+  // Teste 2: Carrinho Misto (3 Leite + 2 Pão + 1 Manteiga à vista)
+  // Leite: 3 * 13 = 39 à vista, acréscimo = 3 * 2 = 6
+  // Pão: 2 * 10 = 20 à vista, acréscimo = 2 * 2 = 4
+  // Manteiga: 1 * 20 = 20 à vista, acréscimo = 0
+  // Subtotal bruto = 39 + 20 + 20 = 79
+  // Total acréscimo = 6 + 4 = 10
+  // Total líquido = 79 + 10 = 89
+  const saleMisto = sales.createSale({
+    usuario_id: 1,
+    usar_preco_prazo: true,
+    itens: [
+      { produto_id: 'P_LEITE_3X5', quantidade: 3 },
+      { produto_id: 'P_PAO_2X6', quantidade: 2 },
+      { produto_id: 'P_MANTEIGA_AVISTA', quantidade: 1 }
+    ],
+    forma_pagamento: 'CARTAO_CREDITO',
+    parcelas: 3
+  });
+  assert.equal(saleMisto.total_bruto, 79);
+  assert.equal(saleMisto.total_acrescimo, 10);
+  assert.equal(saleMisto.acrescimo_cartao, 10);
+  assert.equal(saleMisto.acrescimo_loja, 0);
+  assert.equal(saleMisto.total_liquido, 89);
+});
+
+

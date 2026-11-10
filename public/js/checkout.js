@@ -1,3 +1,5 @@
+    let creditoModalidade = 'AVISTA';
+
     function setCheckoutPrazoMode(enable, { skipUpdate = false } = {}) {
       const prazoInfo = getCartPrazoInfo();
       usarPrecoPrazoCheckout = Boolean(enable && prazoInfo.hasPrazoItems);
@@ -13,35 +15,69 @@
     }
     window.setCheckoutPrazoMode = setCheckoutPrazoMode;
 
-    function setPixModalidade(modo) {
-      pixModalidade = modo;
-      const btnAvista = document.getElementById('btnPixModoAvista');
-      const btnPrazo = document.getElementById('btnPixModoPrazo');
-      const boxPrazo = document.getElementById('boxPixPrazoFields');
-      const boxAvista = document.getElementById('boxPixAvistaInfo');
+    function setCreditoModalidade(modo) {
+      creditoModalidade = modo;
+      const btnAvista = document.getElementById('btnCreditoModoAvista');
+      const btnPrazo = document.getElementById('btnCreditoModoPrazo');
+      const boxPrazo = document.getElementById('boxCreditoPrazoFields');
+      const boxAvista = document.getElementById('boxCreditoAvistaInfo');
+      const prazoInfo = getCartPrazoInfo();
 
       if (modo === 'PRAZO') {
         if (btnPrazo) btnPrazo.classList.add('selected');
         if (btnAvista) btnAvista.classList.remove('selected');
         if (boxPrazo) boxPrazo.classList.remove('hidden');
         if (boxAvista) boxAvista.classList.add('hidden');
-        if (getCartPrazoInfo().hasPrazoItems) {
-          setCheckoutPrazoMode(true, { skipUpdate: true });
-        } else {
-          applyPrazoToPaymentMethod('PIX', { forceEnable: false });
-        }
+        usarPrecoPrazoCheckout = Boolean(prazoInfo.hasPrazoItems);
+        applyPrazoToPaymentMethod('CARTAO_CREDITO', { forceEnable: true });
       } else {
         if (btnAvista) btnAvista.classList.add('selected');
         if (btnPrazo) btnPrazo.classList.remove('selected');
         if (boxPrazo) boxPrazo.classList.add('hidden');
         if (boxAvista) boxAvista.classList.remove('hidden');
-        if (document.getElementById('inputAcrescimoPix')) document.getElementById('inputAcrescimoPix').value = '0.00';
-        if (usarPrecoPrazoCheckout) {
-          setCheckoutPrazoMode(false, { skipUpdate: true });
+        usarPrecoPrazoCheckout = false;
+        if (document.getElementById('selectParcelas')) document.getElementById('selectParcelas').value = '1';
+        if (document.getElementById('inputAcrescimoCredito')) document.getElementById('inputAcrescimoCredito').value = '0.00';
+        if (document.getElementById('inputValorParcelaCredito')) {
+          const { baseLiquido } = getCartTotals();
+          document.getElementById('inputValorParcelaCredito').value = baseLiquido.toFixed(2);
         }
       }
       updateCheckoutCalculations();
     }
+    window.setCreditoModalidade = setCreditoModalidade;
+
+    function setPixModalidade(modo) {
+      pixModalidade = modo;
+      const btnAvista = document.getElementById('btnPixModoAvista');
+      const btnPrazo = document.getElementById('btnPixModoPrazo');
+      const boxPrazo = document.getElementById('boxPixPrazoFields');
+      const boxAvista = document.getElementById('boxPixAvistaInfo');
+      const prazoInfo = getCartPrazoInfo();
+
+      if (modo === 'PRAZO') {
+        if (btnPrazo) btnPrazo.classList.add('selected');
+        if (btnAvista) btnAvista.classList.remove('selected');
+        if (boxPrazo) boxPrazo.classList.remove('hidden');
+        if (boxAvista) boxAvista.classList.add('hidden');
+        usarPrecoPrazoCheckout = Boolean(prazoInfo.hasPrazoItems);
+        applyPrazoToPaymentMethod('PIX', { forceEnable: true });
+      } else {
+        if (btnAvista) btnAvista.classList.add('selected');
+        if (btnPrazo) btnPrazo.classList.remove('selected');
+        if (boxPrazo) boxPrazo.classList.add('hidden');
+        if (boxAvista) boxAvista.classList.remove('hidden');
+        usarPrecoPrazoCheckout = false;
+        if (document.getElementById('selectParcelasPix')) document.getElementById('selectParcelasPix').value = '1';
+        if (document.getElementById('inputAcrescimoPix')) document.getElementById('inputAcrescimoPix').value = '0.00';
+        if (document.getElementById('inputValorParcelaPix')) {
+          const { baseLiquido } = getCartTotals();
+          document.getElementById('inputValorParcelaPix').value = baseLiquido.toFixed(2);
+        }
+      }
+      updateCheckoutCalculations();
+    }
+    window.setPixModalidade = setPixModalidade;
 
     function openCheckoutModal() {
       if (saleSubmitting) return;
@@ -81,6 +117,7 @@
       if (document.getElementById('selectParcelasPix')) document.getElementById('selectParcelasPix').value = '1';
       if (document.getElementById('selectParcelasCredLoja')) document.getElementById('selectParcelasCredLoja').value = '1';
       setPixModalidade('AVISTA');
+      setCreditoModalidade('AVISTA');
       selectPaymentMethod('DINHEIRO');
       updateCheckoutCalculations();
       document.getElementById('checkoutModal').classList.remove('hidden');
@@ -100,43 +137,37 @@
       if (method === 'DINHEIRO') {
         document.getElementById('payBtnDinheiro')?.classList.add('selected');
         document.getElementById('payDetailsDinheiro')?.classList.remove('hidden');
-        if (usarPrecoPrazoCheckout) setCheckoutPrazoMode(false, { skipUpdate: true });
+        usarPrecoPrazoCheckout = false;
         document.getElementById('inputValorRecebido')?.focus();
       } else if (method === 'PIX') {
         document.getElementById('payBtnPix')?.classList.add('selected');
         document.getElementById('payDetailsPix')?.classList.remove('hidden');
-        if (pixModalidade === 'PRAZO') {
-          if (prazoInfo.hasPrazoItems) {
-            setCheckoutPrazoMode(true, { skipUpdate: true });
-          } else {
-            applyPrazoToPaymentMethod('PIX', { forceEnable: false });
-          }
-        } else if (pixModalidade === 'AVISTA' && usarPrecoPrazoCheckout) {
-          setCheckoutPrazoMode(false, { skipUpdate: true });
+        if (prazoInfo.hasPrazoItems) {
+          setPixModalidade('PRAZO');
+        } else {
+          setPixModalidade(pixModalidade || 'AVISTA');
         }
       } else if (method === 'CARTAO_DEBITO') {
         document.getElementById('payBtnDebito')?.classList.add('selected');
-        if (usarPrecoPrazoCheckout) setCheckoutPrazoMode(false, { skipUpdate: true });
+        usarPrecoPrazoCheckout = false;
       } else if (method === 'CARTAO_CREDITO') {
         document.getElementById('payBtnCredito')?.classList.add('selected');
         document.getElementById('payDetailsCredito')?.classList.remove('hidden');
         if (prazoInfo.hasPrazoItems) {
-          setCheckoutPrazoMode(true, { skipUpdate: true });
+          setCreditoModalidade('PRAZO');
         } else {
-          applyPrazoToPaymentMethod('CARTAO_CREDITO', { forceEnable: false });
+          setCreditoModalidade(creditoModalidade || 'AVISTA');
         }
       } else if (method === 'CREDITO_LOJA') {
         document.getElementById('payBtnCredLoja')?.classList.add('selected');
         document.getElementById('payDetailsCredLoja')?.classList.remove('hidden');
-        if (prazoInfo.hasPrazoItems) {
-          setCheckoutPrazoMode(true, { skipUpdate: true });
-        } else {
-          applyPrazoToPaymentMethod('CREDITO_LOJA', { forceEnable: false });
-        }
+        usarPrecoPrazoCheckout = Boolean(prazoInfo.hasPrazoItems);
+        applyPrazoToPaymentMethod('CREDITO_LOJA', { forceEnable: true });
       } else if (method === 'MULTIPLO') {
         document.getElementById('payBtnMultiplo')?.classList.add('selected');
         document.getElementById('payDetailsMultiplo')?.classList.remove('hidden');
-        if (usarPrecoPrazoCheckout && prazoInfo.hasPrazoItems) {
+        usarPrecoPrazoCheckout = Boolean(prazoInfo.hasPrazoItems);
+        if (prazoInfo.hasPrazoItems) {
           distributeMultiploPrazoSurcharge(prazoInfo.totalAcrescimoPrazo, prazoInfo.sugestaoParcelas);
         }
       }
@@ -157,27 +188,32 @@
       let parcelas = 1;
 
       if (selectedPayment === 'CARTAO_CREDITO') {
-        parcelas = parseInt(document.getElementById('selectParcelas').value, 10) || 1;
-        acrescimoCartao = Math.max(0, parseFloat(document.getElementById('inputAcrescimoCredito').value) || 0);
-        acrescimo = acrescimoCartao;
-      } else if (selectedPayment === 'CARTAO_DEBITO') {
-        if (usarPrecoPrazoCheckout && prazoInfo.totalAcrescimoPrazo > 0) {
-          acrescimoCartao = prazoInfo.totalAcrescimoPrazo;
+        if (creditoModalidade === 'PRAZO') {
+          parcelas = parseInt(document.getElementById('selectParcelas').value, 10) || 1;
+          acrescimoCartao = Math.max(0, parseFloat(document.getElementById('inputAcrescimoCredito').value) || 0);
           acrescimo = acrescimoCartao;
+        } else {
+          parcelas = 1;
+          acrescimoCartao = 0;
+          acrescimo = 0;
         }
+      } else if (selectedPayment === 'CARTAO_DEBITO') {
+        parcelas = 1;
+        acrescimoCartao = 0;
+        acrescimo = 0;
       } else if (selectedPayment === 'DINHEIRO') {
-        if (usarPrecoPrazoCheckout && prazoInfo.totalAcrescimoPrazo > 0) {
-          acrescimoLoja = prazoInfo.totalAcrescimoPrazo;
-          acrescimo = acrescimoLoja;
-        }
+        parcelas = 1;
+        acrescimoLoja = 0;
+        acrescimo = 0;
       } else if (selectedPayment === 'PIX') {
         if (pixModalidade === 'PRAZO') {
           parcelas = parseInt(document.getElementById('selectParcelasPix').value, 10) || 1;
           acrescimoLoja = Math.max(0, parseFloat(document.getElementById('inputAcrescimoPix').value) || 0);
           acrescimo = acrescimoLoja;
-        } else if (usarPrecoPrazoCheckout && prazoInfo.totalAcrescimoPrazo > 0) {
-          acrescimoLoja = prazoInfo.totalAcrescimoPrazo;
-          acrescimo = acrescimoLoja;
+        } else {
+          parcelas = 1;
+          acrescimoLoja = 0;
+          acrescimo = 0;
         }
       } else if (selectedPayment === 'CREDITO_LOJA') {
         parcelas = parseInt(document.getElementById('selectParcelasCredLoja')?.value || '1', 10) || 1;
@@ -190,50 +226,6 @@
         acrescimoCartao = mc;
         acrescimoLoja = ml + legacy;
         acrescimo = mc + ml + legacy;
-      }
-
-      // Atualizar banner inteligente de preço a prazo e classificação automática de acréscimo
-      const bannerEl = document.getElementById('checkoutPrazoAutoBanner');
-      if (bannerEl) {
-        if (prazoInfo.hasPrazoItems) {
-          bannerEl.classList.remove('hidden');
-          const descEl = document.getElementById('checkoutPrazoAutoDesc');
-          const classEl = document.getElementById('checkoutPrazoAutoClassificacao');
-          const btnAvista = document.getElementById('btnCheckoutModoAvista');
-          const btnPrazo = document.getElementById('btnCheckoutModoPrazo');
-
-          if (descEl) {
-            descEl.textContent = `À vista: R$ ${prazoInfo.baseLiquidoAvista.toFixed(2).replace('.', ',')} • A prazo (${prazoInfo.sugestaoParcelas}x de R$ ${prazoInfo.sugestaoValorParcela.toFixed(2).replace('.', ',')}): R$ ${prazoInfo.totalPrazoLiquido.toFixed(2).replace('.', ',')} (+R$ ${prazoInfo.totalAcrescimoPrazo.toFixed(2).replace('.', ',')})`;
-          }
-
-          if (btnAvista && btnPrazo) {
-            if (usarPrecoPrazoCheckout) {
-              btnPrazo.style.background = '#d97706';
-              btnPrazo.style.color = '#ffffff';
-              btnAvista.style.background = '#ffffff';
-              btnAvista.style.color = '#64748b';
-            } else {
-              btnAvista.style.background = '#0f172a';
-              btnAvista.style.color = '#ffffff';
-              btnPrazo.style.background = '#ffffff';
-              btnPrazo.style.color = '#b45309';
-            }
-          }
-
-          if (classEl) {
-            if (!usarPrecoPrazoCheckout && acrescimo <= 0) {
-              classEl.textContent = 'Modo atual: Preço À Vista (sem acréscimo de parcelamento aplicado).';
-            } else if (selectedPayment === 'CARTAO_CREDITO' || selectedPayment === 'CARTAO_DEBITO') {
-              classEl.textContent = `Classificação automática: Acréscimo de Cartão (+R$ ${acrescimoCartao.toFixed(2).replace('.', ',')}) — repasse de taxa da maquininha.`;
-            } else if (selectedPayment === 'PIX' || selectedPayment === 'DINHEIRO' || selectedPayment === 'CREDITO_LOJA') {
-              classEl.textContent = `Classificação automática: Acréscimo Dinheiro/PIX/Loja (+R$ ${acrescimoLoja.toFixed(2).replace('.', ',')}) — receita financeira da loja.`;
-            } else if (selectedPayment === 'MULTIPLO') {
-              classEl.textContent = `Classificação automática Múltiplo: Cartão (+R$ ${acrescimoCartao.toFixed(2).replace('.', ',')}) | Dinheiro/PIX (+R$ ${acrescimoLoja.toFixed(2).replace('.', ',')}).`;
-            }
-          }
-        } else {
-          bannerEl.classList.add('hidden');
-        }
       }
 
       const totalFinal = Math.max(0, baseLiquido + acrescimo);
@@ -276,19 +268,19 @@
 
       // Resumo de parcelamento
       const summaryElem = document.getElementById('checkoutParcelasSummary');
-      const valorParcela = totalFinal / parcelas;
+      const valorParcela = parcelas > 0 ? (totalFinal / parcelas) : totalFinal;
       const txtParcela = `${parcelas}x de R$ ${valorParcela.toFixed(2).replace('.', ',')}${acrescimo > 0 ? ` (com acréscimo de R$ ${acrescimo.toFixed(2).replace('.', ',')})` : ''}`;
 
       if (selectedPayment === 'CARTAO_CREDITO') {
         document.getElementById('parcelaValueText').textContent = txtParcela;
         if (summaryElem) {
-          summaryElem.style.display = (parcelas > 1 || acrescimo > 0) ? 'block' : 'none';
+          summaryElem.style.display = (creditoModalidade === 'PRAZO' && (parcelas > 1 || acrescimo > 0)) ? 'block' : 'none';
           summaryElem.textContent = txtParcela;
         }
-      } else if (selectedPayment === 'PIX' && pixModalidade === 'PRAZO') {
+      } else if (selectedPayment === 'PIX') {
         document.getElementById('parcelaValuePixText').textContent = txtParcela;
         if (summaryElem) {
-          summaryElem.style.display = 'block';
+          summaryElem.style.display = (pixModalidade === 'PRAZO' && (parcelas > 1 || acrescimo > 0)) ? 'block' : 'none';
           summaryElem.textContent = txtParcela;
         }
       } else if (selectedPayment === 'CREDITO_LOJA') {
@@ -305,11 +297,6 @@
         if (summaryElem) {
           summaryElem.style.display = 'block';
           summaryElem.textContent = `Múltiplos pagamentos (com valor adicional de R$ ${acrescimo.toFixed(2).replace('.', ',')})`;
-        }
-      } else if (acrescimo > 0) {
-        if (summaryElem) {
-          summaryElem.style.display = 'block';
-          summaryElem.textContent = `Valor a prazo aplicado (+R$ ${acrescimo.toFixed(2).replace('.', ',')})`;
         }
       } else if (summaryElem) {
         summaryElem.style.display = 'none';
@@ -382,32 +369,37 @@
       let pagamentos = [];
 
       if (selectedPayment === 'CARTAO_CREDITO') {
-        parcelas = parseInt(document.getElementById('selectParcelas').value, 10) || 1;
-        acrescimoCartao = Math.max(0, parseFloat(document.getElementById('inputAcrescimoCredito').value) || 0);
-        acrescimo = acrescimoCartao;
+        if (creditoModalidade === 'PRAZO') {
+          parcelas = parseInt(document.getElementById('selectParcelas').value, 10) || 1;
+          acrescimoCartao = Math.max(0, parseFloat(document.getElementById('inputAcrescimoCredito').value) || 0);
+          acrescimo = acrescimoCartao;
+        } else {
+          parcelas = 1;
+          acrescimoCartao = 0;
+          acrescimo = 0;
+        }
         pagamentos.push({ forma_pagamento: 'CARTAO_CREDITO', valor: baseLiquido + acrescimo, parcelas });
       } else if (selectedPayment === 'PIX') {
         if (pixModalidade === 'PRAZO') {
           parcelas = parseInt(document.getElementById('selectParcelasPix').value, 10) || 1;
           acrescimoLoja = Math.max(0, parseFloat(document.getElementById('inputAcrescimoPix').value) || 0);
           acrescimo = acrescimoLoja;
-        } else if (usarPrecoPrazoCheckout && prazoInfo.totalAcrescimoPrazo > 0) {
-          acrescimoLoja = prazoInfo.totalAcrescimoPrazo;
-          acrescimo = acrescimoLoja;
+        } else {
+          parcelas = 1;
+          acrescimoLoja = 0;
+          acrescimo = 0;
         }
         pagamentos.push({ forma_pagamento: 'PIX', valor: baseLiquido + acrescimo, parcelas });
       } else if (selectedPayment === 'DINHEIRO') {
-        if (usarPrecoPrazoCheckout && prazoInfo.totalAcrescimoPrazo > 0) {
-          acrescimoLoja = prazoInfo.totalAcrescimoPrazo;
-          acrescimo = acrescimoLoja;
-        }
-        pagamentos.push({ forma_pagamento: 'DINHEIRO', valor: baseLiquido + acrescimo });
+        parcelas = 1;
+        acrescimoLoja = 0;
+        acrescimo = 0;
+        pagamentos.push({ forma_pagamento: 'DINHEIRO', valor: baseLiquido });
       } else if (selectedPayment === 'CARTAO_DEBITO') {
-        if (usarPrecoPrazoCheckout && prazoInfo.totalAcrescimoPrazo > 0) {
-          acrescimoCartao = prazoInfo.totalAcrescimoPrazo;
-          acrescimo = acrescimoCartao;
-        }
-        pagamentos.push({ forma_pagamento: 'CARTAO_DEBITO', valor: baseLiquido + acrescimo });
+        parcelas = 1;
+        acrescimoCartao = 0;
+        acrescimo = 0;
+        pagamentos.push({ forma_pagamento: 'CARTAO_DEBITO', valor: baseLiquido });
       } else if (selectedPayment === 'CREDITO_LOJA') {
         parcelas = parseInt(document.getElementById('selectParcelasCredLoja')?.value || '1', 10) || 1;
         acrescimoLoja = Math.max(0, parseFloat(document.getElementById('inputAcrescimoCredLoja')?.value) || 0);
@@ -454,19 +446,26 @@
         return;
       }
 
+      const isCartaoPrazo = selectedPayment === 'CARTAO_CREDITO' && creditoModalidade === 'PRAZO';
+      const isPixPrazo = selectedPayment === 'PIX' && pixModalidade === 'PRAZO';
+      const isCredLojaPrazo = selectedPayment === 'CREDITO_LOJA';
+      const isMultiploPrazo = selectedPayment === 'MULTIPLO' && (parcelas > 1 || acrescimo > 0);
+      const isPrazoActive = isCartaoPrazo || isPixPrazo || isCredLojaPrazo || isMultiploPrazo;
+      const shouldUsePrazoPrice = isPrazoActive && prazoInfo.hasPrazoItems;
+
       const total = Math.max(0, Math.round((baseLiquido + acrescimo) * 100) / 100);
       checkoutRequestKey ||= window.crypto.randomUUID();
       const payload = {
         idempotency_key: checkoutRequestKey,
-        a_prazo: selectedPayment === 'PIX' && pixModalidade === 'PRAZO',
-        usar_preco_prazo: usarPrecoPrazoCheckout,
+        a_prazo: isPixPrazo || isCredLojaPrazo,
+        usar_preco_prazo: shouldUsePrazoPrice,
         itens: posCart.map(i => {
           const { descontoUnit } = calculateItemPromoDiscount(i);
           return {
             produto_id: i.produto_id,
             quantidade: i.quantidade,
             desconto: Math.round(((descontoUnit || 0) + Number.EPSILON) * 100) * i.quantidade / 100,
-            usar_preco_prazo: usarPrecoPrazoCheckout
+            usar_preco_prazo: shouldUsePrazoPrice
           };
         }),
         forma_pagamento: selectedPayment,

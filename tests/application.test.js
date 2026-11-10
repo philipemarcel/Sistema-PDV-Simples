@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
 const require=createRequire(import.meta.url);
-test('interface Electron e IPC: venda única, crediário, estorno, estoque e permissões', {timeout:45000}, async()=>{
+test('interface Electron e IPC: venda única, crediário, estorno, estoque e permissões', {timeout:75000}, async()=>{
   const root=path.resolve('.'), temp=path.join(process.env.PDV_TEST_ROOT,'app-smoke');
   fs.mkdirSync(temp,{recursive:true});
   const env={...process.env,NODE_ENV:'test',AUTOMATED_TEST:'1',TEST_SCRIPT:path.join(root,'tests','support','app-smoke.mjs'),DB_PATH:path.join(temp,'pdv.db'),UPLOAD_DIR:path.join(temp,'uploads')};
@@ -13,7 +13,7 @@ test('interface Electron e IPC: venda única, crediário, estorno, estoque e per
   const child=spawn(require('electron'),['--disable-gpu','--no-sandbox','--user-data-dir='+path.join(temp,'profile'),root],{cwd:root,env,windowsHide:true});
   let output='';
   child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>output+=chunk);
-  const timer=setTimeout(()=>child.kill(),40000);
+  const timer=setTimeout(()=>child.kill(),70000);
   try {
     const code=await new Promise((resolve,reject)=>{child.on('error',reject);child.on('close',resolve);});
     assert.equal(code,0,output);

@@ -43,7 +43,9 @@ export class PatchService {
     this.uploadsDir = path.resolve(process.env.UPLOAD_DIR || path.join(this.baseDataDir, 'uploads'));
     this.backupsDir = path.resolve(this.baseDataDir, 'backups');
 
-    this._ensureTables();
+    if (db !== false) {
+      this._ensureTables();
+    }
   }
 
   /**
@@ -132,13 +134,20 @@ export class PatchService {
         continue;
       }
 
-      const buffer = fs.readFileSync(fullPath);
+      let buffer = fs.readFileSync(fullPath);
+      if (normalizedRel === 'package.json') {
+        try {
+          const pkgObj = JSON.parse(buffer.toString('utf8'));
+          pkgObj.version = version;
+          buffer = Buffer.from(JSON.stringify(pkgObj, null, 2) + '\n', 'utf8');
+        } catch (e) { }
+      }
       const sha256 = this._calcSha256(buffer);
 
       manifestFiles.push({
         path: normalizedRel,
         sha256,
-        size: stat.size
+        size: buffer.length
       });
 
       // Adiciona ao zip mantendo a estrutura de diretórios
