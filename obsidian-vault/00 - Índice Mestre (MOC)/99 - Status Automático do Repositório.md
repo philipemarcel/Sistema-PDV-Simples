@@ -29,7 +29,7 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 | **Serviços de Domínio (`src/services/`)** | **18** | `src/services/*.js` |
 | **Tabelas SQLite Mapeadas** | **16** | `src/db/schema.sql` + `patchService.js` |
 | **Canais IPC Expostos no Preload** | **89** | `preload.cjs` |
-| **Arquivos de Teste (`tests/*.test.js`)** | **24** | `tests/` |
+| **Arquivos de Teste (`tests/*.test.js`)** | **26** | `tests/` |
 | **Notas & Mapas no Cofre Obsidian** | **25** | `obsidian-vault/` |
 
 ---
@@ -78,7 +78,7 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 
 ---
 
-## 4. Suítes de Teste Automatizadas (24)
+## 4. Suítes de Teste Automatizadas (26)
 
 - `tests/application.test.js`
 - `tests/auth.test.js`
@@ -103,4 +103,6 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 - `tests/stockMovementsReport.test.js`
 - `tests/stockOverview.test.js`
 - `tests/systemManager.test.js`
+- `tests/today_modifications_backend.test.js`
+- `tests/today_modifications_ui.test.js`
 - `tests/updateService.test.js`
