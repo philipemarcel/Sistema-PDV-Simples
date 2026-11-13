@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { getDatabase } from '../config/database.js';
 import { ENV } from '../config/env.js';
+import { normalizeSearchText, ensureSqliteNormText } from '../utils/search.js';
 
 export const DEFAULT_MASTER_CREDENTIALS = {
   username: 'gerenciador',
@@ -272,7 +273,8 @@ export class SystemManagerService {
     const limit = Math.min(200, Math.max(10, Math.trunc(Number(options.limit)) || 100));
     const offset = Math.max(0, Math.trunc(Number(options.offset)) || 0);
     const tipo = options.tipo || 'TODOS';
-    const busca = options.busca ? `%${options.busca.trim()}%` : null;
+    const rawBusca = options.busca ? options.busca.trim() : '';
+    const busca = rawBusca ? `%${normalizeSearchText(rawBusca)}%` : null;
 
     let query = `
       SELECT a.id, a.usuario_id, a.nivel, a.modulo, a.acao, a.detalhes, a.ip, a.criado_em,
@@ -302,7 +304,8 @@ export class SystemManagerService {
     }
 
     if (busca) {
-      query += ` AND (a.acao LIKE ? OR a.detalhes LIKE ? OR a.modulo LIKE ? OR u.nome LIKE ? OR u.username LIKE ?)`;
+      ensureSqliteNormText(this.db);
+      query += ` AND (NORM_TEXT(a.acao) LIKE ? OR NORM_TEXT(a.detalhes) LIKE ? OR NORM_TEXT(a.modulo) LIKE ? OR NORM_TEXT(u.nome) LIKE ? OR NORM_TEXT(u.username) LIKE ?)`;
       params.push(busca, busca, busca, busca, busca);
     }
 

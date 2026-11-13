@@ -1,28 +1,28 @@
 ; ==============================================================================
 ; Script de Patch Incremental - Inno Setup 6
-; Dani Cristina Store • PDV & Gestão (Atualizador Rápido de Código)
+; PDV Simples Phystems (Atualizador Rápido de Código)
 ; ==============================================================================
 ; Este instalador substitui EXCLUSIVAMENTE os arquivos de código em resources\app.
 ; Preserva banco, fotos e personalizações. Materializa o tema antigo antes de atualizar.
 ; ==============================================================================
 
-#define MyAppName "Patch de Atualização - Dani Cristina PDV"
-#define MyAppShortName "Dani Cristina PDV"
-#define MyAppVersion "1.5.2"
-#define MyAppPublisher "Dani Cristina Store"
-#define MyAppExeName "DaniCristinaPDV.exe"
+#define MyAppName "Patch de Atualização - PDV Simples Phystems"
+#define MyAppShortName "PDV Simples Phystems"
+#define MyAppVersion "1.5.14"
+#define MyAppPublisher "Phystems"
+#define MyAppExeName "PDVSimplesPhystems.exe"
 
 [Setup]
 AppId={{D814FA79-3E9C-4C92-A227-2DF0B236F6F9}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\Dani Cristina PDV
+DefaultDirName={autopf}\PDV Simples Phystems
 UsePreviousAppDir=yes
 AppendDefaultDirName=no
 AllowNoIcons=yes
 OutputDir=dist
-OutputBaseFilename=Patch_Dani_Cristina_PDV_v{#MyAppVersion}
+OutputBaseFilename=Patch_PDV_Simples_Phystems_v{#MyAppVersion}
 SetupIconFile=public\favicon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -64,7 +64,7 @@ Source: "src\*"; DestDir: "{app}\resources\app\src"; Flags: ignoreversion recurs
 Source: "vendor\*"; DestDir: "{app}\resources\app\vendor"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Abrir o PDV Atualizado"; Flags: nowait postinstall skipifsilent
+Filename: "{code:ResolveInstalledExe}"; Description: "Abrir o PDV Atualizado"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function SetEnvironmentVariable(Name, Value: String): Boolean;
@@ -72,13 +72,23 @@ function SetEnvironmentVariable(Name, Value: String): Boolean;
 function DeleteEnvironmentVariable(Name: String; Value: Integer): Boolean;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';
 
+function ResolveInstalledExe(Param: String): String;
+begin
+  if FileExists(ExpandConstant('{app}\PDVSimplesPhystems.exe')) then
+    Result := ExpandConstant('{app}\PDVSimplesPhystems.exe')
+  else
+    Result := ExpandConstant('{app}\DaniCristinaPDV.exe');
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   PreviousMode: String;
+  InstalledExe: String;
   ExitCode: Integer;
 begin
   Result := '';
-  if not FileExists(ExpandConstant('{app}\{#MyAppExeName}')) then begin
+  InstalledExe := ResolveInstalledExe('');
+  if not FileExists(InstalledExe) then begin
     Result := 'Selecione a pasta de uma instalação existente do PDV.';
     Exit;
   end;
@@ -90,7 +100,7 @@ begin
       Exit;
     end;
     try
-      if not Exec(ExpandConstant('{app}\{#MyAppExeName}'),
+      if not Exec(InstalledExe,
         '"' + ExpandConstant('{tmp}\preserve_customization.cjs') + '" "' + ExpandConstant('{app}') + '"',
         ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ExitCode) then
         Result := 'Não foi possível ler as configurações existentes. Nenhum arquivo foi atualizado.'

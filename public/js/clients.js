@@ -18,16 +18,24 @@
         const res = await window.api.getClientes({ busca, ativo: 1, page, limit: 50 }, token);
         if (!res.sucesso) throw new Error(res.erro);
         loadedClientes = res.clientes || [];
+        if (busca && busca.trim() && typeof mergeAccentFilteredClientes === 'function') {
+          loadedClientes = await mergeAccentFilteredClientes(loadedClientes, busca.trim(), token);
+        }
         renderClientesTable(loadedClientes);
         currentClientPage = res.paginacao?.page || 1;
         let pager = document.getElementById('clientesPagination');
         if (!pager) {
-          pager = document.createElement('div'); pager.id = 'clientesPagination';
-          pager.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:12px';
-          document.getElementById('clientesTableBody').closest('table').parentElement.appendChild(pager);
+          pager = document.createElement('div');
+          pager.id = 'clientesPagination';
+          pager.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:14px 2px 0 2px;';
+          const tableEl = document.getElementById('clientesTableBody')?.closest('table');
+          const scrollBox = tableEl?.closest('.table-scroll-container')?.parentElement || tableEl?.parentElement;
+          if (scrollBox) {
+            scrollBox.insertAdjacentElement('afterend', pager);
+          }
         }
         const pages = res.paginacao?.total_pages || 1;
-        pager.innerHTML = '<button type="button" class="btn-action-secondary" onclick="loadClientes(currentClientPage-1)" '+(currentClientPage<=1?'disabled':'')+'>Anterior</button><span>Página '+currentClientPage+' de '+pages+'</span><button type="button" class="btn-action-secondary" onclick="loadClientes(currentClientPage+1)" '+(currentClientPage>=pages?'disabled':'')+'>Próxima</button>';
+        pager.innerHTML = '<button type="button" class="btn-action-secondary" onclick="loadClientes(currentClientPage-1)" ' + (currentClientPage <= 1 ? 'disabled' : '') + '>Anterior</button><span style="font-size:13px;font-weight:600;color:var(--text-muted);">Página ' + currentClientPage + ' de ' + pages + '</span><button type="button" class="btn-action-secondary" onclick="loadClientes(currentClientPage+1)" ' + (currentClientPage >= pages ? 'disabled' : '') + '>Próxima</button>';
 
         // KPIs
         document.getElementById('kpiTotalClientes').textContent = res.metricas?.total_clientes ?? res.paginacao?.total ?? loadedClientes.length;

@@ -174,8 +174,19 @@
 
       promoSearchDebounceTimeout = setTimeout(async () => {
         try {
-          const res = await apiRequest(`/api/produtos?busca=${encodeURIComponent(query)}&limit=10&ativo=1`);
-          const items = res.produtos || [];
+          const res = await apiRequest(`/api/produtos?busca=${encodeURIComponent(query)}&limit=30&ativo=1`);
+          let items = res.produtos || [];
+          if (typeof matchesSearchText === 'function') {
+            const normQuery = typeof normalizeSearchText === 'function' ? normalizeSearchText(query).trim() : query.toLowerCase();
+            items = items
+              .filter(p => matchesSearchText(`${p.nome || ''} ${p.id || ''} ${p.categoria_nome || ''}`, query))
+              .sort((a, b) => {
+                const aStarts = normalizeSearchText(a.nome).startsWith(normQuery) ? 0 : 1;
+                const bStarts = normalizeSearchText(b.nome).startsWith(normQuery) ? 0 : 1;
+                return aStarts - bStarts;
+              })
+              .slice(0, 10);
+          }
 
           if (items.length === 0) {
             resultsContainer.innerHTML = '<div style="padding: 12px; text-align: center; color: var(--text-muted); font-size: 12.5px;">Nenhum produto encontrado.</div>';

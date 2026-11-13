@@ -171,7 +171,9 @@ function syncWindowsShortcutsIcon(icoPath) {
     const candidateDirs = [
       process.env.PUBLIC ? path.join(process.env.PUBLIC, 'Desktop') : 'C:\\Users\\Public\\Desktop',
       process.env.USERPROFILE ? path.join(process.env.USERPROFILE, 'Desktop') : null,
+      process.env.ProgramData ? path.join(process.env.ProgramData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'PDV Simples Phystems') : null,
       process.env.ProgramData ? path.join(process.env.ProgramData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Dani Cristina Store • PDV & Gestão') : null,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'PDV Simples Phystems') : null,
       process.env.APPDATA ? path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Dani Cristina Store • PDV & Gestão') : null,
       process.env.APPDATA ? path.join(process.env.APPDATA, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar') : null
     ].filter(Boolean);
@@ -182,17 +184,28 @@ function syncWindowsShortcutsIcon(icoPath) {
       try { entries = fs.readdirSync(dir); } catch (_e) { continue; }
       for (const entry of entries) {
         if (!entry.toLowerCase().endsWith('.lnk')) continue;
-        const lnkPath = path.join(dir, entry);
+        let lnkPath = path.join(dir, entry);
         try {
           const details = shell.readShortcutLink(lnkPath);
-          const isOurApp = (details.target && details.target.toLowerCase().includes('danicristinapdv.exe')) ||
-            entry.toLowerCase().includes('dani cristina pdv');
+          const lowerTarget = (details.target || '').toLowerCase();
+          const lowerEntry = entry.toLowerCase();
+          const isOurApp = lowerTarget.includes('pdvsimplesphystems.exe') ||
+            lowerTarget.includes('danicristinapdv.exe') ||
+            lowerEntry.includes('pdv simples phystems') ||
+            lowerEntry.includes('dani cristina pdv');
           if (isOurApp) {
+            if (lowerEntry === 'dani cristina pdv.lnk') {
+              const renamedPath = path.join(dir, 'PDV Simples Phystems.lnk');
+              try {
+                fs.renameSync(lnkPath, renamedPath);
+                lnkPath = renamedPath;
+              } catch (_re) {}
+            }
             shell.writeShortcutLink(lnkPath, 'update', {
               target: details.target,
               cwd: details.cwd,
               args: details.args || '',
-              description: details.description || '',
+              description: details.description || 'PDV Simples Phystems',
               icon: icoPath,
               iconIndex: 0
             });
@@ -217,11 +230,11 @@ function updateWindowIcon(iconPathOrBuffer) {
     if (process.platform === 'win32' && taskbarIcoPath && fs.existsSync(taskbarIcoPath)) {
       const iconTag = path.basename(taskbarIcoPath, path.extname(taskbarIcoPath));
       mainWindow.setAppDetails({
-        appId: `Phystems.DaniCristinaPDV.${iconTag}`,
+        appId: `Phystems.PDVSimplesPhystems.${iconTag}`,
         appIconPath: taskbarIcoPath,
         appIconIndex: 0,
         relaunchCommand: `"${process.execPath}"`,
-        relaunchDisplayName: 'Dani Cristina PDV'
+        relaunchDisplayName: 'PDV Simples Phystems'
       });
     }
     let img = null;
@@ -248,7 +261,7 @@ function createWindow() {
     height: 820,
     minWidth: 1024,
     minHeight: 700,
-    title: 'Dani Cristina Store • PDV & Gestão',
+    title: 'PDV Simples Phystems',
     icon: appIconPath,
     autoHideMenuBar: true,
     frame: false,
@@ -493,7 +506,7 @@ handleIpc('admin:usuarios:list', async (event, token) => {
       SELECT id, nome, username, cargo, ativo, criado_em, atualizado_em
       FROM usuarios
       WHERE cargo != 'GERENCIADOR'
-      ORDER BY id ASC
+      ORDER BY id DESC
     `).all();
     return { sucesso: true, usuarios };
   } catch (error) {
@@ -818,7 +831,7 @@ handleIpc('produtos:upload-imagem', async (event, { base64Data, filename }, toke
 handleIpc('pdv:processar-venda', async (event, dados, token) => {
   try {
     const user = requireAuth(token);
-    const venda = saleService.createSale({ ...dados, usuario_id: user.id });
+    const venda = saleService.createSale({ ...dados, usuario_id: user.id, exigir_cliente_parcelado: true });
     try {
       systemManagerService.logEvent({
         nivel: 'INFO',
@@ -1182,13 +1195,13 @@ handleIpc('backup:gerar', async (event, token) => {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
-    const defaultFilename = `Backup_DaniCristinaPDV_${dateStr}.pdvbackup`;
+    const defaultFilename = `Backup_PDVSimplesPhystems_${dateStr}.pdvbackup`;
 
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Salvar Cópia de Segurança do PDV',
       defaultPath: path.join(app.getPath('documents'), defaultFilename),
       filters: [
-        { name: 'Backup Dani Cristina PDV (*.pdvbackup)', extensions: ['pdvbackup'] },
+        { name: 'Backup PDV Simples Phystems (*.pdvbackup)', extensions: ['pdvbackup'] },
         { name: 'Arquivo ZIP (*.zip)', extensions: ['zip'] },
         { name: 'Todos os Arquivos (*.*)', extensions: ['*'] }
       ]
@@ -1214,7 +1227,7 @@ handleIpc('backup:restaurar', async (event, token) => {
       title: 'Selecionar Arquivo de Backup para Restauração',
       properties: ['openFile'],
       filters: [
-        { name: 'Backup Dani Cristina PDV (*.pdvbackup, *.zip)', extensions: ['pdvbackup', 'zip'] },
+        { name: 'Backup PDV Simples Phystems (*.pdvbackup, *.zip)', extensions: ['pdvbackup', 'zip'] },
         { name: 'Todos os Arquivos (*.*)', extensions: ['*'] }
       ]
     });

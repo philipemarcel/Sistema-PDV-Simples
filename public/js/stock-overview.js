@@ -20,7 +20,7 @@
       if (nivelSelect) nivelSelect.value = 'todos';
 
       const sortSelect = document.getElementById('sortVisaoGeralSelect');
-      if (sortSelect) sortSelect.value = 'menor_estoque';
+      if (sortSelect) sortSelect.value = 'recentes';
 
       modal.classList.remove('hidden');
       await carregarDadosVisaoGeralEstoque();
@@ -275,9 +275,12 @@
       const footerSummary = document.getElementById('vgFooterSummary');
       if (!tbody) return;
 
-      const searchVal = (document.getElementById('searchVisaoGeralInput')?.value || '').trim().toLowerCase();
+      const searchRaw = (document.getElementById('searchVisaoGeralInput')?.value || '').trim();
+      const searchVal = typeof normalizeSearchText === 'function'
+        ? normalizeSearchText(searchRaw).trim()
+        : searchRaw.toLowerCase();
       const nivelVal = document.getElementById('filterVisaoGeralNivelSelect')?.value || 'todos';
-      const sortVal = document.getElementById('sortVisaoGeralSelect')?.value || 'menor_estoque';
+      const sortVal = document.getElementById('sortVisaoGeralSelect')?.value || 'recentes';
 
       let filtrados = (vgStockData.produtos || []).slice();
 
@@ -288,12 +291,15 @@
         filtrados = filtrados.filter(p => String(p.categoria_id) === String(vgSelectedCategoryId));
       }
 
-      // 2. Filtro por Busca de Texto (Nome, Código ou Categoria)
+      // 2. Filtro por Busca de Texto (Nome, Código ou Categoria - sem distinguir acentos/maiúsculas)
       if (searchVal) {
         filtrados = filtrados.filter(p => {
-          const nomeMatch = p.nome && p.nome.toLowerCase().includes(searchVal);
-          const idMatch = p.id && String(p.id).toLowerCase().includes(searchVal);
-          const catMatch = p.categoria_nome && p.categoria_nome.toLowerCase().includes(searchVal);
+          const matchFn = typeof matchesSearchText === 'function'
+            ? (txt) => matchesSearchText(txt, searchVal)
+            : (txt) => String(txt || '').toLowerCase().includes(searchVal);
+          const nomeMatch = p.nome && matchFn(p.nome);
+          const idMatch = p.id && matchFn(p.id);
+          const catMatch = p.categoria_nome && matchFn(p.categoria_nome);
           return nomeMatch || idMatch || catMatch;
         });
       }

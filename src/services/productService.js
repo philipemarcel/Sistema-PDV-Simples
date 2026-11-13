@@ -1,4 +1,5 @@
 import { getDatabase } from '../config/database.js';
+import { normalizeSearchText, ensureSqliteNormText } from '../utils/search.js';
 import { toCents, fromCents, numericInput, nonNegativeInteger, positiveInteger } from '../utils/money.js';
 
 const priceValue = (value, label) => fromCents(toCents(numericInput(value, label), label));
@@ -232,9 +233,15 @@ export class ProductService {
     const params = [];
 
     if (busca && busca.trim()) {
-      conditions.push('(p.id LIKE ? OR p.nome LIKE ?)');
-      const term = `%${busca.trim()}%`;
-      params.push(term, term);
+      ensureSqliteNormText(this.db);
+      const tokens = normalizeSearchText(busca).split(/\s+/).filter(Boolean);
+      if (tokens.length > 0) {
+        tokens.forEach((tok) => {
+          conditions.push('(NORM_TEXT(p.id) LIKE ? OR NORM_TEXT(p.nome) LIKE ?)');
+          const term = `%${tok}%`;
+          params.push(term, term);
+        });
+      }
     }
 
     if (categoria_id) {
@@ -274,8 +281,8 @@ export class ProductService {
     const { total } = this.db.prepare(countSql).get(...params);
 
     const orderByClause = (valFilter && valFilter !== 'SEM_VALIDADE')
-      ? 'ORDER BY p.data_validade ASC, p.nome COLLATE NOCASE ASC'
-      : 'ORDER BY p.nome COLLATE NOCASE ASC';
+      ? 'ORDER BY p.data_validade ASC, p.criado_em DESC, p.rowid DESC'
+      : 'ORDER BY p.criado_em DESC, p.rowid DESC';
 
     // Consulta dos itens paginados com junção na categoria
     const listSql = `
@@ -435,11 +442,12 @@ export class ProductService {
         p.valor_parcela_prazo,
         p.imagem_path, 
         p.data_validade,
-        p.ativo
+        p.ativo,
+        p.criado_em
       FROM produtos p
       LEFT JOIN categorias c ON c.id = p.categoria_id
       WHERE p.ativo = 1
-      ORDER BY p.quantidade_estoque ASC, p.nome ASC
+      ORDER BY p.criado_em DESC, p.rowid DESC
     `).all();
 
     const produtos = rawProdutos.map(p => this._enrichProductValidity(p, now));

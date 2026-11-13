@@ -212,6 +212,9 @@
         document.getElementById('tabCaixaSection')?.classList.remove('hidden');
         updatePageHeaderTitle('Frente de Caixa');
         renderPosCart();
+        if (typeof searchProductsForPos === 'function') {
+          searchProductsForPos({ immediate: true });
+        }
         setTimeout(() => document.getElementById('posProductSearch')?.focus(), 100);
       } else if (tab === 'estoque') {
         document.getElementById('navEstoque')?.classList.add('active');

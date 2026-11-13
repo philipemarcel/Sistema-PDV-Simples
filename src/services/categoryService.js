@@ -40,8 +40,8 @@ export class CategoryService {
 
     cacheStats.misses++;
     const sql = activeOnly
-      ? 'SELECT id, nome, descricao, ativo, criado_em, atualizado_em FROM categorias WHERE ativo = 1 ORDER BY nome ASC'
-      : 'SELECT id, nome, descricao, ativo, criado_em, atualizado_em FROM categorias ORDER BY nome ASC';
+      ? 'SELECT id, nome, descricao, ativo, criado_em, atualizado_em FROM categorias WHERE ativo = 1 ORDER BY id DESC'
+      : 'SELECT id, nome, descricao, ativo, criado_em, atualizado_em FROM categorias ORDER BY id DESC';
 
     const categories = this.db.prepare(sql).all();
 

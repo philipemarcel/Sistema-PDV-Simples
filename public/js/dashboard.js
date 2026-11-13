@@ -366,6 +366,7 @@
       const axisEl = document.getElementById('dashChartAxis');
       if (!wrapEl) return;
 
+      const themePrimary = window.currentCustomization?.colors?.primary || '#d1998c';
       const isCaixa = currentUser && currentUser.cargo === 'CAIXA';
       const daysOfWeek = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
       const daysOfWeekFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
@@ -377,11 +378,21 @@
         d.setDate(d.getDate() - i);
         const dia = String(d.getDate()).padStart(2, '0');
         const mes = String(d.getMonth() + 1).padStart(2, '0');
+        const ano = d.getFullYear();
         const dKey = `${dia}/${mes}`;
+        const fullDateKey = `${dia}/${mes}/${ano}`;
+        const isoKey = `${ano}-${mes}-${dia}`;
         const dayLabel = i === 0 ? 'Hoje' : daysOfWeek[d.getDay()];
         const fullDayLabel = i === 0 ? 'Hoje' : daysOfWeekFull[d.getDay()];
 
-        const match = Array.isArray(timelineData) ? timelineData.find(t => t.tempo_label === dKey) : null;
+        const match = Array.isArray(timelineData)
+          ? timelineData.find(t =>
+              t.tempo_chave === isoKey ||
+              t.tempo_label === fullDateKey ||
+              t.tempo_label === dKey ||
+              (typeof t.tempo_label === 'string' && t.tempo_label.startsWith(dKey))
+            )
+          : null;
         const valLiquido = match ? Number(match.total_valor || 0) : 0;
         const valBruto = match ? Number(match.total_bruto || match.total_valor || 0) : 0;
         const sales = match ? Number(match.total_vendas || 0) : 0;
@@ -399,22 +410,24 @@
         });
       }
 
-      const maxVal = Math.max(...pointsData.map(p => p.val), 50);
-      const width = Math.max(wrapEl.clientWidth || 400, 320);
+      const rawMax = Math.max(...pointsData.map(p => p.val), 0);
+      const maxVal = rawMax > 0 ? Math.ceil(rawMax * 1.18) : 50;
+      const width = Math.max(wrapEl.clientWidth || 440, 320);
       const height = 160;
-      const padX = Math.min(Math.max(width * 0.04, 20), 40);
-      const padTop = 20;
-      const padBottom = 24;
+      const padX = Math.min(Math.max(width * 0.05, 24), 44);
+      const padTop = 24;
+      const padBottom = 22;
       const usableH = height - padTop - padBottom;
+      const baselineY = height - padBottom;
       const stepX = (width - padX * 2) / (pointsData.length - 1);
 
       const points = pointsData.map((p, idx) => {
         const x = padX + idx * stepX;
-        const y = height - padBottom - (p.val / maxVal) * usableH;
+        const y = baselineY - (p.val / maxVal) * usableH;
         return { ...p, x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), idx };
       });
 
-      // Bezier Cubic Spline
+      // Bezier Cubic Spline com tangentes horizontais (sem overshoot)
       let pathD = `M ${points[0].x} ${points[0].y}`;
       for (let i = 0; i < points.length - 1; i++) {
         const p0 = points[i];
@@ -423,15 +436,24 @@
         pathD += ` C ${cpX} ${p0.y}, ${cpX} ${p1.y}, ${p1.x} ${p1.y}`;
       }
 
-      const areaD = `${pathD} L ${points[points.length - 1].x} ${height} L ${points[0].x} ${height} Z`;
+      const areaD = `${pathD} L ${points[points.length - 1].x} ${baselineY} L ${points[0].x} ${baselineY} Z`;
 
-      const circles = points.map(p => `
-        <circle id="dashPointCircle_${p.idx}" cx="${p.x}" cy="${p.y}" r="${p.isToday ? 5.5 : 4}" 
-          fill="${p.isToday ? '#d1998c' : '#ffffff'}" 
-          stroke="#d1998c" stroke-width="${p.isToday ? 2.5 : 2}" 
-          style="pointer-events: none; transition: all 0.2s ease;">
-        </circle>
-      `).join('');
+      const circles = points.map(p => {
+        const hasSales = p.val > 0;
+        const valShort = p.val >= 1000
+          ? `R$ ${(p.val / 1000).toFixed(1).replace('.', ',')}k`
+          : `R$ ${p.val.toFixed(2).replace('.', ',')}`;
+        return `
+          <g style="pointer-events: none;">
+            <circle id="dashPointCircle_${p.idx}" cx="${p.x}" cy="${p.y}" r="${p.isToday || hasSales ? 5.5 : 4}" 
+              fill="${p.isToday || hasSales ? themePrimary : '#ffffff'}" 
+              stroke="${themePrimary}" stroke-width="${p.isToday || hasSales ? 2.5 : 2}" 
+              style="transition: all 0.2s ease;">
+            </circle>
+            ${hasSales ? `<text x="${p.x}" y="${Math.max(12, p.y - 9)}" text-anchor="middle" font-size="10" font-weight="800" fill="${themePrimary}">${valShort}</text>` : ''}
+          </g>
+        `;
+      }).join('');
 
       const hoverCols = points.map(p => {
         const colLeft = p.idx === 0 ? 0 : (points[p.idx - 1].x + p.x) / 2;
@@ -451,16 +473,17 @@
         <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: 100%; display: block; overflow: visible;">
           <defs>
             <linearGradient id="dashAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#d1998c" stop-opacity="0.38"/>
-              <stop offset="100%" stop-color="#d1998c" stop-opacity="0.0"/>
+              <stop offset="0%" stop-color="${themePrimary}" stop-opacity="0.38"/>
+              <stop offset="100%" stop-color="${themePrimary}" stop-opacity="0.02"/>
             </linearGradient>
           </defs>
           <line x1="0" y1="${gLine1}" x2="${width}" y2="${gLine1}" stroke="#f1e6e8" stroke-dasharray="3,3" stroke-width="1"/>
           <line x1="0" y1="${gLine2}" x2="${width}" y2="${gLine2}" stroke="#f1e6e8" stroke-dasharray="3,3" stroke-width="1"/>
           <line x1="0" y1="${gLine3}" x2="${width}" y2="${gLine3}" stroke="#f1e6e8" stroke-dasharray="3,3" stroke-width="1"/>
-          <line id="dashChartGuideline" x1="0" y1="12" x2="0" y2="${height - padBottom + 4}" stroke="#d1998c" stroke-width="1.5" stroke-dasharray="3,3" opacity="0" style="transition: opacity 0.15s ease; pointer-events: none;" />
+          <line x1="0" y1="${baselineY}" x2="${width}" y2="${baselineY}" stroke="#e2e8f0" stroke-width="1"/>
+          <line id="dashChartGuideline" x1="0" y1="12" x2="0" y2="${baselineY + 4}" stroke="${themePrimary}" stroke-width="1.5" stroke-dasharray="3,3" opacity="0" style="transition: opacity 0.15s ease; pointer-events: none;" />
           <path d="${areaD}" fill="url(#dashAreaGrad)"/>
-          <path d="${pathD}" fill="none" stroke="#d1998c" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${pathD}" fill="none" stroke="${themePrimary}" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
           ${circles}
           ${hoverCols}
         </svg>
@@ -491,16 +514,19 @@
           if (!p || !tooltip) return;
 
           // Destaca círculo
-          wrapEl.querySelectorAll('circle').forEach(c => {
-            c.setAttribute('r', '4');
-            c.setAttribute('stroke-width', '2');
-            c.setAttribute('fill', '#ffffff');
+          points.forEach(pt => {
+            const c = document.getElementById(`dashPointCircle_${pt.idx}`);
+            if (c) {
+              c.setAttribute('r', '4');
+              c.setAttribute('stroke-width', '2');
+              c.setAttribute('fill', pt.val > 0 ? themePrimary : '#ffffff');
+            }
           });
           const activeCircle = document.getElementById(`dashPointCircle_${idx}`);
           if (activeCircle) {
             activeCircle.setAttribute('r', '6.5');
             activeCircle.setAttribute('stroke-width', '3');
-            activeCircle.setAttribute('fill', '#d1998c');
+            activeCircle.setAttribute('fill', themePrimary);
           }
 
           // Linha guia
@@ -547,9 +573,10 @@
         points.forEach(p => {
           const c = document.getElementById(`dashPointCircle_${p.idx}`);
           if (c) {
-            c.setAttribute('r', p.isToday ? '5.5' : '4');
-            c.setAttribute('stroke-width', p.isToday ? '2.5' : '2');
-            c.setAttribute('fill', p.isToday ? '#d1998c' : '#ffffff');
+            const hasSales = p.val > 0;
+            c.setAttribute('r', p.isToday || hasSales ? '5.5' : '4');
+            c.setAttribute('stroke-width', p.isToday || hasSales ? '2.5' : '2');
+            c.setAttribute('fill', p.isToday || hasSales ? themePrimary : '#ffffff');
           }
         });
       });

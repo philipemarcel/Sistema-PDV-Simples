@@ -4,7 +4,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $root
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  COMPILADOR DO INSTALADOR - DANI CRISTINA STORE • PDV    " -ForegroundColor Cyan
+Write-Host "  COMPILADOR DO INSTALADOR - PDV SIMPLES PHYSTEMS         " -ForegroundColor Cyan
 Write-Host "  (Aplicativo Desktop Nativo com Electron via IPC)        " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
@@ -72,7 +72,7 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-$installerExe = Join-Path $root "dist\Instalador_Dani_Cristina_PDV.exe"
+$installerExe = Join-Path $root "dist\Instalador_PDV_Simples_Phystems.exe"
 if (Test-Path $installerExe) {
     $item = Get-Item $installerExe
     $sizeMB = [math]::Round($item.Length / 1MB, 2)

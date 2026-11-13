@@ -7,8 +7,8 @@ tags:
   - moc
   - status
   - telemetria
-versao: "1.5.1"
-atualizado_em: "2026-11-10"
+versao: "1.5.14"
+atualizado_em: "2026-11-13"
 gerado_por: "scripts/sync_obsidian_vault.js"
 ---
 
@@ -21,11 +21,11 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 
 ---
 
-## 1. Indicadores Estruturais da Versão `v1.5.1`
+## 1. Indicadores Estruturais da Versão `v1.5.14`
 
 | Métrica do Projeto | Valor Atual | Fonte Verificada |
 | :--- | :---: | :--- |
-| **Versão Oficial do Sistema** | `v1.5.1` | `package.json` / `installer.iss` / `patch_installer.iss` |
+| **Versão Oficial do Sistema** | `v1.5.14` | `package.json` / `installer.iss` / `patch_installer.iss` |
 | **Serviços de Domínio (`src/services/`)** | **18** | `src/services/*.js` |
 | **Tabelas SQLite Mapeadas** | **16** | `src/db/schema.sql` + `patchService.js` |
 | **Canais IPC Expostos no Preload** | **89** | `preload.cjs` |

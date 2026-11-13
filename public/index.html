@@ -554,93 +554,91 @@
              ABA 2: FRENTE DE CAIXA - SAÍDA DE PRODUTOS (Módulo 3)
              ========================================================================== -->
         <div id="tabCaixaSection" class="hidden">
-          <div class="pos-grid">
-            <!-- Coluna Esquerda: Busca e Carrinho de Itens -->
-            <div class="pos-cart-card">
-              <div class="pos-search-header">
-                <div class="pos-search-input-wrap">
-                  <span class="pos-search-icon"><svg class="ui-icon" viewBox="0 0 24 24">
-                      <circle cx="11" cy="11" r="8" />
-                      <path d="m21 21-4.3-4.3" />
-                    </svg></span>
-                  <input type="text" id="posProductSearch" class="pos-search-input"
-                    placeholder="Digite o Código de Barras ou Nome do produto..." autocomplete="off"
-                    oninput="searchProductsForPos()">
-                  <button type="button" id="btnClearPosProductSearch" class="search-clear-btn"
-                    onclick="clearPosProductSearch()" title="Limpar pesquisa">
-                    <svg class="ui-icon" viewBox="0 0 24 24">
-                      <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                        stroke-linejoin="round" />
-                    </svg>
-                  </button>
-                  <div id="posSearchResults" class="pos-search-results"></div>
+          <div class="pos-workspace">
+            <div class="pos-top-grid">
+              <!-- Coluna Esquerda: Barra de Pesquisa (Azul) + Itens Encontrados (Verde) -->
+              <div class="pos-left-column">
+                <div class="pos-search-bar-card">
+                  <div class="pos-search-input-wrap">
+                    <span class="pos-search-icon"><svg class="ui-icon" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                      </svg></span>
+                    <input type="text" id="posProductSearch" class="pos-search-input"
+                      placeholder="Pesquisar produto por Código de Barras ou Nome (com ou sem acento)..."
+                      autocomplete="off" oninput="searchProductsForPos()">
+                    <button type="button" id="btnClearPosProductSearch" class="search-clear-btn"
+                      onclick="clearPosProductSearch()" title="Limpar pesquisa">
+                      <svg class="ui-icon" viewBox="0 0 24 24">
+                        <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="pos-results-card">
+                  <div class="pos-results-card-header">
+                    <span class="pos-results-title" id="posResultsTitle">Produtos Disponíveis</span>
+                    <span class="pos-results-badge" id="posResultsCountBadge">0 itens</span>
+                  </div>
+                  <div id="posSearchResults" class="pos-search-results-grid"></div>
                 </div>
               </div>
 
-              <div style="flex: 1; max-height: 460px; overflow-y: auto;">
-                <table class="modern-table">
-                  <thead>
-                    <tr>
-                      <th style="width: 50px;">Item</th>
-                      <th>Descrição</th>
-                      <th style="text-align: right;">Preço Unit.</th>
-                      <th style="text-align: center; width: 120px;">Qtd.</th>
-                      <th style="text-align: right;">Subtotal</th>
-                      <th style="width: 50px;"></th>
-                    </tr>
-                  </thead>
-                  <tbody id="posCartTableBody">
-                    <!-- Itens do carrinho -->
-                  </tbody>
-                </table>
+              <!-- Coluna Direita: Resumo da Venda (Vermelho) -->
+              <div class="pos-summary-card">
+                <div>
+                  <h3 class="pos-summary-title">Resumo da Venda</h3>
+                  <div class="pos-summary-row">
+                    <span>Itens no Carrinho:</span>
+                    <strong id="posSummaryTotalItems" class="tabular-font">0</strong>
+                  </div>
+                  <div class="pos-summary-row">
+                    <span>Subtotal Bruto:</span>
+                    <strong id="posSummarySubtotal" class="tabular-font">R$ 0,00</strong>
+                  </div>
+                  <div class="pos-summary-row">
+                    <span>Descontos:</span>
+                    <strong id="posSummaryDiscount" class="tabular-font"
+                      style="color: var(--action-green);">R$ 0,00</strong>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="pos-total-display">
+                    <div class="pos-total-label">Total a Pagar</div>
+                    <div class="pos-total-value" id="posGrandTotal">R$ 0,00</div>
+                  </div>
+
+                  <button class="btn-pos-checkout" onclick="openCheckoutModal()">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                      <polyline points="22 4 12 14.01 9 11.01" />
+                    </svg>
+                    <span>Finalizar Venda</span>
+                  </button>
+
+                  <button class="btn-pos-cancel" onclick="cancelPosSale()">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg> <span>Cancelar Venda</span>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- Coluna Direita: Totais e Finalização de Venda -->
-            <div class="pos-summary-card">
-              <div>
-                <h3
-                  style="font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 14px; letter-spacing: -0.3px;">
-                  Resumo da Venda</h3>
-                <div
-                  style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 14px;">
-                  <span>Itens no Carrinho:</span>
-                  <strong id="posSummaryTotalItems" class="tabular-font"
-                    style="color: var(--text-main); font-size: 15px;">0</strong>
+            <!-- Linha Inferior Largura Total: Carrinho (Amarelo) + Itens em Cards (Marrom) -->
+            <div class="pos-cart-section pos-cart-card">
+              <div class="pos-cart-section-header">
+                <div class="pos-cart-header-left">
+                  <h3>Carrinho</h3>
+                  <span class="pos-cart-count-pill" id="posCartCountBadge">0 itens</span>
                 </div>
-                <div
-                  style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 14px;">
-                  <span>Subtotal Bruto:</span>
-                  <strong id="posSummarySubtotal" class="tabular-font"
-                    style="color: var(--text-main); font-size: 15px;">R$ 0,00</strong>
-                </div>
-                <div
-                  style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 14px;">
-                  <span>Descontos:</span>
-                  <strong id="posSummaryDiscount" class="tabular-font"
-                    style="color: var(--action-green); font-size: 15px;">R$ 0,00</strong>
-                </div>
+                <span class="pos-cart-header-hint">Selecione produtos acima para adicionar ao carrinho</span>
               </div>
-
-              <div>
-                <div class="pos-total-display">
-                  <div class="pos-total-label">Total a Pagar</div>
-                  <div class="pos-total-value" id="posGrandTotal">R$ 0,00</div>
-                </div>
-
-                <button class="btn-pos-checkout" onclick="openCheckoutModal()">
-                  <svg class="ui-icon" viewBox="0 0 24 24">
-                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                    <polyline points="22 4 12 14.01 9 11.01" />
-                  </svg>
-                  <span>Finalizar Venda</span>
-                </button>
-
-                <button class="btn-pos-cancel" onclick="cancelPosSale()">
-                  <svg class="ui-icon" viewBox="0 0 24 24">
-                    <path d="M18 6 6 18M6 6l12 12" />
-                  </svg> <span>Cancelar Venda</span>
-                </button>
+              <div id="posCartTableBody" class="pos-cart-cards-grid">
+                <!-- Cards dos itens do carrinho -->
               </div>
             </div>
           </div>
@@ -1012,331 +1010,343 @@
                   </tbody>
                 </table>
               </div>
+              <div id="clientesPagination" style="display: flex; gap: 12px; align-items: center; justify-content: flex-end; padding: 14px 2px 0 2px;"></div>
             </div>
           </div>
         </div>
 
 
         <div id="tabRelatoriosSection" class="hidden">
-          <!-- Barra de Controle e Seleção de Período (Seletor Segmentado Boutique) -->
-          <div class="period-selector-bar">
-            <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-              <span
-                style="font-size: 11.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px;">Período
-                Analítico:</span>
-              <div class="period-pill-group">
-                <button type="button" class="period-pill active" id="pillPeriodoHoje" onclick="setReportPeriod('hoje')">
+          <!-- BARRA SUPERIOR FIXA DE RELATÓRIOS (ABAS INTERNAS + SELETOR DE PERÍODO) -->
+          <div class="reports-top-sticky-dock" id="reportsTopStickyDock">
+            <!-- Linha 1: Abas Internas de Relatórios -->
+            <div class="reports-subtabs-header-row">
+              <div class="reports-subtabs-bar" role="tablist" aria-label="Seções do relatório">
+                <button type="button" class="reports-subtab-btn active" id="btnRepSubTabVisaoGeral" role="tab"
+                  aria-selected="true" onclick="switchReportSubTab('visao-geral')">
                   <svg class="ui-icon" viewBox="0 0 24 24">
-                    <rect width="18" height="18" x="3" y="4" rx="2" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
+                    <rect x="3" y="3" width="7" height="9" rx="1.5" />
+                    <rect x="14" y="3" width="7" height="5" rx="1.5" />
+                    <rect x="14" y="12" width="7" height="9" rx="1.5" />
+                    <rect x="3" y="16" width="7" height="5" rx="1.5" />
                   </svg>
-                  Hoje
+                  <span>Visão Geral</span>
                 </button>
-                <button type="button" class="period-pill" id="pillPeriodoSemana" onclick="setReportPeriod('semana')">
+                <button type="button" class="reports-subtab-btn" id="btnRepSubTabContabilidade" role="tab"
+                  aria-selected="false" onclick="switchReportSubTab('contabilidade')">
                   <svg class="ui-icon" viewBox="0 0 24 24">
-                    <rect width="18" height="18" x="3" y="4" rx="2" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" x2="16" y1="13" y2="13" />
+                    <line x1="8" x2="16" y1="17" y2="17" />
+                    <line x1="10" x2="10" y1="9" y2="9" />
                   </svg>
-                  Esta Semana
+                  <span>Contabilidade &amp; DRE</span>
                 </button>
-                <button type="button" class="period-pill" id="pillPeriodoMes" onclick="setReportPeriod('mes')">
+                <button type="button" class="reports-subtab-btn" id="btnRepSubTabVendas" role="tab"
+                  aria-selected="false" onclick="switchReportSubTab('vendas')">
                   <svg class="ui-icon" viewBox="0 0 24 24">
-                    <rect width="18" height="18" x="3" y="4" rx="2" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
+                    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z" />
+                    <path d="M8 7h8M8 11h8M8 15h5" />
                   </svg>
-                  Este Mês
+                  <span>Informações de Vendas</span>
                 </button>
-              </div>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <div class="date-filter-pill-wrap">
-                <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted);">De:</span>
-                <input type="date" id="repDataInicio" title="Data Inicial">
-              </div>
-              <div class="date-filter-pill-wrap">
-                <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted);">Até:</span>
-                <input type="date" id="repDataFim" title="Data Final">
-              </div>
-              <button type="button" class="btn-action-primary" style="height: 38px; padding: 0 16px; font-size: 12.5px;"
-                onclick="applyCustomDateFilter()">
-                Filtrar
-              </button>
-              <button type="button" class="btn-action-secondary" style="height: 38px; padding: 0 14px;"
-                onclick="exportSalesReportCsv()" title="Exportar todas as vendas do período para planilha Excel / CSV">
-                <svg class="ui-icon" viewBox="0 0 24 24">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" x2="12" y1="15" y2="3" />
-                </svg>
-                <span>Exportar CSV</span>
-              </button>
-              <button type="button" class="btn-action-secondary" id="btnOpenStockMovementsReport"
-                style="height: 38px; padding: 0 14px; background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; font-weight: 700;"
-                onclick="openStockMovementsReportModal()"
-                title="Relatório analítico de saídas e entradas de estoque (vendas no PDV, baixas manuais, reposições e estornos)">
-                <svg class="ui-icon" viewBox="0 0 24 24" style="color: #2563eb;">
-                  <path d="m7 15 5 5 5-5M7 9l5-5 5 5M12 4v16" />
-                </svg>
-                <span>Entradas & Saídas</span>
-              </button>
-              <button type="button" class="btn-action-secondary" style="height: 38px; padding: 0 14px;"
-                onclick="loadReports(currentReportPeriod, currentReportPage)" title="Atualizar dados analíticos">
-                <svg class="ui-icon" viewBox="0 0 24 24">
-                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                  <path d="M21 3v5h-5" />
-                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                  <path d="M8 16H3v5" />
-                </svg>
-                <span>Atualizar</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- BENTO GRID DE KPIs ANALÍTICOS (ASSIMÉTRICO COM HERO CARD) -->
-          <div class="bento-kpi-grid">
-
-            <!-- CARD 1: RECEITA BRUTA (ESQUERDA SUPERIOR) -->
-            <div class="bento-card" id="cardKpiTotalBruto" onclick="openGrossVsDiscountReportModal()"
-              title="Clique para ver o demonstrativo completo de Receita Bruta, Descontos e Categorias">
-              <div class="card-kpi-top">
-                <span class="kpi-category-tag" style="background: #fdf2f3; color: #c46d74;">Receita Bruta</span>
-                <div class="kpi-icon-square" style="background: #fdf2f3; color: #c46d74;">
+                <button type="button" class="reports-subtab-btn" id="btnRepSubTabCategorias" role="tab"
+                  aria-selected="false" onclick="switchReportSubTab('categorias')">
                   <svg class="ui-icon" viewBox="0 0 24 24">
                     <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
                     <circle cx="7" cy="7" r="1.5" fill="currentColor" />
                   </svg>
-                </div>
+                  <span>Categorias &amp; Estoque</span>
+                </button>
               </div>
-              <div>
-                <div class="kpi-val-primary" id="repKpiTotalBruto">R$ 0,00</div>
-                <div class="kpi-sub-title">Total Bruto Faturado</div>
-              </div>
-              <div>
-                <span id="repKpiDescontosCount" class="kpi-chip kpi-chip-amber">Sem descontos aplicados</span>
-                <span id="repKpiAcrescimosSubtext" style="display: none;"></span>
+
+              <div class="reports-active-period-badge" id="repActivePeriodBadge">
+                <span class="acc-period-dot"></span>
+                <span id="repHeaderPeriodSummary">Exercício: Hoje</span>
               </div>
             </div>
 
-            <!-- CARD HERO CENTRAL: FATURAMENTO LÍQUIDO REAL (SPAN 2 ROWS) -->
-            <div class="bento-card bento-card-hero" id="cardKpiFaturamentoLiquido" onclick="openCostVsSaleReportModal()"
-              title="Clique para ver o demonstrativo completo de Receita Líquida Real, CMV e Margens">
-              <div>
-                <div class="hero-metric-header">
-                  <span class="hero-badge-pill">
-                    <svg class="ui-icon" viewBox="0 0 24 24" style="width: 14px; height: 14px;">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="m9 12 2 2 4-4" />
+            <!-- Linha 2: Barra de Controle e Seleção de Período (Seletor Segmentado Fixo) -->
+            <div class="period-selector-bar reports-period-toolbar">
+              <div class="reports-period-left">
+                <span class="reports-period-caption">Período:</span>
+                <div class="period-pill-group">
+                  <button type="button" class="period-pill active" id="pillPeriodoHoje" onclick="setReportPeriod('hoje')">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <rect width="18" height="18" x="3" y="4" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
                     </svg>
-                    Receita Líquida da Loja
-                  </span>
-                  <span class="hero-action-link">Ver Detalhes <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span>
+                    Hoje
+                  </button>
+                  <button type="button" class="period-pill" id="pillPeriodoSemana" onclick="setReportPeriod('semana')">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <rect width="18" height="18" x="3" y="4" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                    Esta Semana
+                  </button>
+                  <button type="button" class="period-pill" id="pillPeriodoMes" onclick="setReportPeriod('mes')">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <rect width="18" height="18" x="3" y="4" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                    Este Mês
+                  </button>
+                  <button type="button" class="period-pill" id="pillPeriodoTodos" onclick="setReportPeriod('todos')">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    Todo o Período
+                  </button>
                 </div>
-                <div class="hero-val-display" id="repKpiFaturamentoLiquido">R$ 0,00</div>
-                <div class="hero-label-desc">Faturamento Líquido Real Retido</div>
               </div>
 
-              <!-- Gráfico Sparkline de Apoio Integrado no Hero -->
-              <div style="margin: 12px 0 16px 0; height: 42px; width: 100%;">
-                <svg viewBox="0 0 300 42" preserveAspectRatio="none" style="width: 100%; height: 100%;">
-                  <defs>
-                    <linearGradient id="heroSparklineGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop id="heroSparklineStop1" offset="0%" stop-color="var(--primary-rose, #2563eb)" stop-opacity="0.45" />
-                      <stop id="heroSparklineStop2" offset="100%" stop-color="var(--primary-rose, #2563eb)" stop-opacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <path id="heroSparklineArea" d="M 0,34 Q 40,26 80,30 T 160,16 T 240,20 T 300,6 L 300,42 L 0,42 Z"
-                    fill="url(#heroSparklineGrad)" />
-                  <path id="heroSparklinePathStroke" d="M 0,34 Q 40,26 80,30 T 160,16 T 240,20 T 300,6" fill="none" stroke="var(--primary-rose, #2563eb)"
-                    stroke-width="2.5" stroke-linecap="round" />
-                  <circle id="heroSparklineCircle" cx="300" cy="6" r="3.5" fill="#ffffff" stroke="var(--primary-rose, #2563eb)" stroke-width="2" />
-                </svg>
-              </div>
-
-              <div class="hero-chips-row">
-                <div class="hero-chip-item" style="color: #4ade80;">
-                  <span style="font-size: 8px;">●</span>
-                  <span id="repKpiVendasCount">0 vendas concluídas</span>
+              <div class="reports-period-right">
+                <div class="date-filter-pill-wrap">
+                  <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted);">De:</span>
+                  <input type="date" id="repDataInicio" title="Data Inicial">
                 </div>
-                <div id="repKpiTaxaCartaoBadge" class="hero-chip-item"
-                  style="display: none; color: #a8949c; font-size: 11.5px;"></div>
-                <div id="repKpiAcrescimoLiquidoBadge" class="hero-chip-item"
-                  style="display: none; color: #86efac; font-size: 11.5px;"></div>
-              </div>
-            </div>
-
-            <!-- CARD 3: TOTAL ESTORNADO (DIREITA SUPERIOR) -->
-            <div class="bento-card" id="cardKpiTotalEstornado">
-              <div class="card-kpi-top">
-                <span class="kpi-category-tag" style="background: #fef2f2; color: #dc2626;">Auditoria</span>
-                <div class="kpi-icon-square" style="background: #fef2f2; color: #dc2626;">
+                <div class="date-filter-pill-wrap">
+                  <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted);">Até:</span>
+                  <input type="date" id="repDataFim" title="Data Final">
+                </div>
+                <button type="button" class="btn-action-primary" style="height: 36px; padding: 0 14px; font-size: 12px;"
+                  onclick="applyCustomDateFilter()">
+                  Filtrar
+                </button>
+                <button type="button" class="btn-action-secondary" style="height: 36px; padding: 0 12px; font-size: 12px;"
+                  onclick="exportSalesReportCsv()" title="Exportar todas as vendas do período para planilha Excel / CSV">
+                  <svg class="ui-icon" viewBox="0 0 24 24">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                  <span>CSV</span>
+                </button>
+                <button type="button" class="btn-action-secondary" id="btnOpenStockMovementsReport"
+                  style="height: 36px; padding: 0 12px; font-size: 12px; background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; font-weight: 700;"
+                  onclick="openStockMovementsReportModal()"
+                  title="Relatório analítico de saídas e entradas de estoque (vendas no PDV, baixas manuais, reposições e estornos)">
+                  <svg class="ui-icon" viewBox="0 0 24 24" style="color: #2563eb;">
+                    <path d="m7 15 5 5 5-5M7 9l5-5 5 5M12 4v16" />
+                  </svg>
+                  <span>Entradas &amp; Saídas</span>
+                </button>
+                <button type="button" class="btn-action-secondary" style="height: 36px; padding: 0 12px; font-size: 12px;"
+                  onclick="loadReports(currentReportPeriod, currentReportPage)" title="Atualizar dados analíticos">
                   <svg class="ui-icon" viewBox="0 0 24 24">
                     <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
                     <path d="M21 3v5h-5" />
                     <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
                     <path d="M8 16H3v5" />
                   </svg>
-                </div>
-              </div>
-              <div>
-                <div class="kpi-val-primary" id="repKpiTotalEstornado" style="color: #dc2626;">R$ 0,00</div>
-                <div class="kpi-sub-title">Total Estornado / Cancelado</div>
-              </div>
-              <div>
-                <span id="repKpiEstornosCount" class="kpi-chip kpi-chip-gray">Nenhum estorno no período</span>
-              </div>
-            </div>
-
-            <!-- CARD 4: TAXAS & ACRÉSCIMOS (ESQUERDA INFERIOR) -->
-            <div class="bento-card" id="cardKpiTotalAcrescimo"
-              onclick="openGrossVsDiscountReportModalWithFilter('acrescimo')"
-              title="Clique para ver o demonstrativo de vendas com taxas e acréscimos a prazo">
-              <div class="card-kpi-top">
-                <span class="kpi-category-tag" style="background: #ecfdf5; color: #059669;">Prazo & Juros</span>
-                <div class="kpi-icon-square" style="background: #ecfdf5; color: #059669;">
-                  <svg class="ui-icon" viewBox="0 0 24 24">
-                    <rect width="18" height="18" x="3" y="4" rx="2" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
-                    <path d="M12 14v4M10 16h4" />
-                  </svg>
-                </div>
-              </div>
-              <div>
-                <div class="kpi-val-primary" id="repKpiTotalAcrescimo" style="color: #059669;">R$ 0,00</div>
-                <div class="kpi-sub-title">Taxas & Acréscimos a Prazo</div>
-              </div>
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span id="repKpiAcrescimoLojaSubtext" class="kpi-chip kpi-chip-green" style="display: none;"></span>
-                <span id="repKpiTaxaCartaoSubtext" class="kpi-chip kpi-chip-gray" style="display: none;"></span>
-                <span id="repKpiAcrescimosCount"
-                  style="font-size: 11.5px; font-weight: 600; color: var(--text-muted);">Nenhum acréscimo</span>
-              </div>
-            </div>
-
-            <!-- CARD 5: MÉTODO PREDOMINANTE (DIREITA INFERIOR) -->
-            <div class="bento-card" id="cardKpiMetodosPagamento" onclick="openPaymentMethodsReportModal()"
-              title="Clique para ver o demonstrativo de métodos de pagamento">
-              <div class="card-kpi-top">
-                <span class="kpi-category-tag" style="background: #faf5ff; color: #7c3aed;">Pagamento Líder</span>
-                <div class="kpi-icon-square" style="background: #faf5ff; color: #7c3aed;">
-                  <svg class="ui-icon" viewBox="0 0 24 24">
-                    <rect width="20" height="14" x="2" y="5" rx="2" />
-                    <line x1="2" x2="22" y1="10" y2="10" />
-                  </svg>
-                </div>
-              </div>
-              <div>
-                <div class="kpi-val-primary" id="repKpiMetodoPredominante"
-                  style="font-size: 19px; text-transform: capitalize;">-</div>
-                <div class="kpi-sub-title">Método Mais Utilizado</div>
-              </div>
-              <div>
-                <span id="repKpiMetodoDetalhe" class="kpi-chip kpi-chip-gray">Nenhuma transação</span>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- FITA DE CONCILIAÇÃO FINANCEIRA (WATERFALL RECONCILIATION RIBBON) -->
-          <div class="financial-summary-strip" id="repFinancialSummaryStrip"
-            title="Demonstrativo contábil de como o faturamento bruto é convertido no faturamento líquido real retido pela loja">
-            <div class="summary-strip-equation">
-              <div class="summary-strip-item">
-                <span class="summary-strip-label">Faturamento Bruto</span>
-                <span class="summary-strip-val" id="stripTotalBruto">R$ 0,00</span>
-              </div>
-              <div class="summary-strip-op">−</div>
-              <div class="summary-strip-item">
-                <span class="summary-strip-label">Descontos</span>
-                <span class="summary-strip-val summary-val-discount" id="stripTotalDescontos">R$ 0,00</span>
-              </div>
-              <div class="summary-strip-op">+</div>
-              <div class="summary-strip-item">
-                <span class="summary-strip-label">Acréscimo Loja</span>
-                <span class="summary-strip-val summary-val-store-fee" id="stripTotalAcrLoja">R$ 0,00</span>
-              </div>
-              <div class="summary-strip-op">=</div>
-              <div class="summary-strip-item summary-strip-highlight">
-                <span class="summary-strip-label" style="color: #065f46;">Líquido da Loja</span>
-                <span class="summary-strip-val summary-val-net" id="stripTotalLiquido">R$ 0,00</span>
-              </div>
-            </div>
-            <div class="summary-strip-card-fee" id="stripCardFeeBox"
-              title="Taxas de maquininha pagas pelo cliente e repassadas à operadora. Ficam fora do faturamento líquido da loja.">
-              <svg class="ui-icon" viewBox="0 0 24 24" style="width: 16px; height: 16px; color: #64748b;">
-                <rect width="20" height="14" x="2" y="5" rx="2" />
-                <line x1="2" x2="22" y1="10" y2="10" />
-              </svg>
-              <div class="summary-strip-item">
-                <span class="summary-strip-label">Taxa Maquininha (Repassada)</span>
-                <span class="summary-strip-val" id="stripTotalTaxaCartao" style="color: #475569;">R$ 0,00</span>
+                  <span>Atualizar</span>
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- BANNER ANALÍTICO: FLUXO DE ESTOQUE (ENTRADAS & SAÍDAS) -->
-          <div class="stock-flow-summary-card" id="repStockFlowCard" onclick="openStockMovementsReportModal()"
-            title="Clique para abrir o painel completo de Entradas e Saídas de estoque com filtros de vendas e baixas">
-            <div class="stock-flow-header">
-              <div style="display: flex; align-items: center; gap: 12px;">
-                <div class="stock-flow-icon-wrap">
-                  <svg class="ui-icon" viewBox="0 0 24 24" style="width: 22px; height: 22px; color: #2563eb;">
-                    <path d="m7 15 5 5 5-5M7 9l5-5 5 5M12 4v16" />
-                  </svg>
+          <div id="historicalCostNotice" class="alert hidden" style="margin-bottom: 3px;"></div>
+
+          <!-- ======================================================================
+               SUB-ABA 1: VISÃO GERAL EXECUTIVA
+               ====================================================================== -->
+          <div id="repSubTabVisaoGeral" class="reports-subtab-panel">
+            <!-- BENTO GRID DE KPIs ANALÍTICOS (ASSIMÉTRICO COM HERO CARD) -->
+            <div class="bento-kpi-grid">
+
+              <!-- CARD 1: RECEITA BRUTA (ESQUERDA SUPERIOR) -->
+              <div class="bento-card" id="cardKpiTotalBruto" onclick="openGrossVsDiscountReportModal()"
+                title="Clique para ver o demonstrativo completo de Receita Bruta, Descontos e Categorias">
+                <div class="card-kpi-top">
+                  <span class="kpi-category-tag" style="background: #fdf2f3; color: #c46d74;">Receita Bruta</span>
+                  <div class="kpi-icon-square" style="background: #fdf2f3; color: #c46d74;">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
+                      <circle cx="7" cy="7" r="1.5" fill="currentColor" />
+                    </svg>
+                  </div>
                 </div>
                 <div>
-                  <h4 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-                    Fluxo de Mercadorias (Entradas & Saídas)
-                    <span class="stock-flow-badge-hint">Auditoria Analítica</span>
-                  </h4>
-                  <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
-                    Movimentações do período selecionado: saídas por venda, baixas manuais (perdas/avarias) e reposições.
-                  </p>
+                  <div class="kpi-val-primary" id="repKpiTotalBruto">R$ 0,00</div>
+                  <div class="kpi-sub-title">Total Bruto Faturado</div>
+                </div>
+                <div>
+                  <span id="repKpiDescontosCount" class="kpi-chip kpi-chip-amber">Sem descontos aplicados</span>
+                  <span id="repKpiAcrescimosSubtext" style="display: none;"></span>
                 </div>
               </div>
-              <button type="button" class="btn-action-secondary"
-                style="height: 32px; padding: 0 12px; font-size: 11.5px; font-weight: 700; color: #2563eb; border-color: #bfdbfe; background: #eff6ff; pointer-events: none;">
-                Ver Extrato Completo <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
-              </button>
+
+              <!-- CARD HERO CENTRAL: FATURAMENTO LÍQUIDO REAL (SPAN 2 ROWS) -->
+              <div class="bento-card bento-card-hero" id="cardKpiFaturamentoLiquido" onclick="openCostVsSaleReportModal()"
+                title="Clique para ver o demonstrativo completo de Receita Líquida Real, CMV e Margens">
+                <div>
+                  <div class="hero-metric-header">
+                    <span class="hero-badge-pill">
+                      <svg class="ui-icon" viewBox="0 0 24 24" style="width: 14px; height: 14px;">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="m9 12 2 2 4-4" />
+                      </svg>
+                      Receita Líquida da Loja
+                    </span>
+                    <span class="hero-action-link">Ver Detalhes <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span>
+                  </div>
+                  <div class="hero-val-display" id="repKpiFaturamentoLiquido">R$ 0,00</div>
+                  <div class="hero-label-desc">Faturamento Líquido Real Retido</div>
+                </div>
+
+                <!-- Gráfico Sparkline de Apoio Integrado no Hero -->
+                <div style="margin: 12px 0 16px 0; height: 42px; width: 100%;">
+                  <svg viewBox="0 0 300 42" preserveAspectRatio="none" style="width: 100%; height: 100%;">
+                    <defs>
+                      <linearGradient id="heroSparklineGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop id="heroSparklineStop1" offset="0%" stop-color="var(--primary-rose, #2563eb)" stop-opacity="0.45" />
+                        <stop id="heroSparklineStop2" offset="100%" stop-color="var(--primary-rose, #2563eb)" stop-opacity="0.0" />
+                      </linearGradient>
+                    </defs>
+                    <path id="heroSparklineArea" d="M 0,34 Q 40,26 80,30 T 160,16 T 240,20 T 300,6 L 300,42 L 0,42 Z"
+                      fill="url(#heroSparklineGrad)" />
+                    <path id="heroSparklinePathStroke" d="M 0,34 Q 40,26 80,30 T 160,16 T 240,20 T 300,6" fill="none" stroke="var(--primary-rose, #2563eb)"
+                      stroke-width="2.5" stroke-linecap="round" />
+                    <circle id="heroSparklineCircle" cx="300" cy="6" r="3.5" fill="#ffffff" stroke="var(--primary-rose, #2563eb)" stroke-width="2" />
+                  </svg>
+                </div>
+
+                <div class="hero-chips-row">
+                  <div class="hero-chip-item" style="color: #4ade80;">
+                    <span style="font-size: 8px;">●</span>
+                    <span id="repKpiVendasCount">0 vendas concluídas</span>
+                  </div>
+                  <div id="repKpiTaxaCartaoBadge" class="hero-chip-item"
+                    style="display: none; color: #a8949c; font-size: 11.5px;"></div>
+                  <div id="repKpiAcrescimoLiquidoBadge" class="hero-chip-item"
+                    style="display: none; color: #86efac; font-size: 11.5px;"></div>
+                </div>
+              </div>
+
+              <!-- CARD 3: TOTAL ESTORNADO (DIREITA SUPERIOR) -->
+              <div class="bento-card" id="cardKpiTotalEstornado">
+                <div class="card-kpi-top">
+                  <span class="kpi-category-tag" style="background: #fef2f2; color: #dc2626;">Auditoria</span>
+                  <div class="kpi-icon-square" style="background: #fef2f2; color: #dc2626;">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                      <path d="M21 3v5h-5" />
+                      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                      <path d="M8 16H3v5" />
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <div class="kpi-val-primary" id="repKpiTotalEstornado" style="color: #dc2626;">R$ 0,00</div>
+                  <div class="kpi-sub-title">Total Estornado / Cancelado</div>
+                </div>
+                <div>
+                  <span id="repKpiEstornosCount" class="kpi-chip kpi-chip-gray">Nenhum estorno no período</span>
+                </div>
+              </div>
+
+              <!-- CARD 4: TAXAS & ACRÉSCIMOS (ESQUERDA INFERIOR) -->
+              <div class="bento-card" id="cardKpiTotalAcrescimo"
+                onclick="openGrossVsDiscountReportModalWithFilter('acrescimo')"
+                title="Clique para ver o demonstrativo de vendas com taxas e acréscimos a prazo">
+                <div class="card-kpi-top">
+                  <span class="kpi-category-tag" style="background: #ecfdf5; color: #059669;">Prazo &amp; Juros</span>
+                  <div class="kpi-icon-square" style="background: #ecfdf5; color: #059669;">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <rect width="18" height="18" x="3" y="4" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                      <path d="M12 14v4M10 16h4" />
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <div class="kpi-val-primary" id="repKpiTotalAcrescimo" style="color: #059669;">R$ 0,00</div>
+                  <div class="kpi-sub-title">Taxas Livres &amp; Repasses</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span id="repKpiAcrescimoLojaSubtext" class="kpi-chip kpi-chip-green" style="display: none;"></span>
+                  <span id="repKpiTaxaCartaoSubtext" class="kpi-chip kpi-chip-gray" style="display: none;"></span>
+                  <span id="repKpiAcrescimosCount"
+                    style="font-size: 11.5px; font-weight: 600; color: var(--text-muted);">Nenhum acréscimo</span>
+                </div>
+              </div>
+
+              <!-- CARD 5: MÉTODO PREDOMINANTE (DIREITA INFERIOR) -->
+              <div class="bento-card" id="cardKpiMetodosPagamento" onclick="openPaymentMethodsReportModal()"
+                title="Clique para ver o demonstrativo de métodos de pagamento">
+                <div class="card-kpi-top">
+                  <span class="kpi-category-tag" style="background: #faf5ff; color: #7c3aed;">Pagamento Líder</span>
+                  <div class="kpi-icon-square" style="background: #faf5ff; color: #7c3aed;">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <rect width="20" height="14" x="2" y="5" rx="2" />
+                      <line x1="2" x2="22" y1="10" y2="10" />
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <div class="kpi-val-primary" id="repKpiMetodoPredominante"
+                    style="font-size: 19px; text-transform: capitalize;">-</div>
+                  <div class="kpi-sub-title">Método Mais Utilizado</div>
+                </div>
+                <div>
+                  <span id="repKpiMetodoDetalhe" class="kpi-chip kpi-chip-gray">Nenhuma transação</span>
+                </div>
+              </div>
+
             </div>
 
-            <div class="stock-flow-metrics-row">
-              <div class="stock-flow-metric-item">
-                <span class="sf-metric-label">Itens que Entraram</span>
-                <span class="sf-metric-val sf-val-green" id="dashRepStockEntradas">+0 un.</span>
-                <span class="sf-metric-sub" id="dashRepStockEntradasSub">0 reposições • 0 estornos</span>
+            <!-- GRÁFICO EM PIZZA: PORCENTAGEM & COMPOSIÇÃO FINANCEIRA EM LISTA DETALHADA -->
+            <div class="revenue-pie-card" id="repRevenuePieChartCard">
+              <div class="revenue-pie-header">
+                <div class="revenue-pie-title-block">
+                  <div class="revenue-pie-icon-wrap">
+                    <svg class="ui-icon" viewBox="0 0 24 24" style="width: 22px; height: 22px;">
+                      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                      <path d="M22 12A10 10 0 0 0 12 2v10z" />
+                    </svg>
+                  </div>
+                  <div class="revenue-pie-title-text">
+                    <h4 style="font-size: 16px; font-weight: 800; color: var(--text-main); margin: 0;">
+                      Porcentagem de Faturamento &amp; Composição
+                    </h4>
+                    <p id="repPieChartSubtitle">
+                      Distribuição percentual das receitas no período selecionado
+                    </p>
+                  </div>
+                </div>
+
+                <div class="pie-mode-pills" role="tablist" aria-label="Visão do gráfico em pizza">
+                  <button type="button" class="pie-mode-btn active" id="btnPieModePagamentos" onclick="setReportPieMode('pagamentos')">
+                    Por Pagamento
+                  </button>
+                  <button type="button" class="pie-mode-btn" id="btnPieModeCategorias" onclick="setReportPieMode('categorias')">
+                    Por Categoria
+                  </button>
+                  <button type="button" class="pie-mode-btn" id="btnPieModeComposicao" onclick="setReportPieMode('composicao')">
+                    Composição Financeira
+                  </button>
+                </div>
               </div>
-              <div class="stock-flow-metric-item">
-                <span class="sf-metric-label">Itens que Saíram</span>
-                <span class="sf-metric-val sf-val-red" id="dashRepStockSaidas">-0 un.</span>
-                <span class="sf-metric-sub" id="dashRepStockSaidasSub">0 vendas • 0 manuais</span>
-              </div>
-              <div class="stock-flow-metric-item">
-                <span class="sf-metric-label">Saídas por Venda (PDV)</span>
-                <span class="sf-metric-val sf-val-blue" id="dashRepStockSaidasVenda">0 un.</span>
-                <span class="sf-metric-sub">Checkout no caixa</span>
-              </div>
-              <div class="stock-flow-metric-item">
-                <span class="sf-metric-label">Saídas Manuais / Baixas</span>
-                <span class="sf-metric-val sf-val-amber" id="dashRepStockSaidasManual">0 un.</span>
-                <span class="sf-metric-sub">Ajustes, quebras e perdas</span>
-              </div>
-              <div class="stock-flow-metric-item">
-                <span class="sf-metric-label">Saldo do Período</span>
-                <span class="sf-metric-val sf-val-net" id="dashRepStockSaldo">0 un.</span>
-                <span class="sf-metric-sub">Balanço líquido de itens</span>
+
+              <div class="revenue-pie-body" id="repRevenuePieBody">
+                <div class="revenue-pie-svg-wrap" id="repPieSvgContainer">
+                  <!-- SVG do Gráfico em Pizza gerado dinamicamente -->
+                </div>
+                <div class="revenue-pie-legend" id="repPieLegendContainer">
+                  <!-- Lista detalhada de porcentagens e composição contábil gerada dinamicamente -->
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- Grid de Gráficos Analíticos -->
-          <div class="charts-grid">
-            <!-- Gráfico 1: Linha do Tempo / Timeline -->
-            <div class="chart-card">
+            <!-- Gráfico de Linha do Tempo / Tendência -->
+            <div class="chart-card" style="margin-bottom: 24px;">
               <div class="chart-card-header">
                 <div>
                   <h4>Tendência de Faturamento no Período</h4>
-                  <p id="timelineChartSubtitle">Receita da loja ao longo do período, sem a taxa de cartão repassada</p>
+                  <p id="timelineChartSubtitle">Receita líquida da loja ao longo do período (exclui repasses à maquininha)</p>
                 </div>
                 <div class="status-pill-online" id="repTimelineStatusPill" style="background: var(--primary-rose-light); border-color: var(--primary-rose-subtle); color: var(--primary-rose-text);">
                   Timeline Analítica
@@ -1347,99 +1357,481 @@
               </div>
             </div>
 
-            <!-- Gráfico 2: Participação das Categorias -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <div>
-                  <h4>Saída de Produtos por Categoria</h4>
-                  <p>Volume e percentual de receita por departamento</p>
+            <!-- Atalho Rápido para Contabilidade & DRE -->
+            <div class="acc-quick-callout" onclick="switchReportSubTab('contabilidade')">
+              <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
+                <div class="acc-callout-icon">
+                  <svg class="ui-icon" viewBox="0 0 24 24">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" x2="16" y1="13" y2="13" />
+                    <line x1="8" x2="16" y1="17" y2="17" />
+                  </svg>
                 </div>
-                <span class="badge-category" id="repTotalCategoriasCount">0 categorias</span>
+                <div style="min-width: 0;">
+                  <div style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">
+                    Contabilidade &amp; DRE do Período
+                  </div>
+                  <div id="repOverviewAccPreviewText" style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">
+                    DRE detalhado, CMV, lucro líquido e taxas
+                  </div>
+                </div>
               </div>
-              <div class="category-bars-list" id="categoryBarsContainer">
-                <!-- Barras proporcionais geradas dinamicamente -->
-              </div>
+              <span class="btn-action-secondary" style="flex-shrink: 0; pointer-events: none;">
+                <span>Abrir Contabilidade</span>
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+              </span>
             </div>
           </div>
 
-          <!-- Demonstrativo Geral de Saídas por Categoria & Produtos Líderes -->
-          <div style="margin-bottom: 28px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-              <div>
-                <h3 style="font-size: 18px; font-weight: 800; color: #0f172a;">Saídas Gerais por Categoria & Produtos
-                  Líderes</h3>
-                <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Volume consolidado de vendas e os
-                  itens de maior saída em cada departamento.</p>
+          <!-- ======================================================================
+               SUB-ABA 2: CONTABILIDADE & DRE GERENCIAL
+               ====================================================================== -->
+          <div id="repSubTabContabilidade" class="reports-subtab-panel hidden">
+            <!-- Cabeçalho Contábil -->
+            <div class="acc-statement-header-card">
+              <div class="acc-statement-title-wrap">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <h3>DRE &amp; Conciliação Contábil</h3>
+                  <button type="button" class="info-tip-btn"
+                    data-info-tip="Apuração pelo regime de competência das vendas concluídas no período, separando receita da loja, CMV e repasses de cartão."
+                    aria-label="Sobre a apuração contábil">?</button>
+                </div>
+                <p id="accPeriodoLabel">Período selecionado</p>
               </div>
-            </div>
-            <div class="category-summary-grid" id="categoryDetailedGrid">
-              <!-- Cards detalhados por categoria -->
-            </div>
-          </div>
-
-          <!-- Tabela de Relatório Geral de Vendas Paginada (50 itens por página) -->
-          <div class="data-card-wrapper">
-            <div class="data-card-header">
-              <div>
-                <h3>Relatório Consolidado de Vendas (50 itens por página)</h3>
-                <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Exibição otimizada para alto
-                  volume com paginação rápida e lazy loading no servidor.</p>
-              </div>
-
-              <div class="data-card-actions">
-                <button class="btn-action-secondary" onclick="exportSalesReportCsv()"
-                  title="Exportar todas as vendas do período para planilha Excel / CSV">
+              <div class="acc-statement-actions">
+                <button type="button" class="btn-action-secondary" onclick="openCostVsSaleReportModal()"
+                  data-info-tip="Abrir detalhamento completo de CMV e margens">
+                  <svg class="ui-icon" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <span>Raio-X CMV (Modal)</span>
+                </button>
+                <button type="button" class="btn-action-primary" onclick="exportAccountingDreCsv()"
+                  data-info-tip="Exportar DRE e conciliação contábil para Excel / CSV">
                   <svg class="ui-icon" viewBox="0 0 24 24">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
                     <line x1="12" x2="12" y1="15" y2="3" />
                   </svg>
-                  <span>Exportar CSV</span>
-                </button>
-                <button class="btn-action-secondary" onclick="loadReports(currentReportPeriod, currentReportPage)">
-                  <svg class="ui-icon" viewBox="0 0 24 24">
-                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                    <path d="M21 3v5h-5" />
-                    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                    <path d="M8 16H3v5" />
-                  </svg>
-                  <span>Atualizar Relatório</span>
+                  <span>Exportar DRE (CSV)</span>
                 </button>
               </div>
             </div>
 
-            <table class="modern-table">
-              <thead>
-                <tr>
-                  <th style="width: 70px;">ID</th>
-                  <th>Data / Hora</th>
-                  <th>Operador</th>
-                  <th>Forma Pagto</th>
-                  <th style="text-align: right;">Total Bruto</th>
-                  <th style="text-align: right;">Desconto</th>
-                  <th style="text-align: right;">Acréscimo</th>
-                  <th style="text-align: right;">Total Líquido</th>
-                  <th style="text-align: center;">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="salesTableBody">
-                <!-- Lista de vendas paginada -->
-              </tbody>
-            </table>
-
-            <!-- Barra de Paginação -->
-            <div class="pagination-bar">
-              <div id="salesPaginationText" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">
-                Exibindo página 1 de 1 (Total: 0 vendas)
+            <!-- 4 Cards Contábeis Principais -->
+            <div class="acc-kpi-grid">
+              <div class="acc-kpi-card">
+                <div class="acc-kpi-top">
+                  <span class="acc-kpi-label">Receita Líquida Real (Loja)</span>
+                  <button type="button" class="info-tip-btn"
+                    data-info-tip="Valor efetivo pertencente à loja: Bruto menos descontos, somado às taxas livres retidas pela loja (não inclui repasse da maquininha)."
+                    aria-label="Como é calculada a Receita Líquida Real">?</button>
+                </div>
+                <div class="acc-kpi-val" id="accKpiLiquidoReal" style="color: #059669;">R$ 0,00</div>
+                <div class="acc-kpi-sub" id="accKpiLiquidoFormula">Bruto − Descontos + Taxas Livres</div>
               </div>
-              <div style="display: flex; gap: 8px;">
-                <button type="button" class="btn-page-nav" id="btnPrevSalesPage" onclick="changeReportPage(-1)"
-                  disabled>
-                  ← Anterior
+
+              <div class="acc-kpi-card">
+                <div class="acc-kpi-top">
+                  <span class="acc-kpi-label">Custo das Mercadorias (CMV)</span>
+                  <button type="button" class="info-tip-btn"
+                    data-info-tip="Soma do preço de custo unitário dos itens vendidos no período. Capital necessário para reposição de estoque."
+                    aria-label="O que é CMV">?</button>
+                </div>
+                <div class="acc-kpi-val" id="accKpiCmvTotal" style="color: #2563eb;">R$ 0,00</div>
+                <div class="acc-kpi-sub" id="accKpiCmvPct">0,0% da Receita Líquida</div>
+              </div>
+
+              <div class="acc-kpi-card acc-kpi-card-highlight">
+                <div class="acc-kpi-top">
+                  <span class="acc-kpi-label" style="display:inline-flex; align-items:center; gap:6px;">
+                    <span>Lucro Bruto Real</span>
+                    <button type="button" class="info-tip-btn"
+                      data-info-tip="Resultado operacional obtido subtraindo o CMV da Receita Líquida Real (inclui margem dos produtos e taxas livres da loja)."
+                      aria-label="Como é calculado o Lucro Bruto Real">?</button>
+                  </span>
+                  <span class="acc-pill acc-pill-emerald" id="accKpiMargemBadge">Margem 0,0%</span>
+                </div>
+                <div class="acc-kpi-val" id="accKpiLucroReal" style="color: #047857;">R$ 0,00</div>
+                <div class="acc-kpi-sub" id="accKpiMarkupSub">Markup médio sobre custo: 0,0%</div>
+              </div>
+
+              <div class="acc-kpi-card">
+                <div class="acc-kpi-top">
+                  <span class="acc-kpi-label">Total Transacionado &amp; Taxas</span>
+                  <button type="button" class="info-tip-btn"
+                    data-info-tip="Valor total pago pelos clientes, diferenciando juros livres retidos pela loja de taxas de cartão repassadas à operadora."
+                    aria-label="Sobre Taxas Livres vs Repasses">?</button>
+                </div>
+                <div class="acc-kpi-val" id="accKpiTransacionado" style="color: var(--text-main);">R$ 0,00</div>
+                <div class="acc-kpi-sub" id="accKpiTaxasSplit">Livres: R$ 0,00 • Repasse Cartão: R$ 0,00</div>
+              </div>
+            </div>
+
+            <!-- Tabela Oficial DRE Gerencial -->
+            <div class="data-card-wrapper" style="margin-bottom: 24px;">
+              <div class="data-card-header">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <h3>Demonstração do Resultado (DRE)</h3>
+                  <button type="button" class="info-tip-btn"
+                    data-info-tip="Passe o mouse no ícone (?) de cada conta para consultar a regra contábil da rubrica."
+                    aria-label="Ajuda sobre DRE">?</button>
+                </div>
+              </div>
+              <div style="overflow-x: auto; width: 100%;">
+                <table class="modern-table acc-dre-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 90px;">Conta</th>
+                      <th>Rubrica Contábil</th>
+                      <th style="width: 140px; text-align: center;">Classificação</th>
+                      <th style="width: 150px; text-align: right;">Valor (R$)</th>
+                      <th style="width: 110px; text-align: right;">% s/ Bruto</th>
+                      <th style="width: 115px; text-align: right;">% s/ Líquido</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accDreTableBody">
+                    <!-- Linhas da DRE geradas dinamicamente -->
+                  </tbody>
+                </table>
+              </div>
+              <div id="accCostEstimateNote" class="acc-footnote hidden"></div>
+            </div>
+
+            <!-- Conciliação Contábil por Meio de Pagamento -->
+            <div class="data-card-wrapper" style="margin-bottom: 24px;">
+              <div class="data-card-header">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <h3>Conciliação por Meio de Pagamento</h3>
+                  <button type="button" class="info-tip-btn"
+                    data-info-tip="Separa o líquido que fica na loja (incluindo acréscimos próprios a prazo) dos encargos de cartão repassados à operadora."
+                    aria-label="Sobre a conciliação por meio de pagamento">?</button>
+                </div>
+              </div>
+              <div style="overflow-x: auto; width: 100%;">
+                <table class="modern-table">
+                  <thead>
+                    <tr>
+                      <th>Meio de Pagamento</th>
+                      <th style="text-align: center;">Qtd. Vendas</th>
+                      <th style="text-align: right;">Bruto Tabela</th>
+                      <th style="text-align: right;">(-) Descontos</th>
+                      <th style="text-align: right;">(+) Taxas Livres Loja</th>
+                      <th style="text-align: right;">(Repasse) Taxa Cartão</th>
+                      <th style="text-align: right;">(=) Líquido Loja</th>
+                      <th style="text-align: right;">Total Pago Clientes</th>
+                      <th style="text-align: right;">% Caixa</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accPaymentsTableBody"></tbody>
+                  <tfoot id="accPaymentsTableFoot"></tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- Apuração Contábil de Margem & Lucro por Produto (CMV) -->
+            <div class="data-card-wrapper">
+              <div class="data-card-header">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <h3>Custos (CMV) &amp; Lucro por Produto</h3>
+                  <button type="button" class="info-tip-btn"
+                    data-info-tip="Apuração de custo médio unitário, preço líquido praticado, taxas livres rateadas, CMV e margem real por item."
+                    aria-label="Sobre o detalhamento de CMV por produto">?</button>
+                </div>
+                <div class="data-card-actions">
+                  <div class="search-input-box" style="min-width: 240px;">
+                    <span class="search-icon-pos">
+                      <svg class="ui-icon" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                      </svg>
+                    </span>
+                    <input type="text" id="accProductSearchInput" placeholder="Filtrar produto ou categoria..."
+                      oninput="filterAccountingProducts(this.value)" style="width: 250px; height: 38px;">
+                  </div>
+                </div>
+              </div>
+              <div style="overflow-x: auto; width: 100%;">
+                <table class="modern-table">
+                  <thead>
+                    <tr>
+                      <th>Produto / Categoria</th>
+                      <th style="text-align: center;">Qtd.</th>
+                      <th style="text-align: right;">Custo Unit.</th>
+                      <th style="text-align: right;">Venda Méd.</th>
+                      <th style="text-align: right;">CMV Total</th>
+                      <th style="text-align: right;">Taxas Livres</th>
+                      <th style="text-align: right;">Receita Líquida</th>
+                      <th style="text-align: right;">Lucro Real</th>
+                      <th style="text-align: right;">Margem %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accProductsTableBody"></tbody>
+                  <tfoot id="accProductsTableFoot"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ======================================================================
+               SUB-ABA 3: INFORMAÇÕES DE VENDAS
+               ====================================================================== -->
+          <div id="repSubTabVendas" class="reports-subtab-panel hidden">
+            <!-- Faixa de Indicadores Operacionais de Vendas -->
+            <div class="rep-sales-summary-grid" id="repSalesSummaryStrip">
+              <div class="rep-sales-mini-card">
+                <span class="rep-mini-label">Vendas Concluídas</span>
+                <strong class="rep-mini-val" id="repSalesKpiQtd">0</strong>
+                <span class="rep-mini-sub" id="repSalesKpiItensSub">0 itens saídos</span>
+              </div>
+              <div class="rep-sales-mini-card">
+                <span class="rep-mini-label">Ticket Médio Líquido</span>
+                <strong class="rep-mini-val" id="repSalesKpiTicketLiq" style="color: #059669;">R$ 0,00</strong>
+                <span class="rep-mini-sub" id="repSalesKpiTicketBrutoSub">Bruto: R$ 0,00</span>
+              </div>
+              <div class="rep-sales-mini-card">
+                <span class="rep-mini-label">Vendas Preço Cheio</span>
+                <strong class="rep-mini-val" id="repSalesKpiCheioQtd">0</strong>
+                <span class="rep-mini-sub" id="repSalesKpiCheioPct">0,0% sem desconto</span>
+              </div>
+              <div class="rep-sales-mini-card">
+                <span class="rep-mini-label">Descontos Concedidos</span>
+                <strong class="rep-mini-val" id="repSalesKpiDescTotal" style="color: #d97706;">R$ 0,00</strong>
+                <span class="rep-mini-sub" id="repSalesKpiDescQtd">0 venda(s) c/ desconto</span>
+              </div>
+              <div class="rep-sales-mini-card">
+                <span class="rep-mini-label">Acréscimos / Taxas</span>
+                <strong class="rep-mini-val" id="repSalesKpiAcrTotal" style="color: var(--primary-rose-text);">R$ 0,00</strong>
+                <span class="rep-mini-sub" id="repSalesKpiAcrQtd">0 venda(s) c/ acréscimo</span>
+              </div>
+            </div>
+
+            <!-- Grid Secundário: Produtos Mais Vendidos + Parcelamento no Cartão -->
+            <div class="charts-grid" style="margin-bottom: 24px;">
+              <div class="chart-card">
+                <div class="chart-card-header">
+                  <div>
+                    <h4>Produtos Líderes em Saída no Período</h4>
+                    <p>Top 5 itens com maior volume de vendas concluídas</p>
+                  </div>
+                  <button type="button" class="btn-action-secondary" style="height: 30px; padding: 0 10px; font-size: 11.5px;"
+                    onclick="openGrossVsDiscountReportModal()">
+                    Ver Todos
+                  </button>
+                </div>
+                <div id="repTopSoldProductsList" class="rep-sales-insight-list">
+                  <!-- Preenchido via JS -->
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-card-header">
+                  <div>
+                    <h4>Meios de Pagamento &amp; Parcelamento</h4>
+                    <p>Distribuição por método utilizado e parcelas no cartão</p>
+                  </div>
+                  <button type="button" class="btn-action-secondary" style="height: 30px; padding: 0 10px; font-size: 11.5px;"
+                    onclick="openPaymentMethodsReportModal()">
+                    Detalhar Pagamentos
+                  </button>
+                </div>
+                <div id="repSalesPaymentMixList" class="rep-sales-insight-list">
+                  <!-- Preenchido via JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabela de Relatório Geral de Vendas Paginada (50 itens por página) -->
+            <div class="data-card-wrapper">
+              <div class="data-card-header">
+                <div>
+                  <h3>Relatório Consolidado de Vendas (50 itens por página)</h3>
+                  <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Registro completo das vendas com discriminação de bruto, desconto, taxa da loja, repasse de cartão e líquido retido.</p>
+                </div>
+
+                <div class="data-card-actions">
+                  <div class="search-input-box" style="min-width: 220px;">
+                    <span class="search-icon-pos">
+                      <svg class="ui-icon" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                      </svg>
+                    </span>
+                    <input type="text" id="repSalesLocalSearch" placeholder="Filtrar ID, cliente, operador..."
+                      oninput="applyLocalSalesTableFilter()" style="width: 230px; height: 38px;">
+                  </div>
+                  <button type="button" class="btn-action-secondary" onclick="exportSalesReportCsv()"
+                    title="Exportar todas as vendas do período para planilha Excel / CSV">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" x2="12" y1="15" y2="3" />
+                    </svg>
+                    <span>Exportar CSV</span>
+                  </button>
+                  <button type="button" class="btn-action-secondary" onclick="loadReports(currentReportPeriod, currentReportPage)">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                      <path d="M21 3v5h-5" />
+                      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                      <path d="M8 16H3v5" />
+                    </svg>
+                    <span>Atualizar Relatório</span>
+                  </button>
+                </div>
+              </div>
+
+              <div style="overflow-x: auto; width: 100%;">
+                <table class="modern-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 70px;">ID</th>
+                      <th>Data / Hora</th>
+                      <th>Operador / Cliente</th>
+                      <th>Forma Pagto</th>
+                      <th style="text-align: right;">Total Bruto</th>
+                      <th style="text-align: right;">Desconto</th>
+                      <th style="text-align: right;">Acréscimo / Taxa</th>
+                      <th style="text-align: right;">Total Líquido</th>
+                      <th style="text-align: center;">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="salesTableBody">
+                    <!-- Lista de vendas paginada -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Barra de Paginação -->
+              <div class="pagination-bar">
+                <div id="salesPaginationText" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">
+                  Exibindo página 1 de 1 (Total: 0 vendas)
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" class="btn-page-nav" id="btnPrevSalesPage" onclick="changeReportPage(-1)"
+                    disabled>
+                    ← Anterior
+                  </button>
+                  <button type="button" class="btn-page-nav" id="btnNextSalesPage" onclick="changeReportPage(1)" disabled>
+                    Próximo →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ======================================================================
+               SUB-ABA 4: CATEGORIAS & FLUXO DE ESTOQUE
+               ====================================================================== -->
+          <div id="repSubTabCategorias" class="reports-subtab-panel hidden">
+            <!-- BANNER ANALÍTICO: FLUXO DE ESTOQUE (ENTRADAS & SAÍDAS) -->
+            <div class="stock-flow-summary-card" id="repStockFlowCard" onclick="openStockMovementsReportModal()"
+              title="Clique para abrir o painel completo de Entradas e Saídas de estoque com filtros de vendas e baixas">
+              <div class="stock-flow-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <div class="stock-flow-icon-wrap">
+                    <svg class="ui-icon" viewBox="0 0 24 24" style="width: 22px; height: 22px; color: #2563eb;">
+                      <path d="m7 15 5 5 5-5M7 9l5-5 5 5M12 4v16" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h4 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
+                      Fluxo de Mercadorias (Entradas &amp; Saídas)
+                    </h4>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
+                      Movimentações do período selecionado: saídas por venda, baixas manuais (perdas/avarias) e reposições.
+                    </p>
+                  </div>
+                </div>
+                <button type="button" class="btn-action-secondary"
+                  style="height: 32px; padding: 0 12px; font-size: 11.5px; font-weight: 700; color: #2563eb; border-color: #bfdbfe; background: #eff6ff; pointer-events: none;">
+                  Ver Extrato Completo <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
                 </button>
-                <button type="button" class="btn-page-nav" id="btnNextSalesPage" onclick="changeReportPage(1)" disabled>
-                  Próximo →
-                </button>
+              </div>
+
+              <div class="stock-flow-metrics-row">
+                <div class="stock-flow-metric-item">
+                  <span class="sf-metric-label">Itens que Entraram</span>
+                  <span class="sf-metric-val sf-val-green" id="dashRepStockEntradas">+0 un.</span>
+                  <span class="sf-metric-sub" id="dashRepStockEntradasSub">0 reposições • 0 estornos</span>
+                </div>
+                <div class="stock-flow-metric-item">
+                  <span class="sf-metric-label">Itens que Saíram</span>
+                  <span class="sf-metric-val sf-val-red" id="dashRepStockSaidas">-0 un.</span>
+                  <span class="sf-metric-sub" id="dashRepStockSaidasSub">0 vendas • 0 manuais</span>
+                </div>
+                <div class="stock-flow-metric-item">
+                  <span class="sf-metric-label">Saídas por Venda (PDV)</span>
+                  <span class="sf-metric-val sf-val-blue" id="dashRepStockSaidasVenda">0 un.</span>
+                  <span class="sf-metric-sub">Checkout no caixa</span>
+                </div>
+                <div class="stock-flow-metric-item">
+                  <span class="sf-metric-label">Saídas Manuais / Baixas</span>
+                  <span class="sf-metric-val sf-val-amber" id="dashRepStockSaidasManual">0 un.</span>
+                  <span class="sf-metric-sub">Ajustes, quebras e perdas</span>
+                </div>
+                <div class="stock-flow-metric-item">
+                  <span class="sf-metric-label">Saldo do Período</span>
+                  <span class="sf-metric-val sf-val-net" id="dashRepStockSaldo">0 un.</span>
+                  <span class="sf-metric-sub">Balanço líquido de itens</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Participação & Quadro Contábil de Categorias -->
+            <div class="charts-grid charts-grid-cat" style="margin-bottom: 24px;">
+              <div class="chart-card">
+                <div class="chart-card-header">
+                  <div>
+                    <h4>Saída de Produtos por Categoria</h4>
+                    <p>Volume e percentual de receita por departamento</p>
+                  </div>
+                  <span class="badge-category" id="repTotalCategoriasCount">0 categorias</span>
+                </div>
+                <div class="category-bars-list" id="categoryBarsContainer">
+                  <!-- Barras proporcionais geradas dinamicamente -->
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-card-header">
+                  <div>
+                    <h4>Rentabilidade Contábil por Departamento</h4>
+                    <p>CMV, Receita Líquida Real, Lucro e Margem de cada categoria</p>
+                  </div>
+                </div>
+                <div style="overflow-x: auto; width: 100%;">
+                  <table class="modern-table">
+                    <thead>
+                      <tr>
+                        <th>Categoria</th>
+                        <th style="text-align: center;">Un.</th>
+                        <th style="text-align: right;">CMV</th>
+                        <th style="text-align: right;">Líquido</th>
+                        <th style="text-align: right;">Lucro</th>
+                        <th style="text-align: right;">Margem %</th>
+                      </tr>
+                    </thead>
+                    <tbody id="repCategoriasAccountingBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Demonstrativo Geral de Saídas por Categoria & Produtos Líderes -->
+            <div style="margin-bottom: 28px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div>
+                  <h3 style="font-size: 18px; font-weight: 800; color: #0f172a;">Saídas Gerais por Categoria &amp; Produtos
+                    Líderes</h3>
+                  <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Volume consolidado de vendas e os
+                    itens de maior saída em cada departamento.</p>
+                </div>
+              </div>
+              <div class="category-summary-grid" id="categoryDetailedGrid">
+                <!-- Cards detalhados por categoria -->
               </div>
             </div>
           </div>
@@ -1790,17 +2182,14 @@
         <div id="tabCustomizacaoSection" class="hidden">
           
           <!-- Header Geral do Gerenciador de Sistema com Sub-Abas -->
-          <div class="customizer-header-card data-card-wrapper" style="margin-bottom: 20px;">
+          <div class="customizer-header-card data-card-wrapper gerenciador-sticky-header" style="margin-bottom: 20px;">
             <div class="customizer-header-info">
-              <div class="customizer-header-badge" style="background: rgba(209, 153, 140, 0.25); color: var(--primary-rose-text);">
-                <span>Nível Master • Gerenciador de Sistema</span>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <h2 class="customizer-title">Gerenciador do Sistema</h2>
+                <button type="button" class="info-tip-btn"
+                  data-info-tip="Área administrativa para personalização visual, rotinas automáticas de backup, logs de auditoria, licença, segurança e atualizações."
+                  aria-label="Sobre o Gerenciador do Sistema">?</button>
               </div>
-              <h2 class="customizer-title">Painel de Controle do Gerenciador</h2>
-              <p class="customizer-subtitle">
-                Acesso exclusivo de governança e infraestrutura do sistema: Personalização da identidade visual da loja, 
-                programação de rotinas e horários de backup automático, monitoramento e limpeza de logs de erros, 
-                chave de licenciamento e segurança mestre.
-              </p>
             </div>
 
             <!-- Pílulas de Navegação Entre Módulos do Gerenciador -->
@@ -1839,15 +2228,16 @@
               <!-- Header do Painel com Status e Ações Rápidas -->
               <div class="customizer-header-card data-card-wrapper">
                 <div class="customizer-header-info">
-                  <div class="customizer-header-badge">
-                    <span>Identidade Visual da Loja</span>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <h2 class="customizer-title">Marca, Paleta & Fundo de Tela</h2>
+                    <button type="button" class="info-tip-btn"
+                      data-info-tip="Ao enviar uma nova logo, o sistema extrai as cores predominantes e sugere uma paleta com contraste legível."
+                      aria-label="Sobre a sugestão automática de cores">?</button>
                   </div>
-                  <h2 class="customizer-title">Marca, Paleta & Fundo de Tela</h2>
-                <p class="customizer-subtitle">
-                  Configure o logotipo, nome da sua empresa, cores do sistema e imagem de fundo da tela de login. 
-                  Ao enviar uma nova logo, o <strong>Assistente Inteligente</strong> extrai as cores predominantes e sugere uma paleta calibrada conforme as normas <strong>WCAG 2.1 AA</strong>.
-                </p>
-              </div>
+                  <p class="customizer-subtitle">
+                    Configure logotipo, nome da empresa, cores do sistema e fundo da tela de login.
+                  </p>
+                </div>
               <div class="customizer-header-actions">
                 <button type="button" class="btn-action-secondary" onclick="restaurarTemaFabricaPrompt()">
                   <svg class="ui-icon" viewBox="0 0 24 24">
@@ -3072,8 +3462,8 @@
         <label for="checkoutClienteSearch"
           style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
           <span>Vincular Cliente</span>
-          <span style="font-weight: 500; font-size: 11px; text-transform: none; color: var(--text-light);">(Obrigatório
-            em Vendas a Prazo)</span>
+          <span id="checkoutClienteReqHint" style="font-weight: 500; font-size: 11px; text-transform: none; color: var(--text-light);">(Obrigatório
+            em Vendas Parceladas / A Prazo)</span>
         </label>
         <div id="checkoutClienteSearchWrapper" class="search-input-box"
           style="position: relative; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
@@ -3138,13 +3528,25 @@
         </div>
         <div id="checkoutDiscountRow"
           style="display: none; justify-content: space-between; font-size: 13px; color: #d97706; margin-bottom: 4px;">
-          <span>Descontos Promocionais:</span>
+          <span id="checkoutDiscountLabel">Descontos Promocionais:</span>
           <span id="checkoutModalDesconto" style="font-weight: 700;">- R$ 0,00</span>
         </div>
         <div id="checkoutAcrescimoRow"
           style="display: none; justify-content: space-between; font-size: 13px; color: #0284c7; margin-bottom: 4px;">
           <span>Acréscimo a Prazo:</span>
           <span id="checkoutModalAcrescimo" style="font-weight: 700;">+ R$ 0,00</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; padding-top: 10px; border-top: 1px dashed var(--border-color);">
+          <label for="chkEnableCheckoutDiscount" style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-main); cursor: pointer; user-select: none;">
+            <input type="checkbox" id="chkEnableCheckoutDiscount" onchange="toggleCheckoutDiscountField()" style="width: 16px; height: 16px; accent-color: var(--primary-rose); cursor: pointer;">
+            <span>Aplicar desconto</span>
+          </label>
+          <div id="checkoutManualDiscountWrap" class="checkout-discount-input-wrap hidden">
+            <span style="font-size: 12.5px; font-weight: 600; color: var(--text-muted);">R$</span>
+            <input type="number" id="inputCheckoutDiscount" min="0" step="0.01" placeholder="0,00"
+              oninput="handleCheckoutDiscountInput()"
+              style="width: 112px; height: 34px; padding: 0 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 13.5px; font-weight: 700; text-align: right; font-family: 'JetBrains Mono', monospace; background: #ffffff; color: var(--text-main);">
+          </div>
         </div>
         <hr style="margin: 8px 0; border: none; border-top: 1px dashed var(--border-color);">
         <div style="display: flex; justify-content: space-between; align-items: baseline;">
@@ -3393,7 +3795,7 @@
             </div>
             <div class="input-notched" style="margin-bottom: 0; width: 100px;">
               <label>Parcelas</label>
-              <select id="multiploPixParcelas">
+              <select id="multiploPixParcelas" onchange="updateMultiploCalculations()">
                 <option value="1">1x</option>
                 <option value="2">2x</option>
                 <option value="3">3x</option>
@@ -3417,7 +3819,7 @@
             </div>
             <div class="input-notched" style="margin-bottom: 0; width: 100px;">
               <label>Parcelas</label>
-              <select id="multiploCreditoParcelas">
+              <select id="multiploCreditoParcelas" onchange="updateMultiploCalculations()">
                 <option value="1">1x</option>
                 <option value="2">2x</option>
                 <option value="3">3x</option>
@@ -4316,9 +4718,9 @@
       </div>
 
       <!-- Barra de Sub-abas da Receita Líquida -->
-      <div
-        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-        <div style="display: flex; gap: 6px;">
+      <div class="modal-subtabs-fixed-bar"
+        style="display: flex; align-items: center; justify-content: space-between; min-height: 46px; margin-bottom: 12px; flex-wrap: nowrap; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <div style="display: flex; gap: 6px; flex-shrink: 0; flex-wrap: nowrap;">
           <button type="button" id="btnCvTabProdutos" class="btn-action-secondary"
             style="padding: 6px 14px; font-size: 12px; font-weight: 700; background: #ecfdf5; color: #065f46; border-color: #a7f3d0;"
             onclick="switchCvTab('produtos')">
@@ -4536,9 +4938,9 @@
       </div>
 
       <!-- Barra de Sub-abas da Receita Bruta -->
-      <div
-        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-        <div style="display: flex; gap: 6px;">
+      <div class="modal-subtabs-fixed-bar"
+        style="display: flex; align-items: center; justify-content: space-between; min-height: 46px; margin-bottom: 12px; flex-wrap: nowrap; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <div style="display: flex; gap: 6px; flex-shrink: 0; flex-wrap: nowrap;">
           <button type="button" id="btnTbTabVendas" class="btn-action-secondary"
             style="padding: 6px 14px; font-size: 12px; font-weight: 700; background: #e0f2fe; color: #0369a1; border-color: #7dd3fc;"
             onclick="switchTbTab('vendas')">
@@ -4855,6 +5257,7 @@
             </select>
 
             <select id="sortVisaoGeralSelect" onchange="renderizarTabelaProdutosVg()" style="height: 40px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 13.5px; background: #fff; outline: none;">
+              <option value="recentes">Adicionados por Último (Padrão)</option>
               <option value="menor_estoque">Menor Estoque Primeiro</option>
               <option value="maior_estoque">Maior Estoque Primeiro</option>
               <option value="validade_proxima">Validade Mais Próxima</option>

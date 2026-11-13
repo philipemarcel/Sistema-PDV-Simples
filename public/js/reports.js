@@ -55,6 +55,92 @@
       return { descontoUnit: bestDiscount, promoNome: appliedName };
     }
 
+    let currentReportPieMode = 'pagamentos';
+    let currentReportSubTab = 'visao-geral';
+    let accProductSearchQuery = '';
+    let repLocalSalesSearchQuery = '';
+
+    const REPORT_SUBTAB_MAP = {
+      'visao-geral': { btnId: 'btnRepSubTabVisaoGeral', panelId: 'repSubTabVisaoGeral' },
+      'contabilidade': { btnId: 'btnRepSubTabContabilidade', panelId: 'repSubTabContabilidade' },
+      'vendas': { btnId: 'btnRepSubTabVendas', panelId: 'repSubTabVendas' },
+      'categorias': { btnId: 'btnRepSubTabCategorias', panelId: 'repSubTabCategorias' }
+    };
+
+    function getReportPeriodHumanLabel() {
+      if (customDataInicio && customDataFim) {
+        const fmtDate = (iso) => {
+          const parts = String(iso || '').split('-');
+          return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+        };
+        return `${fmtDate(customDataInicio)} a ${fmtDate(customDataFim)}`;
+      }
+      const labels = {
+        hoje: 'Hoje',
+        semana: 'Últimos 7 dias',
+        mes: 'Este mês',
+        todos: 'Todo o histórico'
+      };
+      return labels[currentReportPeriod] || 'Período personalizado';
+    }
+
+    function updateReportHeaderPeriodSummary(res) {
+      const m = (res && res.metricas) || {};
+      const periodLabel = getReportPeriodHumanLabel();
+      const qtdVendas = Number(m.quantidade_vendas || 0);
+      const summaryEl = document.getElementById('repHeaderPeriodSummary');
+      if (summaryEl) {
+        summaryEl.textContent = `${periodLabel} · ${qtdVendas} venda${qtdVendas === 1 ? '' : 's'}`;
+      }
+      const accLabelEl = document.getElementById('accPeriodoLabel');
+      if (accLabelEl) {
+        accLabelEl.textContent = `Período apurado: ${periodLabel} (${qtdVendas} operação${qtdVendas === 1 ? '' : 'ões'} considerada${qtdVendas === 1 ? '' : 's'})`;
+      }
+      const cv = (res && res.detalhamento_custo_venda) || {};
+      const overviewAccEl = document.getElementById('repOverviewAccPreviewText');
+      if (overviewAccEl) {
+        const liq = Number(m.total_liquido_real || 0);
+        const cmv = Number(cv.custo_total_cmv || 0);
+        const lucro = Number(cv.lucro_total ?? (liq - cmv));
+        overviewAccEl.textContent = `Líquido ${fmtRepBrl(liq)} · CMV ${fmtRepBrl(cmv)} · Lucro ${fmtRepBrl(lucro)}`;
+      }
+    }
+
+    function switchReportSubTab(tabName) {
+      const targetTab = REPORT_SUBTAB_MAP[tabName] ? tabName : 'visao-geral';
+      currentReportSubTab = targetTab;
+
+      Object.entries(REPORT_SUBTAB_MAP).forEach(([key, cfg]) => {
+        const isSelected = key === targetTab;
+        const btn = document.getElementById(cfg.btnId);
+        const panel = document.getElementById(cfg.panelId);
+        if (btn) {
+          btn.classList.toggle('active', isSelected);
+          btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        }
+        if (panel) {
+          panel.classList.toggle('hidden', !isSelected);
+        }
+      });
+
+      const scrollArea = document.getElementById('mainScrollArea');
+      if (scrollArea && scrollArea.scrollTop > 120) {
+        scrollArea.scrollTop = 0;
+      }
+
+      if (targetTab === 'visao-geral' && lastReportData) {
+        requestAnimationFrame(() => {
+          renderRevenuePieChart();
+          renderTimelineSvg(lastReportData.graficos?.timeline || []);
+          updateHeroSparkline(lastReportData.graficos?.timeline || []);
+        });
+      }
+
+      if (typeof window.refreshUniversalTables === 'function') {
+        requestAnimationFrame(() => window.refreshUniversalTables());
+      }
+    }
+
     function setReportPeriod(periodo) {
       currentReportPeriod = periodo;
       customDataInicio = null;
@@ -63,9 +149,10 @@
       document.getElementById('repDataFim').value = '';
       currentReportPage = 1;
 
-      document.getElementById('pillPeriodoHoje').classList.toggle('active', periodo === 'hoje');
-      document.getElementById('pillPeriodoSemana').classList.toggle('active', periodo === 'semana');
-      document.getElementById('pillPeriodoMes').classList.toggle('active', periodo === 'mes');
+      document.getElementById('pillPeriodoHoje')?.classList.toggle('active', periodo === 'hoje');
+      document.getElementById('pillPeriodoSemana')?.classList.toggle('active', periodo === 'semana');
+      document.getElementById('pillPeriodoMes')?.classList.toggle('active', periodo === 'mes');
+      document.getElementById('pillPeriodoTodos')?.classList.toggle('active', periodo === 'todos');
 
       loadReports(periodo, 1);
     }
@@ -83,9 +170,10 @@
       }
       customDataInicio = dInicio;
       customDataFim = dFim;
-      document.getElementById('pillPeriodoHoje').classList.remove('active');
-      document.getElementById('pillPeriodoSemana').classList.remove('active');
-      document.getElementById('pillPeriodoMes').classList.remove('active');
+      document.getElementById('pillPeriodoHoje')?.classList.remove('active');
+      document.getElementById('pillPeriodoSemana')?.classList.remove('active');
+      document.getElementById('pillPeriodoMes')?.classList.remove('active');
+      document.getElementById('pillPeriodoTodos')?.classList.remove('active');
 
       currentReportPage = 1;
       loadReports(null, 1);
@@ -109,14 +197,14 @@
 
         // 1. Atualiza Fita de Conciliação e KPIs
         const m = res.metricas || {};
-        let costNotice = document.getElementById('historicalCostNotice');
-        if (!costNotice) {
-          costNotice = document.createElement('div'); costNotice.id = 'historicalCostNotice';
-          costNotice.className = 'alert hidden';
-          document.getElementById('tabRelatoriosSection')?.prepend(costNotice);
+        updateReportHeaderPeriodSummary(res);
+        const costNotice = document.getElementById('historicalCostNotice');
+        if (costNotice) {
+          costNotice.textContent = m.itens_custo_historico_estimado
+            ? 'Este período inclui custos estimados de vendas antigas. O custo original desses itens não foi registrado.'
+            : '';
+          costNotice.classList.toggle('hidden', !m.itens_custo_historico_estimado);
         }
-        costNotice.textContent = m.itens_custo_historico_estimado ? 'Este período inclui custos estimados de vendas antigas. O custo original desses itens não foi registrado.' : '';
-        costNotice.classList.toggle('hidden',!m.itens_custo_historico_estimado);
         const totalBruto = m.total_bruto || 0;
         const totalDesc = m.total_desconto || 0;
         const totalAcr = m.total_acrescimo || 0;
@@ -251,8 +339,12 @@
           paginacao: res.paginacao
         };
 
-        // 2. Gráfico 1: Timeline de Vendas
+        // 1.5 Gráfico em Pizza: Porcentagem de Faturamento
+        renderRevenuePieChart();
+
+        // 2. Gráfico 1: Timeline de Vendas & Sparkline do Hero Card
         renderTimelineSvg(res.graficos?.timeline || []);
+        updateHeroSparkline(res.graficos?.timeline || []);
 
         // 3. Gráfico 2: Saída por Categorias e detalhamento
         const saidasCat = res.graficos?.saidas_por_categoria || [];
@@ -261,12 +353,20 @@
         // 4. Tabela Geral de Vendas Paginada
         renderSalesTable(res.vendas || []);
 
+        // 4.1 Abas de Contabilidade & DRE e Informações de Vendas
+        renderAccountingTab();
+        renderSalesInfoTabSections();
+
         // 5. Paginação (50 por página)
         const pag = res.paginacao || { page: 1, total: 0, total_pages: 1 };
         document.getElementById('salesPaginationText').textContent =
           `Exibindo página ${pag.page} de ${pag.total_pages} (Total: ${pag.total} vendas registradas)`;
         document.getElementById('btnPrevSalesPage').disabled = (pag.page <= 1);
         document.getElementById('btnNextSalesPage').disabled = (pag.page >= pag.total_pages);
+
+        if (typeof window.refreshUniversalTables === 'function') {
+          requestAnimationFrame(() => window.refreshUniversalTables());
+        }
 
       } catch (err) {
         console.error('Erro ao carregar relatório:', err.message);
@@ -281,6 +381,561 @@
       loadReports(currentReportPeriod, newPage);
     }
 
+    function replayPanelTransition(el) {
+      if (!el) return;
+      el.classList.remove('is-panel-revealing');
+      void el.offsetWidth;
+      el.classList.add('is-panel-revealing');
+    }
+
+    function setReportPieMode(mode) {
+      currentReportPieMode = mode || 'pagamentos';
+      document.getElementById('btnPieModePagamentos')?.classList.toggle('active', currentReportPieMode === 'pagamentos');
+      document.getElementById('btnPieModeCategorias')?.classList.toggle('active', currentReportPieMode === 'categorias');
+      document.getElementById('btnPieModeComposicao')?.classList.toggle('active', currentReportPieMode === 'composicao');
+      renderRevenuePieChart();
+      replayPanelTransition(document.getElementById('repPieSvgContainer'));
+      replayPanelTransition(document.getElementById('repPieLegendContainer'));
+    }
+    window.setReportPieMode = setReportPieMode;
+
+    function renderRevenuePieChart() {
+      const svgWrap = document.getElementById('repPieSvgContainer');
+      const legendWrap = document.getElementById('repPieLegendContainer');
+      const subtitleEl = document.getElementById('repPieChartSubtitle');
+      if (!svgWrap || !legendWrap) return;
+
+      const res = lastReportData || {};
+      const m = res.metricas || {};
+      const themePrimary = window.currentCustomization?.colors?.primary || '#d1998c';
+
+      const palette = [
+        themePrimary,
+        '#10b981',
+        '#3b82f6',
+        '#8b5cf6',
+        '#f59e0b',
+        '#ec4899',
+        '#06b6d4',
+        '#64748b'
+      ];
+
+      let slices = [];
+      let totalRef = 0;
+
+      if (currentReportPieMode === 'pagamentos') {
+        if (subtitleEl) {
+          subtitleEl.textContent = 'Participação percentual no faturamento por forma de pagamento';
+        }
+        const metodos = res.detalhamento_metodos_pagamento?.metodos || res.detalhamento_custo_venda?.metodos_pagamento || [];
+        const friendlyNames = {
+          'DINHEIRO': 'Dinheiro',
+          'PIX': 'PIX',
+          'CARTAO_CREDITO': 'Cartão de Crédito',
+          'CARTAO_DEBITO': 'Cartão de Débito',
+          'CREDITO_LOJA': 'Crediário / Carnê',
+          'MULTIPLO': 'Múltiplos Meios',
+          'SEM_DETALHAMENTO': 'Outros'
+        };
+        totalRef = metodos.reduce((acc, item) => acc + (Number(item.valor_total) || 0), 0);
+        slices = metodos
+          .filter(item => (Number(item.valor_total) || 0) > 0)
+          .map((item, idx) => {
+            const val = Number(item.valor_total) || 0;
+            const pct = totalRef > 0 ? (val / totalRef) * 100 : 0;
+            const qtd = Number(item.quantidade || 0);
+            return {
+              label: friendlyNames[item.forma_pagamento] || item.forma_pagamento,
+              value: val,
+              pct,
+              subtext: `${qtd} ${qtd === 1 ? 'transação' : 'transações'}`,
+              color: palette[idx % palette.length]
+            };
+          });
+      } else if (currentReportPieMode === 'categorias') {
+        if (subtitleEl) {
+          subtitleEl.textContent = 'Participação percentual no faturamento líquido por categoria de produto';
+        }
+        const cats = res.graficos?.saidas_por_categoria || [];
+        totalRef = cats.reduce((acc, c) => acc + (Number(c.faturamento_categoria) || 0), 0);
+        slices = cats
+          .filter(c => (Number(c.faturamento_categoria) || 0) > 0)
+          .map((c, idx) => {
+            const val = Number(c.faturamento_categoria) || 0;
+            const pct = totalRef > 0 ? (val / totalRef) * 100 : 0;
+            const itens = Number(c.total_itens || 0);
+            return {
+              label: c.categoria_nome || 'Geral',
+              value: val,
+              pct,
+              subtext: `${itens} ${itens === 1 ? 'item vendido' : 'itens vendidos'}`,
+              color: palette[idx % palette.length]
+            };
+          });
+      } else {
+        if (subtitleEl) {
+          subtitleEl.textContent = 'Decomposição contábil entre CMV, lucro, taxas livres da loja e repasse à operadora';
+        }
+        const cv = (lastReportData && lastReportData.detalhamento_custo_venda) || {};
+        const custoTotalCMV = Number(cv.custo_total_cmv || 0);
+        const totalAcrLoja = Number(m.total_acrescimo_loja || 0);
+        const totalAcrCartao = Number(m.total_acrescimo_cartao || 0);
+        const totalLiquidoReal = Number(m.total_liquido_real || 0);
+        const lucroTotal = Number(cv.lucro_total ?? (totalLiquidoReal - custoTotalCMV));
+        const lucroMercadorias = Math.max(0, Number((lucroTotal - totalAcrLoja).toFixed(2)));
+
+        const rawComp = [
+          { label: 'Lucro s/ Produtos', value: lucroMercadorias, subtext: 'Ganho direto sobre as mercadorias vendidas', color: '#10b981' },
+          { label: 'CMV (Custo Mercadorias)', value: custoTotalCMV, subtext: 'Custo de reposição dos itens vendidos', color: '#f97316' },
+          { label: 'Taxas Livres da Loja', value: totalAcrLoja, subtext: 'Acréscimos a prazo retidos integralmente pela loja', color: themePrimary },
+          { label: 'Repasse Maquininha', value: totalAcrCartao, subtext: 'Juros e taxas repassados à operadora do cartão', color: '#64748b' }
+        ].filter(item => item.value > 0);
+
+        totalRef = rawComp.reduce((acc, item) => acc + item.value, 0);
+        slices = rawComp.map(item => ({
+          ...item,
+          pct: totalRef > 0 ? (item.value / totalRef) * 100 : 0
+        }));
+      }
+
+      if (slices.length === 0 || totalRef <= 0) {
+        svgWrap.innerHTML = `
+          <svg viewBox="0 0 220 220" style="width: 195px; height: 195px;">
+            <circle cx="110" cy="110" r="82" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="6,4" />
+            <circle cx="110" cy="110" r="44" fill="#ffffff" stroke="#f1f5f9" stroke-width="1.5" />
+            <text x="110" y="106" text-anchor="middle" font-size="13" font-weight="800" fill="#94a3b8">0,0%</text>
+            <text x="110" y="123" text-anchor="middle" font-size="10.5" font-weight="600" fill="#cbd5e1">Sem vendas</text>
+          </svg>
+        `;
+        legendWrap.innerHTML = `
+          <div style="grid-column: 1 / -1; padding: 24px 18px; text-align: center; background: #faf8f7; border: 1px dashed var(--border-color); border-radius: 12px; color: var(--text-muted); font-size: 13px;">
+            <strong style="color: var(--text-main); display: block; margin-bottom: 4px;">Nenhum faturamento registrado neste período</strong>
+            Selecione outro período acima (ex: <strong>Esta Semana</strong>, <strong>Este Mês</strong> ou <strong>Todo o Período</strong>) ou realize uma venda para visualizar as fatias percentuais.
+          </div>
+        `;
+        return;
+      }
+
+      const cx = 115;
+      const cy = 115;
+      const r = 92;
+      const innerR = 44;
+      let currentAngle = -Math.PI / 2;
+      let pathsHtml = '';
+      let labelsHtml = '';
+
+      slices.forEach((slice, idx) => {
+        const fraction = Math.max(0, Math.min(1, slice.pct / 100));
+        const sliceAngle = fraction * Math.PI * 2;
+        const midAngle = currentAngle + sliceAngle / 2;
+        const pctFmt = slice.pct.toFixed(1).replace('.', ',') + '%';
+        const valFmt = `R$ ${slice.value.toFixed(2).replace('.', ',')}`;
+
+        if (slices.length === 1 || fraction >= 0.9995) {
+          pathsHtml += `
+            <circle class="pie-slice-path" data-slice-idx="${idx}" cx="${cx}" cy="${cy}" r="${r}" fill="${slice.color}" stroke="#ffffff" stroke-width="2">
+              <title>${escapeHtml(slice.label)}: ${valFmt} (${pctFmt})</title>
+            </circle>
+          `;
+          labelsHtml += `
+            <text x="${cx}" y="${cy - r * 0.62}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="800" fill="#ffffff" style="pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,0.35);">100%</text>
+          `;
+        } else if (fraction > 0) {
+          const x1 = cx + r * Math.cos(currentAngle);
+          const y1 = cy + r * Math.sin(currentAngle);
+          const endAngle = currentAngle + sliceAngle;
+          const x2 = cx + r * Math.cos(endAngle);
+          const y2 = cy + r * Math.sin(endAngle);
+          const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+          const d = [
+            `M ${cx} ${cy}`,
+            `L ${x1.toFixed(2)} ${y1.toFixed(2)}`,
+            `A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+            'Z'
+          ].join(' ');
+
+          pathsHtml += `
+            <path class="pie-slice-path" data-slice-idx="${idx}" d="${d}" fill="${slice.color}" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
+              <title>${escapeHtml(slice.label)}: ${valFmt} (${pctFmt})</title>
+            </path>
+          `;
+
+          if (slice.pct >= 7) {
+            const labelRadius = (r + innerR) / 2 + 4;
+            const lx = cx + labelRadius * Math.cos(midAngle);
+            const ly = cy + labelRadius * Math.sin(midAngle);
+            labelsHtml += `
+              <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="800" fill="#ffffff" style="pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,0.4);">${Math.round(slice.pct)}%</text>
+            `;
+          }
+
+          currentAngle = endAngle;
+        }
+      });
+
+      const totalFmt = totalRef >= 1000
+        ? `R$ ${(totalRef / 1000).toFixed(1).replace('.', ',')}k`
+        : `R$ ${totalRef.toFixed(2).replace('.', ',')}`;
+
+      svgWrap.innerHTML = `
+        <svg viewBox="0 0 230 230" style="width: 215px; height: 215px; overflow: visible;">
+          ${pathsHtml}
+          ${labelsHtml}
+          <circle cx="${cx}" cy="${cy}" r="${innerR}" fill="#ffffff" stroke="#f1f5f9" stroke-width="2" />
+          <text id="repPieCenterLabel" x="${cx}" y="${cy - 6}" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b" style="text-transform: uppercase;">Total</text>
+          <text id="repPieCenterValue" x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">${totalFmt}</text>
+        </svg>
+      `;
+
+      if (currentReportPieMode === 'composicao') {
+        const cv = (lastReportData && lastReportData.detalhamento_custo_venda) || {};
+        const totalBruto = Number(m.total_bruto || 0);
+        const totalDesc = Number(m.total_desconto || 0);
+        const totalAcrLoja = Number(m.total_acrescimo_loja || 0);
+        const totalAcrCartao = Number(m.total_acrescimo_cartao || 0);
+        const totalLiquidoReal = Number(m.total_liquido_real || 0);
+        const totalTransacionado = Number(m.total_transacionado ?? (totalLiquidoReal + totalAcrCartao));
+        const totalEstornado = Number(m.total_estornado || 0);
+        const qtdEstornos = Number(m.quantidade_estornos || 0);
+        const custoTotalCMV = Number(cv.custo_total_cmv || 0);
+        const lucroTotal = Number(cv.lucro_total ?? (totalLiquidoReal - custoTotalCMV));
+        const lucroMercadorias = Math.max(0, Number((lucroTotal - totalAcrLoja).toFixed(2)));
+        const margemMedia = Number(cv.margem_media_pct || (totalLiquidoReal > 0 ? (lucroTotal / totalLiquidoReal) * 100 : 0));
+        const pctBase = totalTransacionado > 0 ? totalTransacionado : totalLiquidoReal;
+        const fmtBrl = (v) => `R$ ${Number(v || 0).toFixed(2).replace('.', ',')}`;
+        const fmtPct = (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}%`;
+
+        const qtdVendas = Number(m.quantidade_vendas || 0);
+        const hasAdjustments = totalDesc > 0.005 || totalAcrLoja > 0.005 || Math.abs(totalBruto - totalLiquidoReal) > 0.005;
+        const candidateRows = [
+          {
+            include: true,
+            op: '=',
+            rowCls: 'is-subtotal-row',
+            label: 'Total da Loja (Líquido)',
+            color: '#0284c7',
+            valStr: fmtBrl(totalLiquidoReal),
+            pct: pctBase > 0 ? (totalLiquidoReal / pctBase) * 100 : 0,
+            pctText: pctBase > 0 ? `${fmtPct((totalLiquidoReal / pctBase) * 100)} do total` : `${qtdVendas} venda${qtdVendas === 1 ? '' : 's'}`,
+            subtext: 'Dinheiro efetivo da loja: produtos menos descontos mais juros próprios.'
+          },
+          {
+            include: true,
+            op: '=',
+            rowCls: 'is-result-row',
+            sliceLabel: totalAcrLoja <= 0.005 ? 'Lucro s/ Produtos' : null,
+            label: 'Lucro Final da Loja',
+            color: '#059669',
+            valStr: fmtBrl(lucroTotal),
+            pct: totalLiquidoReal > 0 ? Math.max(0, (lucroTotal / totalLiquidoReal) * 100) : 0,
+            pctText: `Margem ${fmtPct(margemMedia)}`,
+            subtext: 'Ganho líquido final do período (total da loja menos o custo dos produtos).'
+          },
+          {
+            include: custoTotalCMV > 0.005,
+            op: '-',
+            rowCls: '',
+            sliceLabel: 'CMV (Custo Mercadorias)',
+            label: 'Custo dos Produtos (CMV)',
+            color: '#f97316',
+            valStr: fmtBrl(custoTotalCMV),
+            pct: pctBase > 0 ? (custoTotalCMV / pctBase) * 100 : 0,
+            pctText: pctBase > 0 ? `${fmtPct((custoTotalCMV / pctBase) * 100)} do total` : '0,0% do total',
+            subtext: 'Quanto custaram os produtos vendidos para repor o estoque.'
+          },
+          {
+            include: lucroMercadorias > 0.005 && totalAcrLoja > 0.005,
+            op: '=',
+            rowCls: '',
+            sliceLabel: 'Lucro s/ Produtos',
+            label: 'Lucro Só dos Produtos',
+            color: '#10b981',
+            valStr: fmtBrl(lucroMercadorias),
+            pct: pctBase > 0 ? (lucroMercadorias / pctBase) * 100 : 0,
+            pctText: pctBase > 0 ? `${fmtPct((lucroMercadorias / pctBase) * 100)} do total` : '0,0% do total',
+            subtext: 'Ganho direto apenas na venda das mercadorias (já descontando o custo).'
+          },
+          {
+            include: totalAcrLoja > 0.005,
+            op: '+',
+            rowCls: '',
+            sliceLabel: 'Taxas Livres da Loja',
+            label: 'Juros e Taxas da Loja',
+            color: themePrimary,
+            valStr: fmtBrl(totalAcrLoja),
+            pct: pctBase > 0 ? (totalAcrLoja / pctBase) * 100 : 0,
+            pctText: pctBase > 0 ? `${fmtPct((totalAcrLoja / pctBase) * 100)} do total` : '0,0% do total',
+            subtext: 'Juros de crediário ou parcelamento que ficam integralmente com a loja.'
+          },
+          {
+            include: totalBruto > 0.005 && hasAdjustments,
+            op: '+',
+            rowCls: '',
+            label: 'Preço dos Produtos',
+            color: '#1e293b',
+            valStr: fmtBrl(totalBruto),
+            pct: null,
+            pctText: `${qtdVendas} venda${qtdVendas === 1 ? '' : 's'}`,
+            subtext: 'Valor dos produtos pelo preço à vista antes de descontos ou juros.'
+          },
+          {
+            include: totalDesc > 0.005,
+            op: '-',
+            rowCls: '',
+            label: 'Descontos Dados',
+            color: '#f59e0b',
+            valStr: `- ${fmtBrl(totalDesc)}`,
+            pct: null,
+            pctText: totalBruto > 0 ? `-${fmtPct((totalDesc / totalBruto) * 100)}` : 'Abatido',
+            subtext: 'Descontos promocionais e manuais abatidos no caixa.'
+          },
+          {
+            include: totalAcrCartao > 0.005,
+            op: '3º',
+            rowCls: 'is-thirdparty-row',
+            sliceLabel: 'Repasse Maquininha',
+            label: 'Taxa da Maquininha (Cartão)',
+            color: '#64748b',
+            valStr: fmtBrl(totalAcrCartao),
+            pct: pctBase > 0 ? (totalAcrCartao / pctBase) * 100 : 0,
+            pctText: pctBase > 0 ? `${fmtPct((totalAcrCartao / pctBase) * 100)} repassado` : 'Repassado',
+            subtext: 'Acréscimo cobrado no cartão e repassado à operadora; não entra no lucro da loja.'
+          },
+          {
+            include: qtdEstornos > 0 || totalEstornado > 0.005,
+            op: 'i',
+            rowCls: '',
+            label: 'Devoluções / Cancelamentos',
+            color: '#dc2626',
+            valStr: fmtBrl(totalEstornado),
+            pct: null,
+            pctText: `${qtdEstornos} estorno${qtdEstornos === 1 ? '' : 's'}`,
+            subtext: 'Vendas devolvidas ou canceladas no período (já descontadas dos valores acima).'
+          }
+        ];
+        const accountingRows = candidateRows.filter((row) => row.include);
+
+        const compHeaderHtml = `<div class="pie-legend-table-header"><span>Etapa / Descrição</span><span style="text-align:right;">Valor</span><span style="text-align:center;">Participação</span></div>`;
+        legendWrap.innerHTML = compHeaderHtml + accountingRows.map((row) => {
+          const matchedSliceIdx = row.sliceLabel ? slices.findIndex(s => s.label === row.sliceLabel) : -1;
+          const idxAttr = matchedSliceIdx >= 0 ? ` data-legend-idx="${matchedSliceIdx}"` : '';
+          const barHtml = row.pct !== null
+            ? `<div class="pie-legend-bar-track"><div class="pie-legend-bar-fill" style="width: ${Math.min(100, Math.max(row.pct > 0 ? 2 : 0, row.pct)).toFixed(1)}%; background: ${row.color};"></div></div>`
+            : '';
+          return `
+            <div class="pie-legend-row ${row.rowCls}"${idxAttr}>
+              <div class="pie-legend-row-main">
+                <div class="pie-legend-row-left">
+                  <span class="pie-legend-dot" style="background: ${row.color};"></span>
+                  <span class="pie-legend-op-chip">${escapeHtml(row.op)}</span>
+                  <div class="pie-legend-title-wrap">
+                    <div class="pie-legend-title-line">
+                      <span>${escapeHtml(row.label)}</span>
+                      <button type="button" class="info-tip-btn" data-info-tip="${escapeHtml(row.subtext)}" aria-label="Detalhe">?</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="pie-legend-row-right">
+                  <span class="pie-legend-val">${row.valStr}</span>
+                  <span class="pie-legend-pct-badge" style="background: ${row.color}1a; color: ${row.color};">${escapeHtml(row.pctText)}</span>
+                </div>
+              </div>
+              ${barHtml}
+            </div>
+          `;
+        }).join('');
+      } else {
+        const colName = currentReportPieMode === 'categorias' ? 'Categoria' : 'Pagamento';
+        const stdHeaderHtml = `<div class="pie-legend-table-header"><span>${colName}</span><span style="text-align:right;">Valor</span><span style="text-align:center;">Participação</span></div>`;
+        legendWrap.innerHTML = stdHeaderHtml + slices.map((slice, idx) => {
+          const pctFmt = slice.pct.toFixed(1).replace('.', ',') + '%';
+          const valFmt = `R$ ${slice.value.toFixed(2).replace('.', ',')}`;
+          return `
+            <div class="pie-legend-row" data-legend-idx="${idx}">
+              <div class="pie-legend-row-main">
+                <div class="pie-legend-row-left">
+                  <span class="pie-legend-dot" style="background: ${slice.color};"></span>
+                  <div class="pie-legend-title-wrap">
+                    <div class="pie-legend-title-line" title="${escapeHtml(slice.label)}">
+                      <span>${escapeHtml(slice.label)}</span>
+                    </div>
+                    <div class="pie-legend-desc">${escapeHtml(slice.subtext)}</div>
+                  </div>
+                </div>
+                <div class="pie-legend-row-right">
+                  <span class="pie-legend-val">${valFmt}</span>
+                  <span class="pie-legend-pct-badge" style="background: ${slice.color}1f; color: ${slice.color};">${pctFmt}</span>
+                </div>
+              </div>
+              <div class="pie-legend-bar-track">
+                <div class="pie-legend-bar-fill" style="width: ${Math.min(100, Math.max(2, slice.pct)).toFixed(1)}%; background: ${slice.color};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Interatividade entre fatias da pizza e lista de legenda
+      const centerLabel = document.getElementById('repPieCenterLabel');
+      const centerVal = document.getElementById('repPieCenterValue');
+
+      const highlightSlice = (idx) => {
+        const s = slices[idx];
+        if (!s) return;
+        if (centerLabel) centerLabel.textContent = s.label.length > 12 ? s.label.slice(0, 11) + '…' : s.label;
+        if (centerVal) {
+          centerVal.textContent = `${s.pct.toFixed(1).replace('.', ',')}%`;
+          centerVal.setAttribute('fill', s.color);
+        }
+      };
+
+      const resetSliceHighlight = () => {
+        if (centerLabel) centerLabel.textContent = 'Total';
+        if (centerVal) {
+          centerVal.textContent = totalFmt;
+          centerVal.setAttribute('fill', '#0f172a');
+        }
+      };
+
+      svgWrap.querySelectorAll('.pie-slice-path').forEach(el => {
+        const idx = parseInt(el.getAttribute('data-slice-idx'), 10);
+        el.addEventListener('mouseenter', () => highlightSlice(idx));
+        el.addEventListener('mouseleave', resetSliceHighlight);
+      });
+
+      legendWrap.querySelectorAll('.pie-legend-row[data-legend-idx]').forEach(card => {
+        const idx = parseInt(card.getAttribute('data-legend-idx'), 10);
+        card.addEventListener('mouseenter', () => highlightSlice(idx));
+        card.addEventListener('mouseleave', resetSliceHighlight);
+      });
+    }
+    window.renderRevenuePieChart = renderRevenuePieChart;
+
+    function updateHeroSparkline(timeline = []) {
+      const areaEl = document.getElementById('heroSparklineArea');
+      const strokeEl = document.getElementById('heroSparklinePathStroke');
+      const circleEl = document.getElementById('heroSparklineCircle');
+      if (!areaEl || !strokeEl || !circleEl) return;
+
+      if (!Array.isArray(timeline) || timeline.length === 0) {
+        areaEl.setAttribute('d', 'M 0,38 L 300,38 L 300,42 L 0,42 Z');
+        strokeEl.setAttribute('d', 'M 0,38 L 300,38');
+        circleEl.setAttribute('cx', '300');
+        circleEl.setAttribute('cy', '38');
+        return;
+      }
+
+      const series = timeline.length === 1
+        ? [{ total_valor: 0 }, timeline[0]]
+        : timeline;
+      const vals = series.map(t => Number(t.total_valor) || 0);
+      const maxV = Math.max(...vals, 10);
+      const pts = vals.map((v, i) => {
+        const x = (i / (vals.length - 1)) * 296;
+        const y = 36 - (v / maxV) * 28;
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+      });
+
+      let d = `M ${pts[0].x},${pts[0].y}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const cpX = Number(((p0.x + p1.x) / 2).toFixed(1));
+        d += ` C ${cpX},${p0.y} ${cpX},${p1.y} ${p1.x},${p1.y}`;
+      }
+
+      const lastPt = pts[pts.length - 1];
+      strokeEl.setAttribute('d', d);
+      areaEl.setAttribute('d', `${d} L ${lastPt.x},42 L 0,42 Z`);
+      circleEl.setAttribute('cx', String(lastPt.x));
+      circleEl.setAttribute('cy', String(lastPt.y));
+    }
+
+    function normalizeReportTimelineSeries(rawData = []) {
+      const list = Array.isArray(rawData) ? rawData : [];
+      if (list.length === 0) return [];
+
+      // Se o período ativo for 'semana' (sem filtro customizado), exibe todos os 7 dias da semana (D-6 até Hoje)
+      if (!customDataInicio && (currentReportPeriod === 'semana' || currentReportPeriod === 'semanal')) {
+        const result = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const dia = String(d.getDate()).padStart(2, '0');
+          const mes = String(d.getMonth() + 1).padStart(2, '0');
+          const ano = d.getFullYear();
+          const shortLabel = `${dia}/${mes}`;
+          const fullLabel = `${dia}/${mes}/${ano}`;
+          const isoKey = `${ano}-${mes}-${dia}`;
+
+          const match = list.find(t =>
+            t.tempo_chave === isoKey ||
+            t.tempo_label === fullLabel ||
+            t.tempo_label === shortLabel ||
+            (typeof t.tempo_label === 'string' && t.tempo_label.startsWith(shortLabel))
+          );
+
+          result.push({
+            tempo_chave: isoKey,
+            tempo_label: i === 0 ? `Hoje (${shortLabel})` : shortLabel,
+            total_valor: match ? Number(match.total_valor || 0) : 0,
+            total_bruto: match ? Number(match.total_bruto || match.total_valor || 0) : 0,
+            total_vendas: match ? Number(match.total_vendas || 0) : 0
+          });
+        }
+        return result;
+      }
+
+      // Se houver apenas 1 ponto de venda (ex: 'hoje' em uma única hora, ou 1 único dia vendido no mês),
+      // cria pontos de contexto antes e depois para desenhar a curva de evolução completa
+      if (list.length === 1) {
+        const only = list[0];
+        const hourMatch = String(only.tempo_label || '').match(/^(\d{2}):00$/);
+        if (hourMatch) {
+          const h = parseInt(hourMatch[1], 10);
+          const startH = Math.max(0, h - 3);
+          const endH = Math.min(23, Math.max(h + 2, new Date().getHours()));
+          const hourlySeries = [];
+          for (let cur = startH; cur <= endH; cur++) {
+            const lbl = `${String(cur).padStart(2, '0')}:00`;
+            if (cur === h) {
+              hourlySeries.push({
+                ...only,
+                tempo_label: lbl,
+                total_valor: Number(only.total_valor || 0),
+                total_vendas: Number(only.total_vendas || 0)
+              });
+            } else {
+              hourlySeries.push({
+                tempo_chave: lbl,
+                tempo_label: lbl,
+                total_valor: 0,
+                total_bruto: 0,
+                total_vendas: 0
+              });
+            }
+          }
+          if (hourlySeries.length >= 2) return hourlySeries;
+        }
+
+        return [
+          { tempo_chave: 'inicio', tempo_label: 'Início do Período', total_valor: 0, total_bruto: 0, total_vendas: 0 },
+          {
+            ...only,
+            total_valor: Number(only.total_valor || 0),
+            total_vendas: Number(only.total_vendas || 0)
+          }
+        ];
+      }
+
+      return list.map(item => ({
+        ...item,
+        total_valor: Number(item.total_valor || 0),
+        total_vendas: Number(item.total_vendas || 0)
+      }));
+    }
+
     function renderTimelineSvg(data = []) {
       const container = document.getElementById('timelineChartContainer');
       if (!container) return;
@@ -290,23 +945,23 @@
           <div class="empty-report-box">
             <div class="empty-report-icon">${AppIcons.reports}</div>
             <div class="empty-report-title">Sem vendas registradas neste período</div>
-            <div class="empty-report-desc">As movimentações do caixa e o gráfico de faturamento serão exibidos aqui assim que novas vendas forem concluídas.</div>
+            <div class="empty-report-desc">As movimentações do caixa e o gráfico de faturamento serão exibidos aqui assim que novas vendas forem concluídas ou ao selecionar outro período acima.</div>
           </div>
         `;
         return;
       }
 
+      const series = normalizeReportTimelineSeries(data);
       const themePrimary = window.currentCustomization?.colors?.primary || '#d1998c';
-      const themeHover = window.currentCustomization?.colors?.primaryHover || themePrimary;
 
-      const rawMax = Math.max(...data.map(d => Number(d.total_valor) || 0), 10);
-      const maxVal = Math.ceil(rawMax * 1.15);
-      const svgWidth = 620;
+      const rawMax = Math.max(...series.map(d => Number(d.total_valor) || 0), 10);
+      const maxVal = Math.ceil(rawMax * 1.18);
+      const svgWidth = Math.max(container.clientWidth || 620, 420);
       const svgHeight = 220;
-      const padLeft = 56;
-      const padRight = 24;
-      const padTop = 24;
-      const padBottom = 36;
+      const padLeft = 62;
+      const padRight = 28;
+      const padTop = 26;
+      const padBottom = 34;
       const plotWidth = svgWidth - padLeft - padRight;
       const plotHeight = svgHeight - padTop - padBottom;
       const baselineY = padTop + plotHeight;
@@ -320,114 +975,728 @@
         const dashAttr = isBottom ? '' : 'stroke-dasharray="3,3"';
         const displayVal = val >= 1000 ? `R$ ${(val / 1000).toFixed(1)}k` : `R$ ${Math.round(val)}`;
         gridLinesHtml += `
-          <line x1="${padLeft}" y1="${y}" x2="${svgWidth - padRight}" y2="${y}" stroke="#f1e6e8" stroke-width="1" ${dashAttr} />
-          <text x="${padLeft - 8}" y="${y + 3.5}" text-anchor="end" font-size="10" font-weight="700" fill="#9e858f">${displayVal}</text>
+          <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${svgWidth - padRight}" y2="${y.toFixed(1)}" stroke="#f1e6e8" stroke-width="1" ${dashAttr} />
+          <text x="${padLeft - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="#9e858f">${displayVal}</text>
         `;
       });
 
-      const count = data.length;
-
-      // Se temos apenas 1 ponto de dado
-      if (count === 1) {
-        const item = data[0];
-        const x = padLeft + plotWidth / 2;
-        const barHeight = Math.max(8, (Number(item.total_valor || 0) / maxVal) * plotHeight);
-        const y = baselineY - barHeight;
-
-        container.innerHTML = `
-          <svg viewBox="0 0 ${svgWidth} ${svgHeight}" preserveAspectRatio="none" style="width: 100%; height: 100%;">
-            <defs>
-              <linearGradient id="singleColGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="${themePrimary}" stop-opacity="0.85"/>
-                <stop offset="100%" stop-color="${themePrimary}" stop-opacity="0.15"/>
-              </linearGradient>
-            </defs>
-            ${gridLinesHtml}
-            <line x1="${x}" y1="${baselineY}" x2="${x}" y2="${y}" stroke="${themePrimary}" stroke-width="2" stroke-dasharray="4,4" />
-            <rect x="${x - 18}" y="${y}" width="36" height="${barHeight}" rx="6" fill="url(#singleColGrad)" />
-            <circle cx="${x}" cy="${y}" r="6" fill="#ffffff" stroke="${themePrimary}" stroke-width="3">
-              <title>${item.tempo_label}: R$ ${Number(item.total_valor).toFixed(2)} (${item.total_vendas} venda(s))</title>
-            </circle>
-            <text x="${x}" y="${baselineY + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#725b65">${item.tempo_label}</text>
-          </svg>
-        `;
-        return;
-      }
-
-      // Múltiplos pontos
-      const points = data.map((item, idx) => {
-        const x = padLeft + (idx / (count - 1)) * plotWidth;
+      const count = series.length;
+      const points = series.map((item, idx) => {
+        const x = padLeft + (idx / Math.max(1, count - 1)) * plotWidth;
         const val = Number(item.total_valor) || 0;
         const y = baselineY - (val / maxVal) * plotHeight;
-        return { x, y, item, val };
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), item, val, idx };
       });
 
-      // Cálculo de curva suave Monotone / Spline Bezier
-      let curvePath = `M ${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+      // Curva suave Cubic Bezier com tangentes horizontais (sem overshoot abaixo de zero)
+      let curvePath = `M ${points[0].x},${points[0].y}`;
       for (let i = 0; i < points.length - 1; i++) {
-        const p0 = i > 0 ? points[i - 1] : points[i];
-        const p1 = points[i];
-        const p2 = points[i + 1];
-        const p3 = i < points.length - 2 ? points[i + 2] : p2;
-
-        const cp1x = p1.x + (p2.x - p0.x) / 6;
-        let cp1y = p1.y + (p2.y - p0.y) / 6;
-        const cp2x = p2.x - (p3.x - p1.x) / 6;
-        let cp2y = p2.y - (p3.y - p1.y) / 6;
-
-        cp1y = Math.max(padTop, Math.min(baselineY, cp1y));
-        cp2y = Math.max(padTop, Math.min(baselineY, cp2y));
-
-        curvePath += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+        const p0 = points[i];
+        const p1 = points[i + 1];
+        const cpX = Number(((p0.x + p1.x) / 2).toFixed(1));
+        curvePath += ` C ${cpX},${p0.y} ${cpX},${p1.y} ${p1.x},${p1.y}`;
       }
 
-      const areaPath = `${curvePath} L ${points[points.length - 1].x.toFixed(1)},${baselineY} L ${points[0].x.toFixed(1)},${baselineY} Z`;
+      const areaPath = `${curvePath} L ${points[points.length - 1].x},${baselineY} L ${points[0].x},${baselineY} Z`;
 
       let dotsHtml = '';
       let xLabelsHtml = '';
+      let hoverColsHtml = '';
       const stepLabel = count > 14 ? Math.ceil(count / 7) : (count > 8 ? 2 : 1);
 
       points.forEach((pt, idx) => {
-        const isHoverLast = idx === points.length - 1;
-        const circleRadius = isHoverLast ? 5.5 : 4.5;
-        const circleFill = isHoverLast ? themePrimary : '#ffffff';
-        const circleStroke = isHoverLast ? '#ffffff' : themePrimary;
+        const hasSales = pt.val > 0;
+        const isLast = idx === points.length - 1;
+        const circleRadius = hasSales || isLast ? 5.5 : 4;
+        const circleFill = hasSales || isLast ? themePrimary : '#ffffff';
+        const valShort = pt.val >= 1000
+          ? `R$ ${(pt.val / 1000).toFixed(1).replace('.', ',')}k`
+          : `R$ ${pt.val.toFixed(2).replace('.', ',')}`;
 
         dotsHtml += `
-          <g class="chart-point-group" style="cursor: pointer;">
-            <title>${pt.item.tempo_label}: R$ ${pt.val.toFixed(2)} (${pt.item.total_vendas} venda(s))</title>
-            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${circleRadius}" fill="${circleFill}" stroke="${circleStroke}" stroke-width="2.5" />
+          <g style="pointer-events: none;">
+            <circle id="repTimelinePoint_${idx}" cx="${pt.x}" cy="${pt.y}" r="${circleRadius}" fill="${circleFill}" stroke="${themePrimary}" stroke-width="2.5" style="transition: all 0.18s ease;" />
+            ${hasSales && count <= 10 ? `<text x="${pt.x}" y="${Math.max(14, pt.y - 10)}" text-anchor="middle" font-size="10" font-weight="800" fill="${themePrimary}">${valShort}</text>` : ''}
           </g>
         `;
 
         if (idx % stepLabel === 0 || idx === points.length - 1) {
+          const shortLbl = String(pt.item.tempo_label || '').replace(/\/20\d{2}$/, '');
           xLabelsHtml += `
-            <text x="${pt.x.toFixed(1)}" y="${baselineY + 18}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#725b65">${pt.item.tempo_label}</text>
+            <text x="${pt.x}" y="${baselineY + 18}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#725b65">${escapeHtml(shortLbl)}</text>
           `;
         }
+
+        const colLeft = idx === 0 ? padLeft : (points[idx - 1].x + pt.x) / 2;
+        const colRight = idx === points.length - 1 ? svgWidth - padRight : (pt.x + points[idx + 1].x) / 2;
+        hoverColsHtml += `
+          <rect class="rep-timeline-hover-col" data-idx="${idx}" x="${colLeft}" y="${padTop - 10}" width="${Math.max(8, colRight - colLeft)}" height="${plotHeight + 20}" fill="transparent" style="cursor: pointer;"></rect>
+        `;
       });
 
       container.innerHTML = `
-        <svg viewBox="0 0 ${svgWidth} ${svgHeight}" preserveAspectRatio="none" style="width: 100%; height: 100%;">
+        <svg viewBox="0 0 ${svgWidth} ${svgHeight}" style="width: 100%; height: 100%; display: block; overflow: visible;">
           <defs>
             <linearGradient id="timelineAreaGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="${themePrimary}" stop-opacity="0.38" />
-              <stop offset="100%" stop-color="${themePrimary}" stop-opacity="0.01" />
+              <stop offset="100%" stop-color="${themePrimary}" stop-opacity="0.02" />
             </linearGradient>
           </defs>
           ${gridLinesHtml}
+          <line id="repTimelineGuideline" x1="0" y1="${padTop - 6}" x2="0" y2="${baselineY}" stroke="${themePrimary}" stroke-width="1.5" stroke-dasharray="3,3" opacity="0" style="pointer-events: none; transition: opacity 0.15s ease;" />
           <path d="${areaPath}" fill="url(#timelineAreaGrad)" />
           <path d="${curvePath}" fill="none" stroke="${themePrimary}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
           ${dotsHtml}
           ${xLabelsHtml}
+          ${hoverColsHtml}
         </svg>
+        <div class="dash-chart-tooltip" id="repTimelineTooltip">
+          <div class="dash-tooltip-date" id="repTooltipDate">--</div>
+          <div class="dash-tooltip-val" id="repTooltipVal">R$ 0,00</div>
+          <div class="dash-tooltip-sub">
+            <span class="dash-tooltip-dot"></span>
+            <span id="repTooltipSales">0 vendas</span>
+          </div>
+        </div>
       `;
+
+      const tooltip = document.getElementById('repTimelineTooltip');
+      const guideline = document.getElementById('repTimelineGuideline');
+
+      container.querySelectorAll('.rep-timeline-hover-col').forEach(col => {
+        col.addEventListener('mouseenter', () => {
+          const idx = parseInt(col.getAttribute('data-idx'), 10);
+          const pt = points[idx];
+          if (!pt || !tooltip) return;
+
+          points.forEach(p => {
+            const c = document.getElementById(`repTimelinePoint_${p.idx}`);
+            if (c) {
+              c.setAttribute('r', p.val > 0 ? '5' : '4');
+              c.setAttribute('fill', p.val > 0 ? themePrimary : '#ffffff');
+            }
+          });
+          const activeCircle = document.getElementById(`repTimelinePoint_${idx}`);
+          if (activeCircle) {
+            activeCircle.setAttribute('r', '7');
+            activeCircle.setAttribute('fill', themePrimary);
+          }
+
+          if (guideline) {
+            guideline.setAttribute('x1', pt.x);
+            guideline.setAttribute('x2', pt.x);
+            guideline.setAttribute('opacity', '1');
+          }
+
+          const dateEl = document.getElementById('repTooltipDate');
+          const valEl = document.getElementById('repTooltipVal');
+          const salesEl = document.getElementById('repTooltipSales');
+
+          if (dateEl) dateEl.textContent = pt.item.tempo_label || pt.item.tempo_chave || '';
+          if (valEl) valEl.textContent = `R$ ${pt.val.toFixed(2).replace('.', ',')}`;
+          if (salesEl) {
+            const qtd = Number(pt.item.total_vendas || 0);
+            salesEl.textContent = `${qtd} ${qtd === 1 ? 'venda concluída' : 'vendas concluídas'}`;
+          }
+
+          const tooltipWidth = tooltip.offsetWidth || 150;
+          let tx = pt.x;
+          if (tx - tooltipWidth / 2 < 8) tx = tooltipWidth / 2 + 8;
+          if (tx + tooltipWidth / 2 > svgWidth - 8) tx = svgWidth - tooltipWidth / 2 - 8;
+
+          tooltip.style.left = `${tx}px`;
+          tooltip.style.top = `${pt.y}px`;
+          tooltip.classList.add('visible');
+        });
+      });
+
+      container.addEventListener('mouseleave', () => {
+        if (tooltip) tooltip.classList.remove('visible');
+        if (guideline) guideline.setAttribute('opacity', '0');
+        points.forEach(p => {
+          const c = document.getElementById(`repTimelinePoint_${p.idx}`);
+          if (c) {
+            const hasSales = p.val > 0 || p.idx === points.length - 1;
+            c.setAttribute('r', hasSales ? '5.5' : '4');
+            c.setAttribute('fill', hasSales ? themePrimary : '#ffffff');
+          }
+        });
+      });
+    }
+
+    function fmtRepBrl(val) {
+      return `R$ ${Number(val || 0).toFixed(2).replace('.', ',')}`;
+    }
+
+    function fmtRepPct(val) {
+      return `${Number(val || 0).toFixed(1).replace('.', ',')}%`;
+    }
+
+    function formatPaymentMethodLabel(raw) {
+      const key = String(raw || '').toUpperCase().trim();
+      const map = {
+        PIX: 'PIX',
+        DINHEIRO: 'Dinheiro',
+        CARTAO_CREDITO: 'Cartão Crédito',
+        CARTAO_DEBITO: 'Cartão Débito',
+        CREDITO_LOJA: 'Crediário Loja',
+        MULTIPLO: 'Múltiplos',
+        SEM_DETALHAMENTO: 'Sem Detalhamento'
+      };
+      return map[key] || raw || 'Outro';
+    }
+
+    function renderAccountingTab() {
+      if (!lastReportData) return;
+      const m = lastReportData.metricas || {};
+      const cv = lastReportData.detalhamento_custo_venda || {};
+      const totalBruto = Number(m.total_bruto || 0);
+      const totalDesc = Number(m.total_desconto || 0);
+      const totalAcrLoja = Number(m.total_acrescimo_loja || 0);
+      const totalAcrCartao = Number(m.total_acrescimo_cartao || 0);
+      const totalLiquidoReal = Number(m.total_liquido_real || 0);
+      const totalTransacionado = Number(m.total_transacionado ?? (totalLiquidoReal + totalAcrCartao));
+      const totalEstornado = Number(m.total_estornado || 0);
+      const qtdEstornos = Number(m.quantidade_estornos || 0);
+      const custoTotalCMV = Number(cv.custo_total_cmv || 0);
+      const lucroTotal = Number(cv.lucro_total ?? (totalLiquidoReal - custoTotalCMV));
+      const lucroMercadorias = Math.max(0, Number((lucroTotal - totalAcrLoja).toFixed(2)));
+      const margemMedia = Number(cv.margem_media_pct ?? (totalLiquidoReal > 0 ? (lucroTotal / totalLiquidoReal) * 100 : 0));
+      const markupMedio = Number(cv.markup_medio_pct ?? (custoTotalCMV > 0 ? (lucroTotal / custoTotalCMV) * 100 : 0));
+      const totalItens = Number(cv.total_itens_vendidos || 0);
+
+      updateReportHeaderPeriodSummary(lastReportData);
+
+      const elLiq = document.getElementById('accKpiLiquidoReal');
+      const elLiqForm = document.getElementById('accKpiLiquidoFormula');
+      if (elLiq) elLiq.textContent = fmtRepBrl(totalLiquidoReal);
+      if (elLiqForm) {
+        elLiqForm.textContent = `Bruto ${fmtRepBrl(totalBruto)} - Desc ${fmtRepBrl(totalDesc)} + Loja ${fmtRepBrl(totalAcrLoja)}`;
+      }
+
+      const elCmv = document.getElementById('accKpiCmvTotal');
+      const elCmvPct = document.getElementById('accKpiCmvPct');
+      if (elCmv) elCmv.textContent = fmtRepBrl(custoTotalCMV);
+      if (elCmvPct) {
+        const cmvShare = totalLiquidoReal > 0 ? (custoTotalCMV / totalLiquidoReal) * 100 : 0;
+        elCmvPct.textContent = `${fmtRepPct(cmvShare)} da receita líquida · ${totalItens} unid.`;
+      }
+
+      const elLucro = document.getElementById('accKpiLucroReal');
+      const elMargemBadge = document.getElementById('accKpiMargemBadge');
+      const elMarkupSub = document.getElementById('accKpiMarkupSub');
+      if (elLucro) elLucro.textContent = fmtRepBrl(lucroTotal);
+      if (elMargemBadge) {
+        elMargemBadge.textContent = `Margem ${fmtRepPct(margemMedia)}`;
+        elMargemBadge.classList.toggle('negative', lucroTotal < 0);
+      }
+      if (elMarkupSub) {
+        elMarkupSub.textContent = `Markup ${fmtRepPct(markupMedio)} · Lucro s/ prod. ${fmtRepBrl(lucroMercadorias)}`;
+      }
+
+      const elTransac = document.getElementById('accKpiTransacionado');
+      const elTaxasSplit = document.getElementById('accKpiTaxasSplit');
+      if (elTransac) elTransac.textContent = fmtRepBrl(totalTransacionado);
+      if (elTaxasSplit) {
+        elTaxasSplit.textContent = `Loja +${fmtRepBrl(totalAcrLoja)} · Operadora ${fmtRepBrl(totalAcrCartao)}`;
+      }
+
+      const dreBody = document.getElementById('accDreTableBody');
+      if (dreBody) {
+        const pctBruto = (v) => totalBruto > 0 ? fmtRepPct((Number(v || 0) / totalBruto) * 100) : '0,0%';
+        const pctLiq = (v) => totalLiquidoReal > 0 ? fmtRepPct((Number(v || 0) / totalLiquidoReal) * 100) : '0,0%';
+        const dreRows = [
+          {
+            code: '1.0',
+            nature: 'Receita Bruta de Produtos',
+            rowCls: '',
+            tag: 'Receita Bruta',
+            tagCls: 'acc-pill-blue',
+            desc: 'Total de tabela à vista das vendas confirmadas antes de descontos ou acréscimos.',
+            val: fmtRepBrl(totalBruto),
+            valColor: 'var(--text-main)',
+            pBruto: totalBruto > 0 ? '100,0%' : '0,0%',
+            pLiq: pctLiq(totalBruto)
+          },
+          {
+            code: '(-) 1.1',
+            nature: 'Deduções e Descontos Concedidos',
+            rowCls: '',
+            tag: 'Dedução',
+            tagCls: 'acc-pill-slate',
+            desc: 'Abatimentos comerciais, promoções e descontos aplicados no caixa.',
+            val: totalDesc > 0 ? `- ${fmtRepBrl(totalDesc)}` : fmtRepBrl(0),
+            valColor: totalDesc > 0 ? '#b45309' : 'var(--text-muted)',
+            pBruto: totalDesc > 0 ? `-${pctBruto(totalDesc)}` : '0,0%',
+            pLiq: totalDesc > 0 ? `-${pctLiq(totalDesc)}` : '0,0%'
+          },
+          {
+            code: '(+) 1.2',
+            nature: 'Taxas Livres da Loja (Acréscimo Próprio)',
+            rowCls: '',
+            tag: 'Receita Livre',
+            tagCls: 'acc-pill-green',
+            desc: 'Juros de crediário, PIX ou dinheiro a prazo retidos integralmente pela loja (sem repasse).',
+            val: totalAcrLoja > 0 ? `+ ${fmtRepBrl(totalAcrLoja)}` : fmtRepBrl(0),
+            valColor: totalAcrLoja > 0 ? '#059669' : 'var(--text-muted)',
+            pBruto: totalAcrLoja > 0 ? `+${pctBruto(totalAcrLoja)}` : '0,0%',
+            pLiq: pctLiq(totalAcrLoja)
+          },
+          {
+            code: '(=) 2.0',
+            nature: 'Receita Líquida Real da Loja',
+            rowCls: 'acc-row-subtotal',
+            tag: 'Subtotal Caixa',
+            tagCls: 'acc-pill-blue',
+            desc: 'Faturamento efetivo pertencente à loja (Bruto - Descontos + Taxas Livres da Loja).',
+            val: fmtRepBrl(totalLiquidoReal),
+            valColor: '#0284c7',
+            pBruto: pctBruto(totalLiquidoReal),
+            pLiq: totalLiquidoReal > 0 ? '100,0%' : '0,0%'
+          },
+          {
+            code: '(-) 3.0',
+            nature: 'CMV — Custo das Mercadorias Vendidas',
+            rowCls: '',
+            tag: 'Custo Direto',
+            tagCls: 'acc-pill-slate',
+            desc: 'Soma do preço de custo unitário de reposição dos itens baixados nas vendas.',
+            val: custoTotalCMV > 0 ? `- ${fmtRepBrl(custoTotalCMV)}` : fmtRepBrl(0),
+            valColor: '#c2410c',
+            pBruto: pctBruto(custoTotalCMV),
+            pLiq: pctLiq(custoTotalCMV)
+          },
+          {
+            code: '(=) 4.0',
+            nature: 'Lucro Bruto Real da Operação',
+            rowCls: 'acc-row-result',
+            tag: 'Resultado DRE',
+            tagCls: 'acc-pill-emerald',
+            desc: `Ganho real do período (Receita Líquida - CMV), sendo ${fmtRepBrl(lucroMercadorias)} de produtos e ${fmtRepBrl(totalAcrLoja)} de taxas livres.`,
+            val: fmtRepBrl(lucroTotal),
+            valColor: lucroTotal >= 0 ? '#059669' : '#dc2626',
+            pBruto: pctBruto(lucroTotal),
+            pLiq: pctLiq(lucroTotal)
+          },
+          {
+            code: '(i) 5.1',
+            nature: 'Repasse Operadora / Maquininha',
+            rowCls: '',
+            tag: 'Repasse 3º',
+            tagCls: 'acc-pill-slate',
+            desc: 'Acréscimo de cartão cobrado do cliente e repassado à operadora; não entra no líquido nem no lucro.',
+            val: fmtRepBrl(totalAcrCartao),
+            valColor: '#64748b',
+            pBruto: pctBruto(totalAcrCartao),
+            pLiq: pctLiq(totalAcrCartao)
+          },
+          {
+            code: '(i) 5.2',
+            nature: 'Total Bruto Transacionado (Recebimento Total)',
+            rowCls: '',
+            tag: 'Movimento Caixa',
+            tagCls: 'acc-pill-slate',
+            desc: 'Total financeiro efetivamente cobrado dos clientes (Receita Líquida Real + Repasse Maquininha).',
+            val: fmtRepBrl(totalTransacionado),
+            valColor: 'var(--text-main)',
+            pBruto: pctBruto(totalTransacionado),
+            pLiq: pctLiq(totalTransacionado)
+          },
+          {
+            code: '(i) 5.3',
+            nature: 'Estornos e Cancelamentos no Período',
+            rowCls: '',
+            tag: 'Cancelamentos',
+            tagCls: 'acc-pill-slate',
+            desc: `Vendas canceladas/estornadas (${qtdEstornos} registro${qtdEstornos === 1 ? '' : 's'}) já excluídas das contas acima.`,
+            val: fmtRepBrl(totalEstornado),
+            valColor: totalEstornado > 0 ? '#dc2626' : 'var(--text-muted)',
+            pBruto: pctBruto(totalEstornado),
+            pLiq: pctLiq(totalEstornado)
+          }
+        ];
+
+        dreBody.innerHTML = dreRows.map(r => `
+          <tr class="${r.rowCls}">
+            <td><span class="acc-code-badge">${escapeHtml(r.code)}</span></td>
+            <td>
+              <div style="display:flex; align-items:center; gap:6px; font-weight: 800; color: var(--text-main);">
+                <span>${escapeHtml(r.nature)}</span>
+                <button type="button" class="info-tip-btn" data-info-tip="${escapeHtml(r.desc)}" aria-label="Detalhe da rubrica">?</button>
+              </div>
+            </td>
+            <td style="text-align: center;"><span class="acc-pill ${r.tagCls}">${escapeHtml(r.tag)}</span></td>
+            <td style="text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 800; color: ${r.valColor}; white-space: nowrap;">${r.val}</td>
+            <td style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); white-space: nowrap;">${escapeHtml(r.pBruto)}</td>
+            <td style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap;">${escapeHtml(r.pLiq)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const accCostNote = document.getElementById('accCostEstimateNote');
+      if (accCostNote) {
+        accCostNote.textContent = m.itens_custo_historico_estimado
+          ? 'Observação contábil: vendas antigas sem registro de custo histórico na saída utilizam o preço de custo atual cadastrado para estimativa de CMV.'
+          : '';
+        accCostNote.classList.toggle('hidden', !m.itens_custo_historico_estimado);
+      }
+
+      const payBody = document.getElementById('accPaymentsTableBody');
+      const payFoot = document.getElementById('accPaymentsTableFoot');
+      const methods = cv.metodos_pagamento || [];
+      if (payBody) {
+        if (!methods.length) {
+          payBody.innerHTML = '<tr><td colspan="9" class="empty-msg">Nenhuma movimentação registrada neste período.</td></tr>';
+          if (payFoot) payFoot.innerHTML = '';
+        } else {
+          payBody.innerHTML = methods.map(pm => {
+            const label = formatPaymentMethodLabel(pm.forma_pagamento || pm.metodo);
+            const pctVal = Number(pm.percentual || 0);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(label)}</strong></td>
+                <td style="text-align: center;">${Number(pm.quantidade || 0)}</td>
+                <td style="text-align: right;">${fmtRepBrl(pm.total_bruto)}</td>
+                <td style="text-align: right; color: #b45309;">-${fmtRepBrl(pm.total_desconto)}</td>
+                <td style="text-align: right; color: #059669;">+${fmtRepBrl(pm.total_acrescimo_loja)}</td>
+                <td style="text-align: right; color: #64748b;">${fmtRepBrl(pm.total_acrescimo_cartao)}</td>
+                <td style="text-align: right;"><strong>${fmtRepBrl(pm.liquido_loja)}</strong></td>
+                <td style="text-align: right;">${fmtRepBrl(pm.valor_total)}</td>
+                <td style="text-align: right;"><span class="acc-pill acc-pill-blue">${fmtRepPct(pctVal)}</span></td>
+              </tr>
+            `;
+          }).join('');
+          if (payFoot) {
+            const sumQtd = methods.reduce((s, p) => s + Number(p.quantidade || 0), 0);
+            const sumBruto = methods.reduce((s, p) => s + Number(p.total_bruto || 0), 0);
+            const sumDesc = methods.reduce((s, p) => s + Number(p.total_desconto || 0), 0);
+            const sumLoja = methods.reduce((s, p) => s + Number(p.total_acrescimo_loja || 0), 0);
+            const sumCartao = methods.reduce((s, p) => s + Number(p.total_acrescimo_cartao || 0), 0);
+            const sumLiq = methods.reduce((s, p) => s + Number(p.liquido_loja || 0), 0);
+            const sumTotal = methods.reduce((s, p) => s + Number(p.valor_total || 0), 0);
+            payFoot.innerHTML = `
+              <tr>
+                <td><strong>TOTAL CONCILIADO</strong></td>
+                <td style="text-align: center;"><strong>${sumQtd}</strong></td>
+                <td style="text-align: right;"><strong>${fmtRepBrl(sumBruto)}</strong></td>
+                <td style="text-align: right;"><strong>-${fmtRepBrl(sumDesc)}</strong></td>
+                <td style="text-align: right;"><strong>+${fmtRepBrl(sumLoja)}</strong></td>
+                <td style="text-align: right;"><strong>${fmtRepBrl(sumCartao)}</strong></td>
+                <td style="text-align: right;"><strong>${fmtRepBrl(sumLiq)}</strong></td>
+                <td style="text-align: right;"><strong>${fmtRepBrl(sumTotal)}</strong></td>
+                <td style="text-align: right;"><strong>100,0%</strong></td>
+              </tr>
+            `;
+          }
+        }
+      }
+
+      renderAccountingProductsTable(accProductSearchQuery);
+    }
+
+    function renderAccountingProductsTable(query = '') {
+      const prodBody = document.getElementById('accProductsTableBody');
+      const prodFoot = document.getElementById('accProductsTableFoot');
+      if (!prodBody) return;
+
+      const cv = (lastReportData && lastReportData.detalhamento_custo_venda) || {};
+      const allProds = cv.produtos || [];
+      const q = String(query || '').trim();
+      const matchFn = typeof matchesSearchText === 'function'
+        ? matchesSearchText
+        : (txt, needle) => String(txt || '').toLowerCase().includes(String(needle || '').toLowerCase());
+      const filtered = q
+        ? allProds.filter(p =>
+            matchFn(p.produto_nome || p.nome || '', q) ||
+            matchFn(p.categoria_nome || p.categoria || '', q)
+          )
+        : allProds;
+
+      if (!filtered.length) {
+        prodBody.innerHTML = `<tr><td colspan="9" class="empty-msg">${q ? 'Nenhum produto encontrado para o filtro contábil.' : 'Sem itens vendidos no período.'}</td></tr>`;
+        if (prodFoot) prodFoot.innerHTML = '';
+        return;
+      }
+
+      prodBody.innerHTML = filtered.map(p => {
+        const nome = p.produto_nome || p.nome || 'Produto';
+        const cat = p.categoria_nome || p.categoria || 'Geral';
+        const qtd = Number(p.quantidade_vendida ?? p.quantidade ?? 0);
+        const cmv = Number(p.custo_total_cmv || 0);
+        const acrLoja = Number(p.acrescimo_loja || 0);
+        const rec = Number(p.receita_total || 0);
+        const lucro = Number(p.lucro_bruto_real ?? (rec - cmv));
+        const margem = Number(p.margem_lucro_pct ?? (rec > 0 ? (lucro / rec) * 100 : 0));
+        const estBadge = (p.itens_custo_estimado > 0 || p.tem_custo_estimado)
+          ? ' <span class="acc-pill acc-pill-slate" title="Custo estimado a partir do cadastro atual">Est.</span>'
+          : '';
+        return `
+          <tr>
+            <td>
+              <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(nome)}${estBadge}</div>
+              <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(cat)}</div>
+            </td>
+            <td style="text-align: center;">${qtd}</td>
+            <td style="text-align: right;">${fmtRepBrl(p.preco_custo)}</td>
+            <td style="text-align: right;">${fmtRepBrl(p.preco_venda_medio)}</td>
+            <td style="text-align: right; color: #c2410c;">${fmtRepBrl(cmv)}</td>
+            <td style="text-align: right; color: #059669;">+${fmtRepBrl(acrLoja)}</td>
+            <td style="text-align: right; font-weight: 700;">${fmtRepBrl(rec)}</td>
+            <td style="text-align: right; font-weight: 700; color: ${lucro >= 0 ? '#059669' : '#dc2626'};">${fmtRepBrl(lucro)}</td>
+            <td style="text-align: right;"><span class="acc-pill ${margem >= 0 ? 'acc-pill-green' : 'acc-pill-slate'}">${fmtRepPct(margem)}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      if (prodFoot) {
+        const sumQtd = filtered.reduce((s, p) => s + Number(p.quantidade_vendida ?? p.quantidade ?? 0), 0);
+        const sumCmv = filtered.reduce((s, p) => s + Number(p.custo_total_cmv || 0), 0);
+        const sumLoja = filtered.reduce((s, p) => s + Number(p.acrescimo_loja || 0), 0);
+        const sumRec = filtered.reduce((s, p) => s + Number(p.receita_total || 0), 0);
+        const sumLucro = filtered.reduce((s, p) => s + Number(p.lucro_bruto_real || 0), 0);
+        const totalMargem = sumRec > 0 ? (sumLucro / sumRec) * 100 : 0;
+        prodFoot.innerHTML = `
+          <tr>
+            <td><strong>SUBTOTAL (${filtered.length} produto${filtered.length === 1 ? '' : 's'})</strong></td>
+            <td style="text-align: center;"><strong>${sumQtd}</strong></td>
+            <td style="text-align: right;">-</td>
+            <td style="text-align: right;">-</td>
+            <td style="text-align: right;"><strong>${fmtRepBrl(sumCmv)}</strong></td>
+            <td style="text-align: right;"><strong>+${fmtRepBrl(sumLoja)}</strong></td>
+            <td style="text-align: right;"><strong>${fmtRepBrl(sumRec)}</strong></td>
+            <td style="text-align: right;"><strong>${fmtRepBrl(sumLucro)}</strong></td>
+            <td style="text-align: right;"><span class="acc-pill acc-pill-emerald">${fmtRepPct(totalMargem)}</span></td>
+          </tr>
+        `;
+      }
+    }
+
+    function filterAccountingProducts(query) {
+      accProductSearchQuery = String(query || '').trim().toLowerCase();
+      renderAccountingProductsTable(accProductSearchQuery);
+      if (typeof window.refreshUniversalTables === 'function') {
+        requestAnimationFrame(() => window.refreshUniversalTables());
+      }
+    }
+
+    function exportAccountingDreCsv() {
+      if (!lastReportData) {
+        showAlert('dashAlert', 'Carregue os relatórios antes de exportar o DRE.');
+        return;
+      }
+      const m = lastReportData.metricas || {};
+      const cv = lastReportData.detalhamento_custo_venda || {};
+      const totalBruto = Number(m.total_bruto || 0);
+      const totalDesc = Number(m.total_desconto || 0);
+      const totalAcrLoja = Number(m.total_acrescimo_loja || 0);
+      const totalAcrCartao = Number(m.total_acrescimo_cartao || 0);
+      const totalLiquidoReal = Number(m.total_liquido_real || 0);
+      const totalTransacionado = Number(m.total_transacionado ?? (totalLiquidoReal + totalAcrCartao));
+      const custoTotalCMV = Number(cv.custo_total_cmv || 0);
+      const lucroTotal = Number(cv.lucro_total ?? (totalLiquidoReal - custoTotalCMV));
+      const f = (n) => Number(n || 0).toFixed(2).replace('.', ',');
+
+      const lines = [
+        ['DRE CONTABIL & APURACAO', getReportPeriodHumanLabel()],
+        [],
+        ['Codigo', 'Conta Contabil', 'Valor (R$)'],
+        ['1.0', 'Receita Bruta de Produtos', f(totalBruto)],
+        ['(-) 1.1', 'Deducoes / Descontos Concedidos', `-${f(totalDesc)}`],
+        ['(+) 1.2', 'Taxas Livres da Loja (Acrescimo Proprio)', f(totalAcrLoja)],
+        ['(=) 2.0', 'Receita Liquida Real da Loja', f(totalLiquidoReal)],
+        ['(-) 3.0', 'CMV - Custo das Mercadorias Vendidas', `-${f(custoTotalCMV)}`],
+        ['(=) 4.0', 'Lucro Bruto Real da Operacao', f(lucroTotal)],
+        ['(i) 5.1', 'Repasse Operadora / Maquininha', f(totalAcrCartao)],
+        ['(i) 5.2', 'Total Bruto Transacionado', f(totalTransacionado)],
+        ['(i) 5.3', 'Estornos e Cancelamentos', f(m.total_estornado || 0)],
+        [],
+        ['CONCILIACAO POR METODO DE PAGAMENTO'],
+        ['Metodo', 'Vendas', 'Bruto', 'Desconto', 'Taxa Livre Loja', 'Repasse Cartao', 'Liquido Loja', 'Total Clientes']
+      ];
+      (cv.metodos_pagamento || []).forEach(pm => {
+        const label = formatPaymentMethodLabel(pm.forma_pagamento || pm.metodo);
+        lines.push([
+          `"${String(label).replace(/"/g, '""')}"`,
+          pm.quantidade || 0,
+          f(pm.total_bruto),
+          f(pm.total_desconto),
+          f(pm.total_acrescimo_loja),
+          f(pm.total_acrescimo_cartao),
+          f(pm.liquido_loja),
+          f(pm.valor_total)
+        ]);
+      });
+
+      const csvContent = '\uFEFF' + lines.map(row => row.join(';')).join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `dre_contabil_${currentReportPeriod}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      if (typeof showToast === 'function') {
+        showToast('DRE contábil exportado com sucesso.', 'success');
+      }
+    }
+
+    function renderSalesInfoTabSections() {
+      if (!lastReportData) return;
+      const m = lastReportData.metricas || {};
+      const cv = lastReportData.detalhamento_custo_venda || {};
+      const tb = lastReportData.detalhamento_total_bruto || {};
+      const mp = lastReportData.detalhamento_metodos_pagamento || {};
+
+      const qtdVendas = Number(m.quantidade_vendas || 0);
+      const totalItens = Number(cv.total_itens_vendidos || 0);
+      const mediaItensVenda = qtdVendas > 0 ? totalItens / qtdVendas : 0;
+
+      const setTxt = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+
+      setTxt('repSalesKpiQtd', `${qtdVendas}`);
+      setTxt('repSalesKpiItensSub', `${totalItens} item${totalItens === 1 ? '' : 's'} · ${mediaItensVenda.toFixed(1).replace('.', ',')} un/venda`);
+      setTxt('repSalesKpiTicketLiq', fmtRepBrl(cv.ticket_medio_liquido || 0));
+      setTxt('repSalesKpiTicketBrutoSub', `Ticket bruto: ${fmtRepBrl(tb.ticket_medio_bruto || 0)}`);
+
+      const vendasCheio = Number(tb.vendas_preco_cheio || 0);
+      const pctCheio = qtdVendas > 0 ? (vendasCheio / qtdVendas) * 100 : 0;
+      setTxt('repSalesKpiCheioQtd', `${vendasCheio}`);
+      setTxt('repSalesKpiCheioPct', `${fmtRepPct(pctCheio)} das vendas`);
+
+      const vendasComDesc = Number(tb.vendas_com_desconto || 0);
+      setTxt('repSalesKpiDescTotal', fmtRepBrl(m.total_desconto || 0));
+      setTxt('repSalesKpiDescQtd', `${vendasComDesc} venda${vendasComDesc === 1 ? '' : 's'} (${fmtRepPct(tb.taxa_desconto_pct || 0)})`);
+
+      const vendasComAcr = Number(tb.vendas_com_acrescimo || 0);
+      setTxt('repSalesKpiAcrTotal', fmtRepBrl(m.total_acrescimo || 0));
+      setTxt('repSalesKpiAcrQtd', `${vendasComAcr} venda${vendasComAcr === 1 ? '' : 's'} · Loja +${fmtRepBrl(m.total_acrescimo_loja || 0)}`);
+
+      const topList = document.getElementById('repTopSoldProductsList');
+      if (topList) {
+        const rawTop = (lastReportData.itens_mais_vendidos && lastReportData.itens_mais_vendidos.length)
+          ? lastReportData.itens_mais_vendidos
+          : (cv.produtos || []);
+        const sortedTop = [...rawTop]
+          .sort((a, b) => Number(b.total_vendido ?? b.quantidade_vendida ?? 0) - Number(a.total_vendido ?? a.quantidade_vendida ?? 0))
+          .slice(0, 8);
+        if (!sortedTop.length) {
+          topList.innerHTML = '<div class="empty-msg">Nenhum item vendido no período selecionado.</div>';
+        } else {
+          topList.innerHTML = sortedTop.map((item, idx) => {
+            const nome = item.produto_nome || item.nome || 'Produto';
+            const cat = item.categoria_nome || item.categoria || 'Geral';
+            const qtd = Number(item.total_vendido ?? item.quantidade_vendida ?? 0);
+            const rec = Number(item.total_faturado ?? item.receita_total ?? 0);
+            return `
+              <div class="rep-insight-row rep-sales-list-row">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                  <span class="acc-code-badge">#${idx + 1}</span>
+                  <div style="min-width: 0; flex: 1;">
+                    <div style="font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</div>
+                    <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(cat)} · ${qtd} unid.</div>
+                  </div>
+                </div>
+                <strong style="white-space: nowrap; font-family:'JetBrains Mono', monospace;">${fmtRepBrl(rec)}</strong>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const mixList = document.getElementById('repSalesPaymentMixList');
+      if (mixList) {
+        const methods = mp.metodos || cv.metodos_pagamento || [];
+        if (!methods.length) {
+          mixList.innerHTML = '<div class="empty-msg">Sem pagamentos registrados neste período.</div>';
+        } else {
+          mixList.innerHTML = methods.map(pm => {
+            const label = formatPaymentMethodLabel(pm.forma_pagamento || pm.metodo);
+            const pctVal = Number(pm.percentual || 0);
+            const liq = Number(pm.liquido_loja ?? pm.valor_total ?? 0);
+            return `
+              <div class="rep-insight-row rep-sales-list-row">
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-weight:700; color:var(--text-main);">${escapeHtml(label)}</div>
+                  <div style="font-size:11.5px; color:var(--text-muted);">${Number(pm.quantidade || 0)} operação${Number(pm.quantidade || 0) === 1 ? '' : 'ões'} · Repasse ${fmtRepBrl(pm.total_acrescimo_cartao || 0)}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; white-space: nowrap;">
+                  <strong style="font-family:'JetBrains Mono', monospace;">${fmtRepBrl(liq)}</strong>
+                  <span class="acc-pill acc-pill-blue">${fmtRepPct(pctVal)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (repLocalSalesSearchQuery) {
+        applyLocalSalesTableFilter(repLocalSalesSearchQuery);
+      }
+    }
+
+    function applyLocalSalesTableFilter(query) {
+      repLocalSalesSearchQuery = String(query ?? document.getElementById('repSalesLocalSearch')?.value ?? '').trim().toLowerCase();
+      if (!lastReportData) return;
+      const allVendas = lastReportData.vendas || [];
+      if (!repLocalSalesSearchQuery) {
+        renderSalesTable(allVendas);
+        return;
+      }
+      const filtered = allVendas.filter(v => {
+        const haystack = [
+          `#${v.id}`,
+          v.forma_pagamento,
+          formatPaymentMethodLabel(v.forma_pagamento),
+          v.metodo_pagamento,
+          v.cliente_nome,
+          v.operador_nome,
+          v.status,
+          v.resumo_itens
+        ].filter(Boolean).join(' ');
+        return typeof matchesSearchText === 'function'
+          ? matchesSearchText(haystack, repLocalSalesSearchQuery)
+          : haystack.toLowerCase().includes(repLocalSalesSearchQuery.toLowerCase());
+      });
+      renderSalesTable(filtered);
     }
 
     function renderCategoryCharts(categories = [], totalLiquido = 0) {
       const barsContainer = document.getElementById('categoryBarsContainer');
       const detailedGrid = document.getElementById('categoryDetailedGrid');
-      document.getElementById('repTotalCategoriasCount').textContent = `${categories.length} departamento(s)`;
+      const catAccBody = document.getElementById('repCategoriasAccountingBody');
+      document.getElementById('repTotalCategoriasCount').textContent = `${categories.length} ${categories.length === 1 ? 'categoria' : 'categorias'}`;
+
+      if (catAccBody) {
+        const cvCats = (lastReportData && lastReportData.detalhamento_custo_venda && lastReportData.detalhamento_custo_venda.categorias) || [];
+        const rowsSource = cvCats.length ? cvCats : categories;
+        if (!rowsSource.length) {
+          catAccBody.innerHTML = '<tr><td colspan="6" class="empty-msg">Nenhuma categoria movimentada neste período.</td></tr>';
+        } else {
+          catAccBody.innerHTML = rowsSource.map(c => {
+            const nome = c.categoria_nome || c.categoria || 'Sem Categoria';
+            const qtd = Number(c.quantidade_vendida ?? c.total_itens ?? c.quantidade ?? 0);
+            const rec = Number(c.receita_total ?? c.faturamento_categoria ?? c.valor_total ?? 0);
+            const cmv = Number(c.custo_total_cmv || 0);
+            const lucro = Number(c.lucro_bruto_real ?? (rec - cmv));
+            const margem = Number(c.margem_lucro_pct ?? (rec > 0 ? (lucro / rec) * 100 : 0));
+            return `
+              <tr>
+                <td><strong>${escapeHtml(nome)}</strong></td>
+                <td style="text-align: center;">${qtd}</td>
+                <td style="text-align: right; color: #c2410c;">${fmtRepBrl(cmv)}</td>
+                <td style="text-align: right; font-weight: 700;">${fmtRepBrl(rec)}</td>
+                <td style="text-align: right; font-weight: 700; color: ${lucro >= 0 ? '#059669' : '#dc2626'};">${fmtRepBrl(lucro)}</td>
+                <td style="text-align: right;"><span class="acc-pill ${margem >= 0 ? 'acc-pill-green' : 'acc-pill-slate'}">${fmtRepPct(margem)}</span></td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
 
       if (!barsContainer || !detailedGrid) return;
 
@@ -471,8 +1740,8 @@
         itemEl.className = 'category-bar-item';
         itemEl.innerHTML = `
           <div class="category-bar-header">
-            ${AppIcons.tag} ${escapeHtml(cat.categoria_nome)} <strong style="color: var(--text-muted); font-size: 12px;">(${cat.total_itens} un saídas)</strong></span>
-            <span style="color: ${color.text}; font-weight: 800;">R$ ${cat.faturamento_categoria.toFixed(2)} (${pct}%)</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0;">${AppIcons.tag} ${escapeHtml(cat.categoria_nome)} <strong style="color: var(--text-muted); font-size: 12px;">(${cat.total_itens} un saídas)</strong></span>
+            <span style="color: ${color.text}; font-weight: 800; flex-shrink: 0;">R$ ${cat.faturamento_categoria.toFixed(2)} (${pct}%)</span>
           </div>
           <div class="category-bar-track">
             <div class="category-bar-fill" style="width: ${pct}%; background: ${color.bg};"></div>
@@ -957,7 +2226,12 @@
       if (viewProd) viewProd.classList.toggle('hidden', tab !== 'produtos');
       if (viewCat) viewCat.classList.toggle('hidden', tab !== 'categorias');
       if (viewPag) viewPag.classList.toggle('hidden', tab !== 'pagamentos');
-      if (searchWrap) searchWrap.style.display = tab === 'produtos' ? 'flex' : 'none';
+      if (searchWrap) {
+        const showSearch = tab === 'produtos';
+        searchWrap.style.visibility = showSearch ? 'visible' : 'hidden';
+        searchWrap.style.opacity = showSearch ? '1' : '0';
+        searchWrap.style.pointerEvents = showSearch ? 'auto' : 'none';
+      }
     }
 
     function filterCvProducts(query) {
@@ -973,10 +2247,13 @@
 
       let produtos = cv.produtos || [];
       if (currentCvSearch) {
+        const matchFn = typeof matchesSearchText === 'function'
+          ? matchesSearchText
+          : (txt, needle) => String(txt || '').toLowerCase().includes(String(needle || '').toLowerCase());
         produtos = produtos.filter(p =>
-          (p.produto_nome && p.produto_nome.toLowerCase().includes(currentCvSearch)) ||
-          (p.produto_id && String(p.produto_id).toLowerCase().includes(currentCvSearch)) ||
-          (p.categoria_nome && p.categoria_nome.toLowerCase().includes(currentCvSearch))
+          (p.produto_nome && matchFn(p.produto_nome, currentCvSearch)) ||
+          (p.produto_id && matchFn(String(p.produto_id), currentCvSearch)) ||
+          (p.categoria_nome && matchFn(p.categoria_nome, currentCvSearch))
         );
       }
 
@@ -1241,7 +2518,14 @@
       if (viewVendas) viewVendas.classList.toggle('hidden', tab !== 'vendas');
       if (viewCat) viewCat.classList.toggle('hidden', tab !== 'categorias');
       if (viewProd) viewProd.classList.toggle('hidden', tab !== 'produtos');
-      if (salesFilters) salesFilters.style.display = tab === 'vendas' ? 'flex' : 'none';
+      const tbPagination = document.getElementById('tbSalesPagination');
+      if (tbPagination) tbPagination.classList.toggle('hidden', tab !== 'vendas');
+      if (salesFilters) {
+        const showFilters = tab === 'vendas';
+        salesFilters.style.visibility = showFilters ? 'visible' : 'hidden';
+        salesFilters.style.opacity = showFilters ? '1' : '0';
+        salesFilters.style.pointerEvents = showFilters ? 'auto' : 'none';
+      }
     }
 
     function filterTbModalSales(filterType) {
@@ -1305,14 +2589,18 @@
       let pagination=document.getElementById('tbSalesPagination');
       if (!pagination) {
         pagination=document.createElement('div');pagination.id='tbSalesPagination';
-        pagination.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;';
-        const label=document.createElement('span');label.id='tbSalesPageText';label.setAttribute('aria-live','polite');pagination.append(label);
+        pagination.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px 0 2px;';
+        const label=document.createElement('span');label.id='tbSalesPageText';label.setAttribute('aria-live','polite');label.style.cssText='font-size:13px;font-weight:600;color:var(--text-muted);';pagination.append(label);
+        const btnWrap=document.createElement('div');btnWrap.style.cssText='display:flex;align-items:center;gap:8px;';
         for (const [id,text,delta] of [['tbSalesPrev','Anterior',-1],['tbSalesNext','Próxima',1]]) {
           const button=document.createElement('button');button.type='button';button.id=id;button.className='btn-action-secondary';button.textContent=text;
-          button.onclick=()=>{currentTbPage+=delta;renderTbModalTable();};pagination.append(button);
+          button.onclick=()=>{currentTbPage+=delta;renderTbModalTable();};btnWrap.append(button);
         }
-        document.getElementById('tbViewVendas').append(pagination);
+        pagination.append(btnWrap);
+        const viewVendasEl=document.getElementById('tbViewVendas');
+        if (viewVendasEl) viewVendasEl.after(pagination);
       }
+      pagination.classList.toggle('hidden', currentTbTab !== 'vendas');
       document.getElementById('tbSalesPageText').textContent=`Página ${currentTbPage} de ${pages} · ${list.length} vendas`;
       document.getElementById('tbSalesPrev').disabled=currentTbPage<=1;
       document.getElementById('tbSalesNext').disabled=currentTbPage>=pages;

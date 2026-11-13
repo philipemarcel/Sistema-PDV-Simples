@@ -158,7 +158,7 @@ export class PatchService {
     const manifest = {
       patchId,
       version,
-      targetApp: 'Dani Cristina PDV',
+      targetApp: 'PDV Simples Phystems',
       description,
       createdAt: new Date().toISOString(),
       filesCount: manifestFiles.length,

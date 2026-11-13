@@ -69,7 +69,7 @@ export class SaleService {
     const { usuario_id, cliente_id = null, itens = [], forma_pagamento, pagamentos = [],
       parcelas = 1, valor_pago = null, acrescimo = 0, total_acrescimo = 0,
       acrescimo_cartao, acrescimo_loja, idempotency_key = null, a_prazo = false,
-      usar_preco_prazo = false } = input;
+      usar_preco_prazo = false, exigir_cliente_parcelado = false } = input;
     if (!usuario_id) throw new Error('Usuário/Operador responsável pela venda é obrigatório.');
     if (!Array.isArray(itens) || !itens.length) throw new Error('A venda deve conter pelo menos um item.');
     const methods = ['DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'CREDITO_LOJA'];
@@ -78,7 +78,7 @@ export class SaleService {
     if (count > 120) throw new Error('Número de parcelas inválido.');
     if (['DINHEIRO', 'CARTAO_DEBITO'].includes(forma_pagamento) && count !== 1) throw new Error('Essa forma de pagamento não permite parcelamento.');
     if (!Array.isArray(pagamentos)) throw new Error('Lista de pagamentos inválida.');
-    if ((forma_pagamento === 'CREDITO_LOJA' || (forma_pagamento === 'PIX' && (a_prazo === true || count > 1))) && !cliente_id) throw new Error('Vendas a prazo exigem um cliente vinculado.');
+    if ((forma_pagamento === 'CREDITO_LOJA' || (forma_pagamento === 'PIX' && (a_prazo === true || count > 1)) || (exigir_cliente_parcelado && (count > 1 || a_prazo === true))) && !cliente_id) throw new Error('Vendas parceladas ou a prazo exigem um cliente vinculado.');
     if (idempotency_key !== null && (typeof idempotency_key !== 'string' || !idempotency_key.trim() || idempotency_key.length > 128)) throw new Error('Identificador da venda inválido.');
     const requestHash = crypto.createHash('sha256').update(JSON.stringify(input)).digest('hex');
 
@@ -169,7 +169,7 @@ export class SaleService {
         const installments = positiveInteger(p.parcelas ?? (forma_pagamento === 'MULTIPLO' ? 1 : count), 'Parcelas');
         if (installments > 120 || (['DINHEIRO', 'CARTAO_DEBITO'].includes(p.forma_pagamento) && installments !== 1)) throw new Error('Parcelamento inválido.');
         const onCredit = p.forma_pagamento === 'CREDITO_LOJA' || (p.forma_pagamento === 'PIX' && (installments > 1 || p.a_prazo === true || a_prazo === true));
-        if (onCredit && !cliente_id) throw new Error('Vendas a prazo exigem um cliente vinculado.');
+        if ((onCredit || (exigir_cliente_parcelado && (installments > 1 || p.a_prazo === true))) && !cliente_id) throw new Error('Vendas parceladas ou a prazo exigem um cliente vinculado.');
         paidSum += cents;
         return { ...p, cents, installments, onCredit };
       });

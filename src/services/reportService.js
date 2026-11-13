@@ -1,6 +1,7 @@
 import { getDatabase } from '../config/database.js';
 import {itemBreakdown, paymentBreakdown} from './reportCalculations.js';
 import {toCents, fromCents} from '../utils/money.js';
+import { normalizeSearchText, ensureSqliteNormText } from '../utils/search.js';
 
 export class ReportService {
   constructor(db = null) {
@@ -32,14 +33,14 @@ export class ReportService {
 
     if (periodo === 'semanal' || periodo === 'semana') {
       return {
-        clause: `datetime(${dateColumn}, 'localtime') >= datetime('now', '-7 days', 'localtime')`,
+        clause: `date(${dateColumn}, 'localtime') >= date('now', '-6 days', 'localtime')`,
         params: []
       };
     }
 
     if (periodo === 'mensal' || periodo === 'mes') {
       return {
-        clause: `datetime(${dateColumn}, 'localtime') >= datetime('now', '-30 days', 'localtime')`,
+        clause: `date(${dateColumn}, 'localtime') >= date('now', '-29 days', 'localtime')`,
         params: []
       };
     }
@@ -515,13 +516,14 @@ export class ReportService {
 
     // 3. Condição de Busca Textual
     if (busca && busca.trim()) {
-      const term = `%${busca.trim()}%`;
+      ensureSqliteNormText(this.db);
+      const term = `%${normalizeSearchText(busca)}%`;
       whereConditions.push(`(
-        p.nome LIKE ? OR 
-        p.id LIKE ? OR 
-        m.motivo LIKE ? OR 
-        u.nome LIKE ? OR 
-        c.nome LIKE ?
+        NORM_TEXT(p.nome) LIKE ? OR 
+        NORM_TEXT(p.id) LIKE ? OR 
+        NORM_TEXT(m.motivo) LIKE ? OR 
+        NORM_TEXT(u.nome) LIKE ? OR 
+        NORM_TEXT(c.nome) LIKE ?
       )`);
       queryParams.push(term, term, term, term, term);
     }

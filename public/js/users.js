@@ -51,8 +51,12 @@
     }
 
     function filterUsers() {
-      const query = document.getElementById('filterUserInput').value.toLowerCase();
-      const filtered = loadedUsers.filter(u => u.nome.toLowerCase().includes(query) || u.username.toLowerCase().includes(query));
+      const rawQuery = document.getElementById('filterUserInput').value || '';
+      const filtered = loadedUsers.filter(u =>
+        typeof matchesSearchText === 'function'
+          ? (matchesSearchText(u.nome, rawQuery) || matchesSearchText(u.username, rawQuery))
+          : (u.nome.toLowerCase().includes(rawQuery.toLowerCase()) || u.username.toLowerCase().includes(rawQuery.toLowerCase()))
+      );
       renderUsersTable(filtered);
     }
 

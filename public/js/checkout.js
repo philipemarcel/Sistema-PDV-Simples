@@ -39,7 +39,7 @@
         if (document.getElementById('selectParcelas')) document.getElementById('selectParcelas').value = '1';
         if (document.getElementById('inputAcrescimoCredito')) document.getElementById('inputAcrescimoCredito').value = '0.00';
         if (document.getElementById('inputValorParcelaCredito')) {
-          const { baseLiquido } = getCartTotals();
+          const { baseLiquido } = getCheckoutEffectiveTotals();
           document.getElementById('inputValorParcelaCredito').value = baseLiquido.toFixed(2);
         }
       }
@@ -71,7 +71,7 @@
         if (document.getElementById('selectParcelasPix')) document.getElementById('selectParcelasPix').value = '1';
         if (document.getElementById('inputAcrescimoPix')) document.getElementById('inputAcrescimoPix').value = '0.00';
         if (document.getElementById('inputValorParcelaPix')) {
-          const { baseLiquido } = getCartTotals();
+          const { baseLiquido } = getCheckoutEffectiveTotals();
           document.getElementById('inputValorParcelaPix').value = baseLiquido.toFixed(2);
         }
       }
@@ -97,6 +97,12 @@
       }
       hideAlert('dashAlert');
       hideAlert('checkoutAlert');
+      const chkDiscount = document.getElementById('chkEnableCheckoutDiscount');
+      const wrapDiscount = document.getElementById('checkoutManualDiscountWrap');
+      const inputDiscount = document.getElementById('inputCheckoutDiscount');
+      if (chkDiscount) chkDiscount.checked = false;
+      if (wrapDiscount) wrapDiscount.classList.add('hidden');
+      if (inputDiscount) inputDiscount.value = '';
       document.getElementById('inputValorRecebido').value = '';
       if (document.getElementById('inputAcrescimoCredito')) document.getElementById('inputAcrescimoCredito').value = '0.00';
       if (document.getElementById('inputValorParcelaCredito')) document.getElementById('inputValorParcelaCredito').value = '0.00';
@@ -178,8 +184,95 @@
       }
     }
 
+    function getCheckoutManualDiscountCents(maxBaseLiquidoCents = null) {
+      const chk = document.getElementById('chkEnableCheckoutDiscount');
+      const input = document.getElementById('inputCheckoutDiscount');
+      if (!chk || !chk.checked || !input) return 0;
+      const rawVal = parseFloat(String(input.value || '').replace(',', '.'));
+      if (!Number.isFinite(rawVal) || rawVal <= 0) return 0;
+      const cents = Math.round((rawVal + Number.EPSILON) * 100);
+      if (maxBaseLiquidoCents !== null) {
+        return Math.min(Math.max(0, maxBaseLiquidoCents), cents);
+      }
+      return cents;
+    }
+
+    function getCheckoutEffectiveTotals() {
+      const { subtotal, totalDesc: promoDesc, baseLiquido: promoBaseLiquido } = getCartTotals();
+      const promoBaseCents = Math.max(0, Math.round((promoBaseLiquido + Number.EPSILON) * 100));
+      const promoDescCents = Math.max(0, Math.round((promoDesc + Number.EPSILON) * 100));
+      const manualDescCents = getCheckoutManualDiscountCents(promoBaseCents);
+      const effectiveBaseCents = Math.max(0, promoBaseCents - manualDescCents);
+      const totalDescCents = promoDescCents + manualDescCents;
+      return {
+        subtotal,
+        promoDesc,
+        manualDesc: manualDescCents / 100,
+        manualDescCents,
+        totalDesc: totalDescCents / 100,
+        baseLiquido: effectiveBaseCents / 100
+      };
+    }
+
+    function toggleCheckoutDiscountField() {
+      const chk = document.getElementById('chkEnableCheckoutDiscount');
+      const wrap = document.getElementById('checkoutManualDiscountWrap');
+      const input = document.getElementById('inputCheckoutDiscount');
+      const enabled = Boolean(chk && chk.checked);
+      if (wrap) wrap.classList.toggle('hidden', !enabled);
+      if (input) {
+        if (enabled) {
+          input.focus();
+          input.select();
+        } else {
+          input.value = '';
+        }
+      }
+      updateCheckoutCalculations();
+      if (selectedPayment === 'MULTIPLO' && typeof updateMultiploCalculations === 'function') {
+        updateMultiploCalculations();
+      }
+    }
+    window.toggleCheckoutDiscountField = toggleCheckoutDiscountField;
+
+    function handleCheckoutDiscountInput() {
+      const input = document.getElementById('inputCheckoutDiscount');
+      const { baseLiquido: promoBase } = getCartTotals();
+      if (input) {
+        const val = parseFloat(input.value);
+        if (Number.isFinite(val) && val > promoBase) {
+          input.value = promoBase.toFixed(2);
+        }
+      }
+      updateCheckoutCalculations();
+      if (selectedPayment === 'MULTIPLO' && typeof updateMultiploCalculations === 'function') {
+        updateMultiploCalculations();
+      }
+    }
+    window.handleCheckoutDiscountInput = handleCheckoutDiscountInput;
+
+    function isCheckoutSaleInstallmentOrCredit() {
+      if (selectedPayment === 'CREDITO_LOJA') return true;
+      if (selectedPayment === 'CARTAO_CREDITO') {
+        const p = parseInt(document.getElementById('selectParcelas')?.value || '1', 10) || 1;
+        return creditoModalidade === 'PRAZO' || p > 1;
+      }
+      if (selectedPayment === 'PIX') {
+        const p = parseInt(document.getElementById('selectParcelasPix')?.value || '1', 10) || 1;
+        return pixModalidade === 'PRAZO' || p > 1;
+      }
+      if (selectedPayment === 'MULTIPLO') {
+        const pAmt = parseFloat(document.getElementById('multiploPix')?.value) || 0;
+        const cAmt = parseFloat(document.getElementById('multiploCredito')?.value) || 0;
+        const pParc = parseInt(document.getElementById('multiploPixParcelas')?.value || '1', 10) || 1;
+        const cParc = parseInt(document.getElementById('multiploCreditoParcelas')?.value || '1', 10) || 1;
+        return (pAmt > 0 && pParc > 1) || (cAmt > 0 && cParc > 1);
+      }
+      return false;
+    }
+
     function updateCheckoutCalculations() {
-      const { subtotal, totalDesc, baseLiquido } = getCartTotals();
+      const { subtotal, promoDesc, manualDesc, totalDesc, baseLiquido } = getCheckoutEffectiveTotals();
       const prazoInfo = getCartPrazoInfo();
 
       let acrescimo = 0;
@@ -235,9 +328,15 @@
       }
 
       const discRow = document.getElementById('checkoutDiscountRow');
+      const discLabel = document.getElementById('checkoutDiscountLabel');
       if (discRow) {
         if (totalDesc > 0) {
           discRow.style.display = 'flex';
+          if (discLabel) {
+            if (promoDesc > 0 && manualDesc > 0) discLabel.textContent = 'Descontos (Promoção + Checkout):';
+            else if (manualDesc > 0) discLabel.textContent = 'Desconto Aplicado no Checkout:';
+            else discLabel.textContent = 'Descontos Promocionais:';
+          }
           document.getElementById('checkoutModalDesconto').textContent = `- R$ ${totalDesc.toFixed(2).replace('.', ',')}`;
         } else {
           discRow.style.display = 'none';
@@ -302,13 +401,23 @@
         summaryElem.style.display = 'none';
       }
 
+      const reqHint = document.getElementById('checkoutClienteReqHint');
+      if (reqHint) {
+        const needsClientNow = isCheckoutSaleInstallmentOrCredit() && !checkoutClienteId;
+        reqHint.textContent = needsClientNow
+          ? '(Obrigatório nesta venda parcelada / a prazo)'
+          : '(Obrigatório em Vendas Parceladas / A Prazo)';
+        reqHint.style.color = needsClientNow ? '#b45309' : 'var(--text-light)';
+        reqHint.style.fontWeight = needsClientNow ? '700' : '500';
+      }
+
       if (selectedPayment === 'DINHEIRO') {
         calculateChange(totalFinal);
       }
     }
 
     function calculateChange(totalRef = null) {
-      const total = totalRef !== null ? totalRef : getCartTotalLiquido();
+      const total = totalRef !== null ? totalRef : getCheckoutEffectiveTotals().baseLiquido;
       const recebido = parseFloat(document.getElementById('inputValorRecebido').value) || 0;
       const trocoDisplay = document.getElementById('trocoDisplay');
 
@@ -350,6 +459,9 @@
               const sRes = await window.api.getClientes({ busca: q, ativo: 1 }, token);
               if (sRes && sRes.sucesso) matchedClients = sRes.clientes || [];
             }
+            if (typeof mergeAccentFilteredClientes === 'function') {
+              matchedClients = await mergeAccentFilteredClientes(matchedClients, q, token);
+            }
             if (matchedClients.length > 0) {
               selectCheckoutCliente(matchedClients[0]);
             }
@@ -359,7 +471,7 @@
         }
       }
 
-      const { subtotal, totalDesc, baseLiquido } = getCartTotals();
+      const { subtotal, totalDesc, manualDescCents, baseLiquido } = getCheckoutEffectiveTotals();
       const prazoInfo = getCartPrazoInfo();
 
       let parcelas = 1;
@@ -437,12 +549,18 @@
       }
 
       const isAPrazo = selectedPayment === 'CREDITO_LOJA' || (selectedPayment === 'PIX' && pixModalidade === 'PRAZO') || pagamentos.some(p => p.forma_pagamento === 'CREDITO_LOJA' || (p.forma_pagamento === 'PIX' && p.parcelas > 1));
-      if (isAPrazo && !checkoutClienteId) {
+      const requiresCliente =
+        isAPrazo
+        || (selectedPayment === 'CARTAO_CREDITO' && (creditoModalidade === 'PRAZO' || parcelas > 1))
+        || parcelas > 1
+        || pagamentos.some(p => (Number(p.parcelas) || 1) > 1);
+      if (requiresCliente && !checkoutClienteId) {
         const clientInput = document.getElementById('checkoutClienteSearch');
         if (clientInput) {
-          setFieldInvalid(clientInput, 'Selecione um cliente no topo do modal para vendas a prazo.');
+          setFieldInvalid(clientInput, 'Selecione um cliente no topo do modal para vendas parceladas ou a prazo.');
           clientInput.focus();
         }
+        showAlert('checkoutAlert', 'Vendas parceladas ou a prazo exigem um cliente vinculado.');
         return;
       }
 
@@ -453,21 +571,60 @@
       const isPrazoActive = isCartaoPrazo || isPixPrazo || isCredLojaPrazo || isMultiploPrazo;
       const shouldUsePrazoPrice = isPrazoActive && prazoInfo.hasPrazoItems;
 
+      const itemEntries = posCart.map(i => {
+        const { descontoUnit } = calculateItemPromoDiscount(i);
+        const unitCents = Math.round(((Number(i.preco_venda ?? i.preco ?? i.preco_unitario ?? 0)) + Number.EPSILON) * 100);
+        const grossCents = unitCents * i.quantidade;
+        const promoCents = Math.min(grossCents, Math.round(((descontoUnit || 0) + Number.EPSILON) * 100) * i.quantidade);
+        return {
+          item: i,
+          grossCents,
+          promoCents,
+          roomCents: Math.max(0, grossCents - promoCents),
+          extraDiscountCents: 0
+        };
+      });
+
+      if (manualDescCents > 0) {
+        const totalRoomCents = itemEntries.reduce((s, e) => s + e.roomCents, 0);
+        const remainingExtra = Math.min(manualDescCents, totalRoomCents);
+        const eligible = itemEntries.filter(e => e.roomCents > 0);
+        if (eligible.length > 0 && remainingExtra > 0) {
+          let distributed = 0;
+          eligible.forEach((entry, idx) => {
+            if (idx === eligible.length - 1) {
+              entry.extraDiscountCents = Math.min(entry.roomCents, remainingExtra - distributed);
+            } else {
+              const share = Math.min(entry.roomCents, Math.floor((remainingExtra * entry.roomCents) / totalRoomCents));
+              entry.extraDiscountCents = share;
+              distributed += share;
+            }
+          });
+          let leftover = remainingExtra - eligible.reduce((s, e) => s + e.extraDiscountCents, 0);
+          for (const entry of eligible) {
+            if (leftover <= 0) break;
+            const avail = entry.roomCents - entry.extraDiscountCents;
+            if (avail > 0) {
+              const add = Math.min(avail, leftover);
+              entry.extraDiscountCents += add;
+              leftover -= add;
+            }
+          }
+        }
+      }
+
       const total = Math.max(0, Math.round((baseLiquido + acrescimo) * 100) / 100);
       checkoutRequestKey ||= window.crypto.randomUUID();
       const payload = {
         idempotency_key: checkoutRequestKey,
         a_prazo: isPixPrazo || isCredLojaPrazo,
         usar_preco_prazo: shouldUsePrazoPrice,
-        itens: posCart.map(i => {
-          const { descontoUnit } = calculateItemPromoDiscount(i);
-          return {
-            produto_id: i.produto_id,
-            quantidade: i.quantidade,
-            desconto: Math.round(((descontoUnit || 0) + Number.EPSILON) * 100) * i.quantidade / 100,
-            usar_preco_prazo: shouldUsePrazoPrice
-          };
-        }),
+        itens: itemEntries.map(({ item: i, promoCents, extraDiscountCents }) => ({
+          produto_id: i.produto_id,
+          quantidade: i.quantidade,
+          desconto: (promoCents + extraDiscountCents) / 100,
+          usar_preco_prazo: shouldUsePrazoPrice
+        })),
         forma_pagamento: selectedPayment,
         parcelas: parcelas,
         acrescimo: acrescimo,
@@ -552,6 +709,9 @@
         posCart = [];
         checkoutRequestKey = null;
         renderPosCart();
+        if (typeof searchProductsForPos === 'function') {
+          searchProductsForPos({ immediate: true });
+        }
         loadProductsList();
         if (typeof loadReports === 'function') loadReports(currentReportPeriod, currentReportPage).catch(() => { });
         if (typeof loadClientsList === 'function') loadClientsList().catch(() => { });
@@ -612,6 +772,9 @@
             if (res && res.sucesso) {
               clientes = res.clientes || [];
             }
+          }
+          if (typeof mergeAccentFilteredClientes === 'function') {
+            clientes = await mergeAccentFilteredClientes(clientes, q, token);
           }
 
           if (!resultsBox) return;
@@ -687,7 +850,13 @@
     function selectCheckoutCliente(c) {
       checkoutClienteId = c.id;
       const searchInput = document.getElementById('checkoutClienteSearch');
-      if (searchInput) searchInput.value = '';
+      if (searchInput) {
+        searchInput.value = '';
+        if (typeof setFieldValid === 'function') {
+          setFieldValid(searchInput);
+        }
+      }
+      hideAlert('checkoutAlert');
       const btnClear = document.getElementById('btnClearClienteSearch');
       if (btnClear) btnClear.style.display = 'none';
       const resultsBox = document.getElementById('checkoutClienteResults');
@@ -787,13 +956,7 @@
         }
       }
 
-      const posWrapper = document.getElementById('posProductSearch')?.closest('.search-input-box') || document.getElementById('posProductSearch');
-      const posResults = document.getElementById('posSearchResults');
-      if (posResults && posResults.style.display !== 'none') {
-        if (posWrapper && !posWrapper.contains(e.target) && !posResults.contains(e.target)) {
-          posResults.style.display = 'none';
-        }
-      }
+
 
       const promoWrapper = document.getElementById('promoProductSearchWrapper');
       const promoResults = document.getElementById('promoSearchResults');
@@ -813,7 +976,8 @@
       const ml = Math.max(0, parseFloat(document.getElementById('inputAcrescimoMultiploLoja')?.value) || 0);
       const legacy = Math.max(0, parseFloat(document.getElementById('inputAcrescimoMultiplo')?.value) || 0);
       const acrescimo = mc + ml + legacy;
-      const total = getCartTotalLiquido() + acrescimo;
+      const { baseLiquido } = getCheckoutEffectiveTotals();
+      const total = baseLiquido + acrescimo;
       const d = parseFloat(document.getElementById('multiploDinheiro')?.value) || 0;
       const p = parseFloat(document.getElementById('multiploPix')?.value) || 0;
       const db = parseFloat(document.getElementById('multiploDebito')?.value) || 0;

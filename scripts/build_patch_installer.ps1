@@ -4,7 +4,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $root
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  COMPILADOR DE PATCH EXECUTÁVEL (.EXE) - DANI CRISTINA   " -ForegroundColor Cyan
+Write-Host "  COMPILADOR DE PATCH EXECUTÁVEL (.EXE) - PHYSTEMS        " -ForegroundColor Cyan
 Write-Host "  (Atualizador leve contendo apenas modificações de código)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
@@ -51,7 +51,7 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-$patchExe = Get-ChildItem -Path (Join-Path $root "dist") -Filter "Patch_Dani_Cristina_PDV*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$patchExe = Get-ChildItem -Path (Join-Path $root "dist") -Filter "Patch_PDV_Simples_Phystems*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
 if ($patchExe) {
     $sizeMB = [math]::Round($patchExe.Length / 1MB, 2)

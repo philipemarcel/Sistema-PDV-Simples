@@ -251,6 +251,45 @@
         const params = Object.fromEntries(urlParams.entries());
         res = await window.api.getProdutos(params, token);
         if (!res.sucesso) throw new Error(res.erro);
+
+        const buscaQuery = params.busca ? String(params.busca).trim() : '';
+        if (buscaQuery && typeof matchesSearchText === 'function') {
+          const baseParams = { ...params, limit: 100 };
+          delete baseParams.busca;
+          try {
+            const firstPage = await window.api.getProdutos({ ...baseParams, page: 1 }, token);
+            const candidates = firstPage?.sucesso && Array.isArray(firstPage.produtos) ? [...firstPage.produtos] : [];
+            const totalPages = Math.min(Number(firstPage?.paginacao?.total_pages || 1), 10);
+            for (let page = 2; page <= totalPages; page++) {
+              const nextPage = await window.api.getProdutos({ ...baseParams, page }, token);
+              if (nextPage?.sucesso && Array.isArray(nextPage.produtos)) {
+                candidates.push(...nextPage.produtos);
+              }
+            }
+
+            const merged = new Map();
+            (Array.isArray(res.produtos) ? res.produtos : []).forEach(p => {
+              if (p && p.id !== undefined && p.id !== null) merged.set(String(p.id), p);
+            });
+            candidates.forEach(p => {
+              if (!p || p.id === undefined || p.id === null) return;
+              const hay = `${p.nome || ''} ${p.id || ''} ${p.categoria_nome || ''}`;
+              if (matchesSearchText(hay, buscaQuery) && !merged.has(String(p.id))) {
+                merged.set(String(p.id), p);
+              }
+            });
+
+            const requestedLimit = Math.max(1, parseInt(params.limit, 10) || 50);
+            const mergedList = Array.from(merged.values());
+            res.produtos = mergedList.slice(0, requestedLimit);
+            res.paginacao = {
+              ...(res.paginacao || {}),
+              total: Math.max(Number(res.paginacao?.total || 0), mergedList.length)
+            };
+          } catch (fallbackErr) {
+            console.warn('Fallback de busca de produtos:', fallbackErr?.message || fallbackErr);
+          }
+        }
         return res;
       }
       if (endpoint === '/api/produtos') {
@@ -355,6 +394,14 @@
         return res;
       }
       if (endpoint === '/api/vendas' && method === 'POST') {
+        const requiresClient =
+          Number(body?.parcelas || 1) > 1
+          || body?.a_prazo === true
+          || body?.forma_pagamento === 'CREDITO_LOJA'
+          || (Array.isArray(body?.pagamentos) && body.pagamentos.some(p => Number(p?.parcelas || 1) > 1 || p?.a_prazo === true || p?.forma_pagamento === 'CREDITO_LOJA'));
+        if (requiresClient && !body?.cliente_id) {
+          throw new Error('Vendas parceladas ou a prazo exigem um cliente vinculado.');
+        }
         res = await window.api.processarVenda(body, token);
         if (!res.sucesso) throw new Error(res.erro);
         return { mensagem: 'Venda realizada com sucesso', venda: res.dados, ...res.dados };

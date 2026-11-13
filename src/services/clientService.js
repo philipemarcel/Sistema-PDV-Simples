@@ -1,4 +1,5 @@
 import { getDatabase } from '../config/database.js';
+import { normalizeSearchText, ensureSqliteNormText } from '../utils/search.js';
 
 export class ClientService {
   constructor(db = null) {
@@ -21,18 +22,21 @@ export class ClientService {
     const params = [];
 
     if (busca && String(busca).trim()) {
+      ensureSqliteNormText(this.db);
       const raw = String(busca).trim();
-      const term = `%${raw}%`;
+      const norm = normalizeSearchText(raw);
+      const term = `%${norm}%`;
+      const rawTerm = `%${raw}%`;
       const cleanDigits = raw.replace(/\D/g, '');
-      const digitTerm = cleanDigits.length >= 2 ? `%${cleanDigits}%` : term;
+      const digitTerm = cleanDigits.length >= 2 ? `%${cleanDigits}%` : rawTerm;
       conditions.push(`(
-        c.nome LIKE ? 
-        OR (c.apelido IS NOT NULL AND c.apelido LIKE ?)
+        NORM_TEXT(c.nome) LIKE ?
+        OR (c.apelido IS NOT NULL AND NORM_TEXT(c.apelido) LIKE ?)
         OR (c.cpf IS NOT NULL AND (c.cpf LIKE ? OR replace(replace(c.cpf, '.', ''), '-', '') LIKE ?))
         OR (c.telefone IS NOT NULL AND (c.telefone LIKE ? OR replace(replace(replace(replace(c.telefone, '(', ''), ')', ''), '-', ''), ' ', '') LIKE ?))
         OR CAST(c.id AS TEXT) = ?
       )`);
-      params.push(term, term, term, digitTerm, term, digitTerm, raw);
+      params.push(term, term, rawTerm, digitTerm, rawTerm, digitTerm, raw);
     }
 
     if (ativo !== null && ativo !== undefined && ativo !== '') {
@@ -55,7 +59,7 @@ export class ClientService {
         COALESCE((SELECT SUM(pc.valor) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')), 0) as saldo_devedor
       FROM clientes c
       ${whereClause}
-      ORDER BY c.nome COLLATE NOCASE ASC
+      ORDER BY c.id DESC
       LIMIT ? OFFSET ?
     `;
 
@@ -218,7 +222,7 @@ export class ClientService {
       FROM parcelas_credito pc
       JOIN vendas v ON v.id = pc.venda_id
       WHERE ${conditions.join(' AND ')}
-      ORDER BY pc.data_vencimento ASC
+      ORDER BY pc.id DESC
     `).all(...params);
   }
 
@@ -257,10 +261,13 @@ export class ClientService {
    */
   searchClients(busca) {
     if (!busca || !String(busca).trim()) return [];
+    ensureSqliteNormText(this.db);
     const raw = String(busca).trim();
-    const term = `%${raw}%`;
+    const norm = normalizeSearchText(raw);
+    const term = `%${norm}%`;
+    const rawTerm = `%${raw}%`;
     const cleanDigits = raw.replace(/\D/g, '');
-    const digitTerm = cleanDigits.length >= 2 ? `%${cleanDigits}%` : term;
+    const digitTerm = cleanDigits.length >= 2 ? `%${cleanDigits}%` : rawTerm;
 
     return this.db.prepare(`
       SELECT 
@@ -274,8 +281,8 @@ export class ClientService {
       FROM clientes c
       LEFT JOIN parcelas_credito pc ON pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')
       WHERE c.ativo = 1 AND (
-        c.nome LIKE ? 
-        OR (c.apelido IS NOT NULL AND c.apelido LIKE ?)
+        NORM_TEXT(c.nome) LIKE ?
+        OR (c.apelido IS NOT NULL AND NORM_TEXT(c.apelido) LIKE ?)
         OR (c.cpf IS NOT NULL AND (c.cpf LIKE ? OR replace(replace(c.cpf, '.', ''), '-', '') LIKE ?))
         OR (c.telefone IS NOT NULL AND (c.telefone LIKE ? OR replace(replace(replace(replace(c.telefone, '(', ''), ')', ''), '-', ''), ' ', '') LIKE ?))
         OR CAST(c.id AS TEXT) = ?
@@ -283,7 +290,7 @@ export class ClientService {
       GROUP BY c.id
       ORDER BY c.nome COLLATE NOCASE ASC
       LIMIT 15
-    `).all(term, term, term, digitTerm, term, digitTerm, raw);
+    `).all(term, term, rawTerm, digitTerm, rawTerm, digitTerm, raw);
   }
 
   /**

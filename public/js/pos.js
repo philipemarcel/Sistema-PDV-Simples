@@ -6,83 +6,130 @@
     // ==========================================
     // FRENTE DE CAIXA (Módulo 3 - Vendas & Checkout)
     // ==========================================
-    function searchProductsForPos() {
-      clearTimeout(posDebounceTimeout);
-      const query = document.getElementById('posProductSearch').value.trim();
+    let posSearchRequestSeq = 0;
+
+    function renderPosSearchResults(items = [], query = '') {
       const resultsContainer = document.getElementById('posSearchResults');
+      const titleEl = document.getElementById('posResultsTitle');
+      const badgeEl = document.getElementById('posResultsCountBadge');
+      if (!resultsContainer) return;
+
+      const list = Array.isArray(items) ? items : [];
+      if (titleEl) {
+        titleEl.textContent = query ? `Resultados para "${query}"` : 'Produtos Disponíveis';
+      }
+      if (badgeEl) {
+        badgeEl.textContent = `${list.length} ${list.length === 1 ? 'item' : 'itens'}`;
+      }
+
+      if (list.length === 0) {
+        resultsContainer.innerHTML = `<div class="pos-result-empty">${query ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto ativo cadastrado no estoque.'}</div>`;
+        resultsContainer.style.display = 'grid';
+        return;
+      }
+
+      resultsContainer.innerHTML = '';
+      list.forEach(p => {
+        const div = document.createElement('div');
+        const semEstoque = Number(p.quantidade_estoque) <= 0;
+        div.className = `pos-result-item${semEstoque ? ' is-out-of-stock' : ''}`;
+        div.onclick = () => addItemToPosCart(p);
+
+        const img = p.imagem_path
+          ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" style="width: 38px; height: 38px; border-radius: 8px; object-fit: cover; flex-shrink: 0;">`
+          : `<div style="width: 38px; height: 38px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--text-light); flex-shrink: 0;">${AppIcons.package}</div>`;
+
+        let validadePosHint = '';
+        if (p.data_validade && (p.status_validade === 'VENCIDO' || p.status_validade === 'VENCENDO_3M')) {
+          const dtPt = p.data_validade.split('-').reverse().join('/');
+          if (p.status_validade === 'VENCIDO') {
+            validadePosHint = ` • <span style="color: var(--danger-red); font-weight: 700;">Vencido</span>`;
+          } else {
+            validadePosHint = ` • <span style="color: var(--accent-yellow); font-weight: 700;">Val.: ${dtPt}</span>`;
+          }
+        }
+
+        let prazoPosHint = '';
+        if (p.parcelas_prazo >= 1 && p.valor_parcela_prazo > 0) {
+          prazoPosHint = `<div class="tabular-font" style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">ou ${p.parcelas_prazo}x R$ ${parseFloat(p.valor_parcela_prazo).toFixed(2).replace('.', ',')}</div>`;
+        }
+
+        div.innerHTML = `
+          ${img}
+          <div style="flex: 1; min-width: 0;">
+            <strong style="display: block; font-size: 13px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(p.nome)}">${escapeHtml(p.nome)}</strong>
+            <div style="font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              ${escapeHtml(p.id)} • <strong style="color: ${semEstoque ? 'var(--danger-red)' : 'var(--text-main)'};">${p.quantidade_estoque} un</strong>${validadePosHint}
+            </div>
+          </div>
+          <div style="text-align: right; flex-shrink: 0;">
+            <strong class="tabular-font" style="color: #059669; font-size: 13.5px;">R$ ${parseFloat(p.preco_venda).toFixed(2)}</strong>
+            ${prazoPosHint}
+          </div>
+        `;
+        resultsContainer.appendChild(div);
+      });
+      resultsContainer.style.display = 'grid';
+    }
+
+    function searchProductsForPos({ immediate = false } = {}) {
+      clearTimeout(posDebounceTimeout);
+      const searchEl = document.getElementById('posProductSearch');
+      const query = (searchEl ? searchEl.value : '').trim();
       const btnClear = document.getElementById('btnClearPosProductSearch');
       if (btnClear) {
         btnClear.style.display = query.length > 0 ? 'inline-flex' : 'none';
       }
 
-      if (!query || query.length < 1) {
-        resultsContainer.style.display = 'none';
-        return;
-      }
-
-      posDebounceTimeout = setTimeout(async () => {
+      const executeSearch = async () => {
+        const reqSeq = ++posSearchRequestSeq;
         try {
-          const res = await apiRequest(`/api/produtos?busca=${encodeURIComponent(query)}&limit=10&ativo=1`);
-          const items = res.produtos || [];
+          const url = query
+            ? `/api/produtos?busca=${encodeURIComponent(query)}&limit=40&ativo=1`
+            : '/api/produtos?limit=40&ativo=1';
+          const res = await apiRequest(url);
+          if (reqSeq !== posSearchRequestSeq) return;
+          let items = res.produtos || [];
 
-          if (items.length === 0) {
-            resultsContainer.innerHTML = '<div style="padding: 14px; text-align: center; color: var(--text-muted); font-size: 13px;">Nenhum produto encontrado.</div>';
-            resultsContainer.style.display = 'block';
-            return;
+          if (query && typeof matchesSearchText === 'function') {
+            const normQuery = typeof normalizeSearchText === 'function' ? normalizeSearchText(query).trim() : query.toLowerCase();
+            items = items
+              .filter(p => matchesSearchText(`${p.nome || ''} ${p.id || ''} ${p.categoria_nome || ''}`, query))
+              .sort((a, b) => {
+                const aIdExact = normalizeSearchText(a.id) === normQuery ? 0 : 1;
+                const bIdExact = normalizeSearchText(b.id) === normQuery ? 0 : 1;
+                if (aIdExact !== bIdExact) return aIdExact - bIdExact;
+                const aStarts = normalizeSearchText(a.nome).startsWith(normQuery) ? 0 : 1;
+                const bStarts = normalizeSearchText(b.nome).startsWith(normQuery) ? 0 : 1;
+                return aStarts - bStarts;
+              });
           }
 
-          resultsContainer.innerHTML = '';
-          items.forEach(p => {
-            const div = document.createElement('div');
-            div.className = 'pos-result-item';
-            div.onclick = () => addItemToPosCart(p);
-
-            const img = p.imagem_path
-              ? `<img src="${escapeHtml(resolveImgSrc(p.imagem_path))}" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover;">`
-              : `<div style="width: 36px; height: 36px; background: #faf8f8; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-light);">${AppIcons.package}</div>`;
-
-            let validadePosHint = '';
-            if (p.data_validade && (p.status_validade === 'VENCIDO' || p.status_validade === 'VENCENDO_3M')) {
-              const dtPt = p.data_validade.split('-').reverse().join('/');
-              if (p.status_validade === 'VENCIDO') {
-                validadePosHint = ` • <span style="color: var(--danger-red); font-weight: 700;">Vencido (${dtPt})</span>`;
-              } else {
-                validadePosHint = ` • <span style="color: var(--accent-yellow); font-weight: 700;">Val.: ${dtPt}</span>`;
-              }
-            }
-
-            let prazoPosHint = '';
-            if (p.parcelas_prazo >= 1 && p.valor_parcela_prazo > 0) {
-              const totP = p.preco_prazo_total || (p.parcelas_prazo * p.valor_parcela_prazo);
-              prazoPosHint = `<div class="tabular-font" style="font-size: 11px; color: var(--text-muted); font-weight: 600;">ou ${p.parcelas_prazo}x de R$ ${parseFloat(p.valor_parcela_prazo).toFixed(2).replace('.', ',')} (R$ ${parseFloat(totP).toFixed(2).replace('.', ',')})</div>`;
-            }
-
-            div.innerHTML = `
-              ${img}
-              <div style="flex: 1;">
-                <strong style="font-size: 14px; color: #0f172a;">${escapeHtml(p.nome)}</strong>
-                <div style="font-size: 12px; color: var(--text-muted);">Cód.: ${escapeHtml(p.id)} • Estoque: <strong>${p.quantidade_estoque} un</strong>${validadePosHint}</div>
-              </div>
-              <div style="text-align: right;">
-                <strong class="tabular-font" style="color: #059669; font-size: 15px;">R$ ${parseFloat(p.preco_venda).toFixed(2)}</strong>
-                ${prazoPosHint}
-              </div>
-            `;
-            resultsContainer.appendChild(div);
-          });
-          resultsContainer.style.display = 'block';
+          renderPosSearchResults(items, query);
         } catch (err) {
           console.error(err);
         }
-      }, 200);
+      };
+
+      if (immediate) {
+        executeSearch();
+      } else {
+        posDebounceTimeout = setTimeout(executeSearch, 120);
+      }
     }
 
     function addItemToPosCart(product) {
-      document.getElementById('posSearchResults').style.display = 'none';
-      document.getElementById('posProductSearch').value = '';
+      const searchEl = document.getElementById('posProductSearch');
+      const hadQuery = Boolean(searchEl && searchEl.value.trim());
+      if (searchEl) {
+        searchEl.value = '';
+        searchEl.focus();
+      }
       const btnClearPos = document.getElementById('btnClearPosProductSearch');
       if (btnClearPos) btnClearPos.style.display = 'none';
-      document.getElementById('posProductSearch').focus();
+      if (hadQuery) {
+        searchProductsForPos({ immediate: true });
+      }
 
       if (product.quantidade_estoque <= 0) {
         showAlert('dashAlert', `O produto "${product.nome}" está sem estoque disponível!`);
@@ -184,18 +231,19 @@
     }
 
     function renderPosCart() {
-      const tbody = document.getElementById('posCartTableBody');
-      tbody.innerHTML = '';
+      const container = document.getElementById('posCartTableBody');
+      const countBadge = document.getElementById('posCartCountBadge');
+      if (!container) return;
+      container.innerHTML = '';
 
       if (posCart.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 48px 20px;">
-              <div style="font-size: 36px; margin-bottom: 8px; color: var(--text-light);"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></div>
-              <strong>Carrinho vazio</strong>
-              <p style="font-size: 13px; margin-top: 4px;">Busque produtos pelo campo acima ou digite o código de barras.</p>
-            </td>
-          </tr>
+        if (countBadge) countBadge.textContent = '0 itens';
+        container.innerHTML = `
+          <div class="pos-cart-empty">
+            <div style="font-size: 32px; margin-bottom: 8px; color: var(--text-light);"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></div>
+            <strong>Carrinho vazio</strong>
+            <p style="font-size: 13px; margin-top: 4px;">Clique em um item listado no catálogo acima ou busque pelo nome/código.</p>
+          </div>
         `;
         updatePosTotals(0, 0, 0, 0);
         return;
@@ -216,43 +264,54 @@
         totalDesconto += itemDesc;
 
         const promoBadge = promoNome
-          ? `<div style="margin-top: 4px;"><span class="badge-category" style="background: #fef3c7; color: #b45309; font-size: 11px;">${AppIcons.tag} ${promoNome} (-R$ ${itemDesc.toFixed(2)})</span></div>`
+          ? `<div><span class="badge-category" style="background: #fef3c7; color: #b45309; font-size: 11px;">${AppIcons.tag} ${escapeHtml(promoNome)} (-R$ ${itemDesc.toFixed(2)})</span></div>`
+          : '';
+
+        const prazoInfo = (item.parcelas_prazo >= 1 && item.valor_parcela_prazo > 0)
+          ? `<div style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">A prazo: ${item.parcelas_prazo}x R$ ${parseFloat(item.valor_parcela_prazo).toFixed(2).replace('.', ',')}</div>`
           : '';
 
         const img = item.imagem_path
-          ? `<img src="${escapeHtml(resolveImgSrc(item.imagem_path))}" class="product-img-thumb" style="width: 38px; height: 38px;">`
-          : `<div class="product-img-thumb" style="width: 38px; height: 38px;">${AppIcons.package}</div>`;
+          ? `<img src="${escapeHtml(resolveImgSrc(item.imagem_path))}" class="product-img-thumb" style="width: 42px; height: 42px; flex-shrink: 0;">`
+          : `<div class="product-img-thumb" style="width: 42px; height: 42px; flex-shrink: 0;">${AppIcons.package}</div>`;
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${img}</td>
-          <td>
-            <strong>${escapeHtml(item.nome)}</strong>
-            <div style="font-size: 11px; color: var(--text-muted);">Cód.: ${escapeHtml(item.produto_id)}</div>
-            ${promoBadge}
-          </td>
-          <td style="text-align: right;" class="tabular-font">
-            <div>R$ ${parseFloat(item.preco_venda).toFixed(2)}</div>
-            ${descontoUnit > 0 ? `<div style="font-size: 11px; color: #059669; font-weight: 700;">Promo: R$ ${(item.preco_venda - descontoUnit).toFixed(2)}</div>` : ''}
-            ${item.parcelas_prazo >= 1 && item.valor_parcela_prazo > 0 ? `<div style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">A prazo: ${item.parcelas_prazo}x R$ ${parseFloat(item.valor_parcela_prazo).toFixed(2).replace('.', ',')}</div>` : ''}
-          </td>
-          <td style="text-align: center;">
-            <div style="display: inline-flex; align-items: center; gap: 8px;">
+        const card = document.createElement('div');
+        card.className = 'pos-cart-item-card';
+        card.innerHTML = `
+          <div class="pos-cart-item-top">
+            ${img}
+            <div class="pos-cart-item-info">
+              <span class="pos-cart-item-name">${escapeHtml(item.nome)}</span>
+              <div class="pos-cart-item-sku">Cód.: ${escapeHtml(item.produto_id)}</div>
+            </div>
+            <button type="button" class="btn-table-action" data-ui-action="removeCartItem" data-ui-args="${escapeHtml(JSON.stringify([item.produto_id]))}" title="Remover item" style="color: var(--danger-red); padding: 4px 6px; flex-shrink: 0;">${AppIcons.trash}</button>
+          </div>
+          ${promoBadge}
+          ${prazoInfo}
+          <div class="pos-cart-item-bottom">
+            <div class="pos-cart-item-prices tabular-font">
+              <span class="pos-cart-item-unit">
+                Unit.: R$ ${parseFloat(item.preco_venda).toFixed(2)}
+                ${descontoUnit > 0 ? `<span style="color: #059669; font-weight: 700; margin-left: 4px;">Promo: R$ ${(item.preco_venda - descontoUnit).toFixed(2)}</span>` : ''}
+              </span>
+              <div style="display: flex; align-items: baseline; gap: 6px;">
+                <span class="pos-cart-item-subtotal">R$ ${subLiquido.toFixed(2)}</span>
+                ${itemDesc > 0 ? `<span style="font-size: 11px; color: var(--text-muted); text-decoration: line-through;">R$ ${subBruto.toFixed(2)}</span>` : ''}
+              </div>
+            </div>
+            <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <button type="button" class="btn-qty-mini" data-ui-action="updateCartItemQty" data-ui-args="${escapeHtml(JSON.stringify([item.produto_id,-1]))}">-</button>
-              <strong style="min-width: 20px; text-align: center;">${item.quantidade}</strong>
+              <strong class="tabular-font" style="min-width: 22px; text-align: center; font-size: 13.5px;">${item.quantidade}</strong>
               <button type="button" class="btn-qty-mini" data-ui-action="updateCartItemQty" data-ui-args="${escapeHtml(JSON.stringify([item.produto_id,1]))}">+</button>
             </div>
-          </td>
-          <td style="text-align: right;">
-            <strong style="color: #059669;">R$ ${subLiquido.toFixed(2)}</strong>
-            ${itemDesc > 0 ? `<div style="font-size: 11px; color: var(--text-muted); text-decoration: line-through;">R$ ${subBruto.toFixed(2)}</div>` : ''}
-          </td>
-          <td style="text-align: right;">
-            <button class="btn-table-action" data-ui-action="removeCartItem" data-ui-args="${escapeHtml(JSON.stringify([item.produto_id]))}" style="color: var(--danger-red); padding: 4px 8px;">${AppIcons.trash}</button>
-          </td>
+          </div>
         `;
-        tbody.appendChild(tr);
+        container.appendChild(card);
       });
+
+      if (countBadge) {
+        countBadge.textContent = `${totalItems} ${totalItems === 1 ? 'unidade' : 'unidades'} (${posCart.length} ${posCart.length === 1 ? 'item' : 'itens'})`;
+      }
 
       const totalLiquido = Math.max(0, totalBruto - totalDesconto);
       updatePosTotals(totalItems, totalBruto, totalDesconto, totalLiquido);

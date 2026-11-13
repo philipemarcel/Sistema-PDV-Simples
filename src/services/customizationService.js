@@ -592,7 +592,7 @@ export class CustomizationService {
   }
 
   /**
-   * Restaura para as configurações padrão do sistema (Dani Cristina Store).
+   * Restaura para as configurações padrão do sistema (PDV Simples Phystems).
    */
   resetToDefault(adminUserId = null) {
     const stmt = this.db.prepare(`

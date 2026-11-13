@@ -1,24 +1,24 @@
 ; Script de Instalação - Inno Setup 6
-; Dani Cristina Store • PDV & Gestão (Desktop Nativo com Electron)
+; PDV Simples Phystems (Desktop Nativo com Electron)
 
-#define MyAppName "Dani Cristina Store • PDV & Gestão"
-#define MyAppShortName "Dani Cristina PDV"
-#define MyAppVersion "1.5.2"
-#define MyAppPublisher "Dani Cristina Store"
-#define MyAppExeName "DaniCristinaPDV.exe"
+#define MyAppName "PDV Simples Phystems"
+#define MyAppShortName "PDV Simples Phystems"
+#define MyAppVersion "1.5.14"
+#define MyAppPublisher "Phystems"
+#define MyAppExeName "PDVSimplesPhystems.exe"
 
 [Setup]
 AppId={{D814FA79-3E9C-4C92-A227-2DF0B236F6F9}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\Dani Cristina PDV
+DefaultDirName={autopf}\PDV Simples Phystems
 UsePreviousAppDir=yes
 AppendDefaultDirName=no
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=dist
-OutputBaseFilename=Instalador_Dani_Cristina_PDV
+OutputBaseFilename=Instalador_PDV_Simples_Phystems
 SetupIconFile=public\favicon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -40,8 +40,8 @@ Name: "{app}\uploads"; Permissions: users-full
 Name: "{app}\uploads\produtos"; Permissions: users-full
 
 [Files]
-; 1. Runtime do Electron (Executável renomeado para DaniCristinaPDV.exe e bibliotecas)
-Source: "node_modules\electron\dist\electron.exe"; DestDir: "{app}"; DestName: "DaniCristinaPDV.exe"; Flags: ignoreversion
+; 1. Runtime do Electron (Executável renomeado para PDVSimplesPhystems.exe e bibliotecas)
+Source: "node_modules\electron\dist\electron.exe"; DestDir: "{app}"; DestName: "PDVSimplesPhystems.exe"; Flags: ignoreversion
 Source: "node_modules\electron\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "node_modules\electron\dist\*.bin"; DestDir: "{app}"; Flags: ignoreversion
 Source: "node_modules\electron\dist\*.pak"; DestDir: "{app}"; Flags: ignoreversion

@@ -101,6 +101,11 @@
         }
       });
 
+      const scrollArea = document.getElementById('mainScrollArea');
+      if (scrollArea && scrollArea.scrollTop > 120) {
+        scrollArea.scrollTop = 0;
+      }
+
       if (subTab === 'visual') {
         if (typeof renderCustomizacaoView === 'function') renderCustomizacaoView();
       } else if (subTab === 'backup') {
@@ -571,7 +576,7 @@
         if (chaveEl) chaveEl.textContent = lic.chave || 'PDV-PRO-2026-X89F-7K2M-991A';
 
         const titEl = document.getElementById('licencaTitularText');
-        if (titEl) titEl.textContent = lic.titular || 'Dani Cristina Store';
+        if (titEl) titEl.textContent = lic.titular || 'PDV Simples Phystems';
 
         const docEl = document.getElementById('licencaDocText');
         if (docEl) docEl.textContent = lic.documento || '12.345.678/0001-90';
@@ -1239,26 +1244,6 @@
         if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'G' || e.key === 'g')) {
           e.preventDefault();
           abrirModalLoginGerenciador();
-          return;
-        }
-
-        if (e.key === 'Escape') {
-          const modal = document.getElementById('modalLoginGerenciador');
-          if (modal && !modal.classList.contains('hidden') && modal.style.display !== 'none') {
-            fecharModalLoginGerenciador();
-          }
-          const modalDet = document.getElementById('modalDetalhesLog');
-          if (modalDet && !modalDet.classList.contains('hidden') && modalDet.style.display !== 'none') {
-            fecharModalInvestigarLog();
-          }
-          const modalVg = document.getElementById('modalVisaoGeralEstoque');
-          if (modalVg && !modalVg.classList.contains('hidden')) {
-            fecharModalVisaoGeralEstoque();
-          }
-          const modalUp = document.getElementById('modalAtualizacaoOnline');
-          if (modalUp && !modalUp.classList.contains('hidden') && modalUp.style.display !== 'none') {
-            fecharModalAtualizacaoOnline();
-          }
         }
       });
 

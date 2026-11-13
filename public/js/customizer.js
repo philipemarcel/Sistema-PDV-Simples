@@ -411,11 +411,20 @@
           if (typeof renderTimelineSvg === 'function' && window.lastLoadedReportsData.graficos?.timeline) {
             renderTimelineSvg(window.lastLoadedReportsData.graficos.timeline);
           }
+          if (typeof renderRevenuePieChart === 'function') {
+            renderRevenuePieChart(window.lastLoadedReportsData);
+          }
           if (typeof renderCategoryCharts === 'function' && window.lastLoadedReportsData.graficos?.saidas_por_categoria) {
             renderCategoryCharts(
               window.lastLoadedReportsData.graficos.saidas_por_categoria,
               window.lastLoadedReportsData.metricas?.total_liquido_real || 0
             );
+          }
+          if (typeof renderAccountingTab === 'function') {
+            renderAccountingTab();
+          }
+          if (typeof renderSalesInfoTabSections === 'function') {
+            renderSalesInfoTabSections();
           }
         }
       }
@@ -449,9 +458,9 @@
       }
 
       // 4. Textos de Marca e Título da Janela
-      const storeName = config.storeName || 'Dani Cristina';
+      const storeName = config.storeName || 'Phystems';
       const storeSub = config.storeSubtitle ?? '';
-      const storeSeg = config.storeSegment ?? 'Moda & Ponto de Vendas';
+      const storeSeg = config.storeSegment ?? 'Sistemas Personalizados & Automação Comercial';
 
       const loginName = document.getElementById('loginBrandName');
       if (loginName) loginName.textContent = `${storeName} ${storeSub}`.trim();
@@ -663,7 +672,7 @@
       if (mLogo) mLogo.src = resolveImgSrc(cfg.logoUrl || 'logo_vector_gradient.png');
 
       const mName = document.getElementById('mockupBrandName');
-      if (mName) mName.textContent = cfg.storeName || 'Dani Cristina';
+      if (mName) mName.textContent = cfg.storeName || 'Phystems';
 
       const mSub = document.getElementById('mockupBrandSub');
       if (mSub) mSub.textContent = cfg.storeSubtitle || 'Store';

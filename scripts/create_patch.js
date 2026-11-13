@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 console.log('\x1b[36m==========================================================\x1b[0m');
-console.log('\x1b[36m  GERADOR DE PATCHES INCREMENTAIS - DANI CRISTINA PDV     \x1b[0m');
+console.log('\x1b[36m  GERADOR DE PATCHES INCREMENTAIS - PDV SIMPLES PHYSTEMS  \x1b[0m');
 console.log('\x1b[36m  (Pacotes ultra-leves apenas com modificações de código) \x1b[0m');
 console.log('\x1b[36m==========================================================\x1b[0m\n');
 
@@ -93,7 +93,7 @@ async function main() {
     version: targetVersion,
     description: descArg,
     outputDir: outDir,
-    outputName: `Patch_DaniCristinaPDV_v${targetVersion}.phypatch`
+    outputName: `Patch_PDVSimplesPhystems_v${targetVersion}.phypatch`
   });
 
   console.log(`\n\x1b[32m==========================================================\x1b[0m`);

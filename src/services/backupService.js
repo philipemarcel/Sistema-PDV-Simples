@@ -98,7 +98,7 @@ export class BackupService {
       const totalImagens = this._countFiles(uploadsDir);
 
       const manifest = {
-        app: 'Dani Cristina Store • PDV & Gestão',
+        app: 'PDV Simples Phystems',
         version: getAppVersion(),
         createdAt: new Date().toISOString(),
         system: {
@@ -180,7 +180,7 @@ export class BackupService {
       const recoveryZip = new AdmZip();
       recoveryZip.addLocalFile(recoveryDb,'','pdv.db');
       if (uploadsExisted) recoveryZip.addLocalFolder(recoveryUploads,'uploads');
-      recoveryZip.addFile('backup_manifest.json',Buffer.from(JSON.stringify({app:'Dani Cristina Store • PDV & Gestão',version:getAppVersion(),createdAt:new Date().toISOString(),purpose:'pre-restore'})));
+      recoveryZip.addFile('backup_manifest.json',Buffer.from(JSON.stringify({app:'PDV Simples Phystems',version:getAppVersion(),createdAt:new Date().toISOString(),purpose:'pre-restore'})));
       recoveryZip.writeZip(recoveryPath);
       if (this._db) { this._db.close(); this._db = null; }
       closeDatabase();
@@ -387,7 +387,8 @@ export class BackupService {
           if (!stat.isFile()) continue;
           const archive = new AdmZip(fullPath);
           const manifest = JSON.parse(archive.readAsText('backup_manifest.json'));
-          if (manifest.app !== 'Dani Cristina Store • PDV & Gestão' || !archive.getEntry('pdv.db')) continue;
+          const validApps = ['PDV Simples Phystems', 'Dani Cristina Store • PDV & Gestão'];
+          if (!validApps.includes(manifest.app) || !archive.getEntry('pdv.db')) continue;
           let tipo = 'AUTOMATICO';
           if (file.includes('Fechamento')) tipo = 'FECHAMENTO';
           else if (file.includes('Diario')) tipo = 'DIARIO';

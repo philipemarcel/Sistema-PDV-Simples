@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ENV } from './env.js';
+import { ensureSqliteNormText } from '../utils/search.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -381,6 +382,7 @@ export function getDatabase(customPath = null) {
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(dbPath)), {recursive:true});
   const db = new Database(dbPath);
   try {
+    ensureSqliteNormText(db);
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     db.pragma('synchronous = NORMAL');
@@ -406,6 +408,7 @@ export function closeDatabase() {
 // Used to validate a restored database without replacing the live connection.
 export function openDatabaseFile(dbPath) {
   const db = new Database(dbPath, { fileMustExist: true });
+  ensureSqliteNormText(db);
   try {
     const required = {
       usuarios: ['id', 'nome', 'username', 'senha_hash', 'cargo', 'ativo'],
