@@ -8,51 +8,120 @@
     let lastReportData = null;
     let activePromosList = [];
 
+    function parsePromotionDate(value, isEnd = false) {
+      if (value === null || value === undefined) return null;
+      const raw = String(value).trim();
+      if (!raw) return null;
+
+      const dateOnlyMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (dateOnlyMatch) {
+        const y = Number(dateOnlyMatch[1]);
+        const m = Number(dateOnlyMatch[2]) - 1;
+        const d = Number(dateOnlyMatch[3]);
+        return isEnd
+          ? new Date(y, m, d, 23, 59, 59, 999)
+          : new Date(y, m, d, 0, 0, 0, 0);
+      }
+
+      const localDateTimeMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/);
+      if (localDateTimeMatch) {
+        const y = Number(localDateTimeMatch[1]);
+        const m = Number(localDateTimeMatch[2]) - 1;
+        const d = Number(localDateTimeMatch[3]);
+        const hh = Number(localDateTimeMatch[4]);
+        const mm = Number(localDateTimeMatch[5]);
+        const ss = localDateTimeMatch[6] !== undefined ? Number(localDateTimeMatch[6]) : (isEnd ? 59 : 0);
+        const ms = localDateTimeMatch[7] !== undefined ? Number(localDateTimeMatch[7].padEnd(3, '0')) : (isEnd ? 999 : 0);
+        return new Date(y, m, d, hh, mm, ss, ms);
+      }
+
+      const parsed = new Date(raw);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+    window.parsePromotionDate = parsePromotionDate;
+
     async function fetchActivePromotions() {
       try {
         const res = await apiRequest('/api/promocoes');
         activePromosList = res.promocoes || [];
+        if (typeof renderPosCart === 'function' && Array.isArray(posCart) && posCart.length > 0) {
+          renderPosCart();
+        }
+        if (typeof refreshPosCatalogWithPromos === 'function') {
+          refreshPosCatalogWithPromos();
+        }
+        if (typeof refreshProductsTableWithPromos === 'function') {
+          refreshProductsTableWithPromos();
+        }
       } catch (err) {
         console.error('Falha ao sincronizar promoções ativas:', err);
       }
     }
 
     function calculateItemPromoDiscount(item) {
-      if (!activePromosList || activePromosList.length === 0) return { descontoUnit: 0, promoNome: null };
+      if (!item || !activePromosList || activePromosList.length === 0) {
+        return { descontoUnit: 0, promoNome: null, promoTipoDesconto: null, promoValorDesconto: 0 };
+      }
+
+      const unitPrice = Number(item.preco_venda ?? item.preco ?? item.preco_unitario ?? 0);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        return { descontoUnit: 0, promoNome: null, promoTipoDesconto: null, promoValorDesconto: 0 };
+      }
+
+      const itemProdId = item.produto_id !== undefined && item.produto_id !== null
+        ? String(item.produto_id).trim()
+        : (item.id !== undefined && item.id !== null ? String(item.id).trim() : '');
+      const itemCatId = item.categoria_id !== undefined && item.categoria_id !== null
+        ? String(item.categoria_id).trim()
+        : '';
 
       const now = new Date();
       let bestDiscount = 0;
-      let appliedName = null;
+      let appliedPromo = null;
 
       for (const p of activePromosList) {
-        if (!p.ativo) continue;
-        if (p.data_inicio && new Date(p.data_inicio) > now) continue;
-        if (p.data_fim && new Date(p.data_fim) < now) continue;
+        const isAtivo = (p.ativo === 1 || p.ativo === '1' || p.ativo === true);
+        if (!isAtivo) continue;
 
+        const startDate = parsePromotionDate(p.data_inicio, false);
+        const endDate = parsePromotionDate(p.data_fim, true);
+        if (startDate && startDate > now) continue;
+        if (endDate && endDate < now) continue;
+
+        const tipoAlvo = String(p.tipo_alvo || '').trim().toUpperCase();
+        const targetIds = String(p.alvo_id ?? '').split(',').map(s => s.trim()).filter(Boolean);
         let matches = false;
-        if (p.tipo_alvo === 'PRODUTO') {
-          const ids = String(p.alvo_id).split(',').map(s => s.trim()).filter(Boolean);
-          if (ids.includes(String(item.produto_id))) {
+
+        if (tipoAlvo === 'PRODUTO') {
+          if (itemProdId && targetIds.includes(itemProdId)) {
             matches = true;
           }
-        } else if (p.tipo_alvo === 'CATEGORIA' && item.categoria_id && String(p.alvo_id) === String(item.categoria_id)) {
-          matches = true;
+        } else if (tipoAlvo === 'CATEGORIA') {
+          if (itemCatId && targetIds.includes(itemCatId)) {
+            matches = true;
+          }
         }
 
         if (matches) {
-          let desc = 0;
+          let rawDesc = 0;
           if (p.tipo_desconto === 'PORCENTAGEM') {
-            desc = (item.preco_venda * p.valor_desconto) / 100;
+            rawDesc = (unitPrice * Number(p.valor_desconto)) / 100;
           } else {
-            desc = Math.min(item.preco_venda, p.valor_desconto);
+            rawDesc = Math.min(unitPrice, Number(p.valor_desconto));
           }
+          const desc = Math.min(unitPrice, Math.max(0, Math.round((rawDesc + Number.EPSILON) * 100) / 100));
           if (desc > bestDiscount) {
             bestDiscount = desc;
-            appliedName = p.nome;
+            appliedPromo = p;
           }
         }
       }
-      return { descontoUnit: bestDiscount, promoNome: appliedName };
+      return {
+        descontoUnit: bestDiscount,
+        promoNome: appliedPromo ? appliedPromo.nome : null,
+        promoTipoDesconto: appliedPromo ? appliedPromo.tipo_desconto : null,
+        promoValorDesconto: appliedPromo ? Number(appliedPromo.valor_desconto) : 0
+      };
     }
 
     let currentReportPieMode = 'pagamentos';

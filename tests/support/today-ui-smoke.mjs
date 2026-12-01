@@ -413,6 +413,100 @@ export async function runTests(win) {
     await tick(30);
     const escClosedCreditOrderAndRestoredInert = isHidden('creditOrderModal') && document.getElementById('appShell').inert === false;
 
+    const updateConfigRes = await window.api.getConfigAtualizacaoOnline();
+    await window.carregarConfiguracaoAtualizacaoOnline();
+    const githubInputEl = document.getElementById('inputGithubToken');
+    const githubTokenEmptyInDom = Boolean(githubInputEl && githubInputEl.value === '');
+    const githubTokenHiddenOverIpc = Boolean(updateConfigRes?.sucesso && updateConfigRes.config?.githubToken === '');
+
+    // 10. Validar edição de promoção (PUT /api/promocoes/:id) e aplicação em produtos da categoria selecionada
+    const catOutroRes = await apiRequest('/api/categorias', { method: 'POST', body: { nome: 'Bebidas Sem Promo' } });
+    const catOutroId = catOutroRes.categoria?.id || catOutroRes.id;
+    await apiRequest('/api/produtos', {
+      method: 'POST',
+      body: { id: 'AGUA001', nome: 'Água Mineral Sem Promo', categoria_id: Number(catOutroId), preco_custo: 1, preco_venda: 10, quantidade_estoque: 30 }
+    });
+    await loadCategories();
+
+    const createdPromoRes = await apiRequest('/api/promocoes', {
+      method: 'POST',
+      body: {
+        nome: 'Reinauguração',
+        tipo_alvo: 'CATEGORIA',
+        alvo_id: String(catId),
+        tipo_desconto: 'PORCENTAGEM',
+        valor_desconto: 10,
+        data_inicio: null,
+        data_fim: null
+      }
+    });
+    const createdPromoId = createdPromoRes.promocao?.id;
+    await loadPromotions();
+    await openEditPromotionModal(createdPromoId);
+    await tick(60);
+    const editModalOpened = !isHidden('newPromotionModal') && document.getElementById('promoAlvoCategoria')?.value === String(catId);
+    document.getElementById('promoNome').value = 'Reinauguração Editada';
+    document.getElementById('promoValorDesconto').value = '20';
+    document.getElementById('newPromotionForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    for (let i = 0; i < 40; i++) {
+      if (isHidden('newPromotionModal')) break;
+      await tick(30);
+    }
+    const editModalSaved = isHidden('newPromotionModal');
+    const updatedPromo = activePromosList.find(p => Number(p.id) === Number(createdPromoId));
+    const promoUpdatedCorrectly = Boolean(
+      updatedPromo
+      && updatedPromo.nome === 'Reinauguração Editada'
+      && Number(updatedPromo.valor_desconto) === 20
+      && updatedPromo.tipo_alvo === 'CATEGORIA'
+    );
+
+    switchTab('caixa');
+    await tick(150);
+    const posCatalogHtml = document.getElementById('posSearchResults')?.textContent || '';
+    const posCatalogShowsPromo = posCatalogHtml.includes('Reinauguração Editada') && posCatalogHtml.includes('8.00');
+
+    posCart = [];
+    const prodCatPromo = (await apiRequest('/api/produtos/PAOFRAN01')).produto;
+    const prodCatOutra = (await apiRequest('/api/produtos/AGUA001')).produto;
+    addItemToPosCart(prodCatPromo);
+    addItemToPosCart(prodCatOutra);
+    await tick(50);
+    const promoCartTotals = getCartTotals();
+    const categoryDiscountAppliedInCart =
+      promoCartTotals.totalBruto === 20
+      && promoCartTotals.totalDesconto === 2
+      && promoCartTotals.baseLiquido === 18;
+    posCart = [];
+    renderPosCart();
+
+    switchTab('estoque');
+    await tick(150);
+    const stockTableText = document.getElementById('productsTableBody')?.textContent || '';
+    const stockShowsPromo = stockTableText.includes('Promo: R$ 8,00');
+
+    await apiRequest('/api/promocoes/' + createdPromoId, { method: 'DELETE' });
+    await fetchActivePromotions();
+
+    // 11. Validar que backup automático no perfil CAIXA não dispara chamadas IPC restritas a ADMIN
+    let caixaBackupIpcCalls = 0;
+    const origGetAutoBackupStatus = window.api.getAutoBackupStatus;
+    const origListAutoBackups = window.api.listAutoBackups;
+    const prevUserForBackupTest = currentUser;
+    window.api.getAutoBackupStatus = async (...args) => { caixaBackupIpcCalls++; return origGetAutoBackupStatus(...args); };
+    window.api.listAutoBackups = async (...args) => { caixaBackupIpcCalls++; return origListAutoBackups(...args); };
+    try {
+      currentUser = { id: 2, nome: 'Operador Caixa', cargo: 'CAIXA' };
+      await loadAutoBackupData();
+      currentUser = null;
+      await loadAutoBackupData();
+    } finally {
+      currentUser = prevUserForBackupTest;
+      window.api.getAutoBackupStatus = origGetAutoBackupStatus;
+      window.api.listAutoBackups = origListAutoBackups;
+    }
+    const caixaSkipsAdminAutoBackupRefresh = caixaBackupIpcCalls === 0;
+
     return {
       searchHelpersOk,
       clientFallbackFound,
@@ -475,6 +569,19 @@ export async function runTests(win) {
         escClosedMovementsReportSecond,
         creditOrderOpened,
         escClosedCreditOrderAndRestoredInert
+      },
+      updateAuthUi: {
+        githubTokenEmptyInDom,
+        githubTokenHiddenOverIpc
+      },
+      promotionsUi: {
+        editModalOpened,
+        editModalSaved,
+        promoUpdatedCorrectly,
+        posCatalogShowsPromo,
+        categoryDiscountAppliedInCart,
+        stockShowsPromo,
+        caixaSkipsAdminAutoBackupRefresh
       }
     };
   })()`);
@@ -534,6 +641,15 @@ export async function runTests(win) {
   assert.equal(report.escape.escClosedMovementsReportSecond, true);
   assert.equal(report.escape.creditOrderOpened, true);
   assert.equal(report.escape.escClosedCreditOrderAndRestoredInert, true);
+  assert.equal(report.updateAuthUi.githubTokenEmptyInDom, true);
+  assert.equal(report.updateAuthUi.githubTokenHiddenOverIpc, true);
+  assert.equal(report.promotionsUi.editModalOpened, true, JSON.stringify(report.promotionsUi));
+  assert.equal(report.promotionsUi.editModalSaved, true, JSON.stringify(report.promotionsUi));
+  assert.equal(report.promotionsUi.promoUpdatedCorrectly, true, JSON.stringify(report.promotionsUi));
+  assert.equal(report.promotionsUi.posCatalogShowsPromo, true, JSON.stringify(report.promotionsUi));
+  assert.equal(report.promotionsUi.categoryDiscountAppliedInCart, true, JSON.stringify(report.promotionsUi));
+  assert.equal(report.promotionsUi.stockShowsPromo, true, JSON.stringify(report.promotionsUi));
+  assert.equal(report.promotionsUi.caixaSkipsAdminAutoBackupRefresh, true, JSON.stringify(report.promotionsUi));
 
   console.log('TODAY_UI_SMOKE_OK');
 }

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { syncBundledUpdateAuthFromEnv } from '../src/config/bundledUpdateAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -97,6 +98,14 @@ const isDirectCall = process.argv[1] && (
 );
 
 if (isDirectCall) {
+  if (!process.env.PDV_TEST_ROOT && process.env.NODE_ENV !== 'test') {
+    const authSync = syncBundledUpdateAuthFromEnv(root);
+    if (authSync.configured) {
+      console.log(`[CLEAN DB] Autenticação somente leitura preparada (${authSync.repo}).`);
+    } else {
+      console.log('[CLEAN DB] Aviso: GITHUB_INSTALLER_TOKEN não definido no .env; instalador será gerado sem token embutido.');
+    }
+  }
   const target = process.argv[2] || path.join(root, 'dist', 'pdv_clean.db');
   createCleanDatabase(target);
 }

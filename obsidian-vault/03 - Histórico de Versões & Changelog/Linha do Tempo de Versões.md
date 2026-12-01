@@ -8,8 +8,8 @@ tags:
   - changelog
   - versao
   - historico
-versao: "1.5.0"
-atualizado_em: "2026-11-05"
+versao: "1.5.16"
+atualizado_em: "2026-12-01"
 ---
 
 # Linha do Tempo de Versões (Changelog Oficial)
@@ -25,6 +25,7 @@ atualizado_em: "2026-11-05"
 
 | Versão | Data | Tipo | Testes Aprovados | Resumo das Entregas e Alterações |
 | :--- | :--- | :--- | :---: | :--- |
+| **`1.5.16`** | `01/12/2026` | `PATCH` | **120+** | **Correção da Edição de Promoções (`PUT /api/promocoes/:id`), Aplicação de Promoções por Categoria e Backup Automático no Perfil `CAIXA`**: Implementado o roteamento IPC `PUT /api/promocoes/:id` em `public/js/api.js` (que falhava com `Endpoint IPC não implementado`), unificado o parsing de datas de vigência em horário local e arredondamento em centavos entre `PromotionService` e `calculateItemPromoDiscount`, adicionado suporte a múltiplos IDs/trim em `CATEGORIA` e validação de intervalo de datas invertido, garantida sincronização automática de `fetchActivePromotions()` ao abrir Frente de Caixa e Estoque e exibidos badges/preços promocionais no catálogo do PDV e na tabela de produtos; também corrigido o listener `backup:auto-completed` (`public/js/backups.js` e `main.js`) para que backups automáticos periódicos rodem normalmente durante sessões de `CAIXA` (ou tela de login) sem disparar consultas IPC restritas a `ADMIN` (`backup:auto:status` / `backup:auto:listar`) e registrando `BACKUP_AUTO_CONCLUIDO` nos logs forenses. |
 | **`1.5.0`** | `05/11/2026` | `MINOR` | **119** | **Sistema de Atualizações Online via GitHub Releases**: Implementação do `UpdateService` (`src/services/updateService.js`), consulta à API do GitHub (`releases/latest`), algoritmo SemVer resiliente (`parseSemver`, `compareVersions`), verificação silenciosa automática no startup do Electron, download com stream e rastreamento de progresso percentual, priorização de pacotes `.phypatch` com aplicação atômica via `PatchService` (ou instaladores `.exe`), modal `#modalAtualizacaoOnline`, painel de gerenciamento no Gerenciador Mestre (`Ctrl + Shift + G`) e suporte a tokens para repositórios privados. |
 | **`1.4.0`** | `05/11/2026` | `MINOR` | **111** | **Refatoração e Modularização do Frontend (Separação de CSS, JS e HTML)**: Extração do monólito `public/index.html` (de 21.233 para 5.505 linhas, redução de 74% / -15.728 linhas). Criação do diretório `public/css/` com `theme.css` (tokens de design, variáveis, tipografia e scrollbar) e `app.css` (componentes, telas e modais). Criação do diretório `public/js/` com 17 módulos desacoplados por domínio (`icons.js`, `utils.js`, `api.js`, `window-controls.js`, `auth.js`, `navigation.js`, `dashboard.js`, `categories.js`, `stock-overview.js`, `products.js`, `promotions.js`, `users.js`, `pos.js`, `checkout.js`, `clients.js`, `reports.js`, `backups.js`, `customizer.js`, `manager.js`). Preservação integral do padrão Single Page Application (SPA), referências DOM, canais IPC, atalhos de teclado e 100% dos 111 testes automatizados. |
 | **`1.3.1`** | `05/11/2026` | `PATCH` | **111** | **Refinamento do Checkout: Parcelas e Valor por Parcela Substituindo Acréscimo Manual**: Nos métodos a prazo (Cartão Crédito, PIX a Prazo, Crediário), os campos manuais de acréscimo foram substituídos por campos dinâmicos de **Quantidade de Parcelas** e **Valor de Cada Parcela (R$)**, recebendo os valores estabelecidos no produto; ao selecionar qualquer método a prazo, o sistema ajusta o valor das parcelas e calcula o acréscimo automaticamente; adição do botão direto de **Crediário** na grade de pagamentos. |

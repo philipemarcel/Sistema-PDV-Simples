@@ -94,7 +94,16 @@
     // ==========================================
     // ROTINAS DE BACKUP AUTOMÁTICO (3H & FECHAMENTO)
     // ==========================================
+    function canManageBackups() {
+      return Boolean(
+        typeof currentUser !== 'undefined'
+        && currentUser
+        && (currentUser.cargo === 'ADMIN' || currentUser.cargo === 'GERENCIADOR')
+      );
+    }
+
     async function loadAutoBackupData() {
+      if (!canManageBackups()) return;
       await Promise.all([
         loadAutoBackupStatus(),
         carregarListaBackupsAutomaticos()
@@ -102,6 +111,7 @@
     }
 
     async function loadAutoBackupStatus() {
+      if (!canManageBackups()) return;
       try {
         const token = localStorage.getItem('pdv_token');
         if (!window.api || !window.api.getAutoBackupStatus) return;
@@ -165,6 +175,7 @@
     }
 
     async function carregarListaBackupsAutomaticos() {
+      if (!canManageBackups()) return;
       const tbody = document.getElementById('tbodyAutoBackups');
       if (!tbody) return;
 
@@ -342,7 +353,7 @@
     if (window.api && window.api.onAutoBackupCompleted) {
       window.api.onAutoBackupCompleted((data) => {
         console.log('[FRONTEND] Evento recebido: backup automático concluído:', data);
-        if (typeof loadAutoBackupData === 'function') {
+        if (canManageBackups() && typeof loadAutoBackupData === 'function') {
           loadAutoBackupData();
         }
       });

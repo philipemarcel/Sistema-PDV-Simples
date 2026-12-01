@@ -432,7 +432,12 @@
           } catch (ipcErr) {
             console.warn('[IPC fallback] getPromocaoById falhou ou handler nao registrado:', ipcErr);
           }
-          throw new Error(res?.erro || 'Não foi possível atualizar a promoção.');
+          throw new Error(res?.erro || 'Não foi possível carregar a promoção.');
+        }
+        if (method === 'PUT') {
+          res = await window.api.updatePromocao({ ...(body || {}), id: Number(promoId) }, token);
+          if (!res.sucesso) throw new Error(res.erro || 'Não foi possível atualizar a promoção.');
+          return res;
         }
         if (method === 'DELETE') {
           res = await window.api.deletePromocao(promoId, token);

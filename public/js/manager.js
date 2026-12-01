@@ -882,6 +882,75 @@
     // ============================================================================
     window._latestAvailableUpdateAsset = null;
     window._latestAvailableUpdateInfo = null;
+    window._lastOnlineUpdateConfig = null;
+
+    function aplicarUiTokenGithubConfig(config = {}) {
+      window._lastOnlineUpdateConfig = config;
+      const tokenInput = document.getElementById('inputGithubToken');
+      const hiddenBox = document.getElementById('githubTokenHiddenStatus');
+      const statusText = document.getElementById('githubTokenStatusText');
+      const inputWrap = document.getElementById('githubTokenInputWrap');
+      const btnClear = document.getElementById('btnClearGithubTokenOverride');
+      const btnCancel = document.getElementById('btnCancelGithubTokenOverride');
+
+      if (tokenInput) tokenInput.value = '';
+      const hasConfiguredAuth = Boolean(config.hasCustomToken || config.hasBundledToken || config.tokenConfigured);
+
+      if (hasConfiguredAuth && hiddenBox && inputWrap) {
+        hiddenBox.classList.remove('hidden');
+        inputWrap.classList.add('hidden');
+        if (statusText) {
+          if (config.hasCustomToken) {
+            statusText.textContent = 'Token personalizado salvo (oculto)';
+          } else if (config.hasBundledToken) {
+            statusText.textContent = 'Autenticação somente leitura integrada (oculta)';
+          } else {
+            statusText.textContent = 'Autenticação de ambiente ativa (oculta)';
+          }
+        }
+        if (btnClear) btnClear.classList.toggle('hidden', !config.hasCustomToken);
+        if (btnCancel) btnCancel.classList.remove('hidden');
+      } else {
+        if (hiddenBox) hiddenBox.classList.add('hidden');
+        if (inputWrap) inputWrap.classList.remove('hidden');
+        if (btnClear) btnClear.classList.add('hidden');
+        if (btnCancel) btnCancel.classList.add('hidden');
+      }
+    }
+
+    function alternarEdicaoTokenGithub(editing) {
+      const tokenInput = document.getElementById('inputGithubToken');
+      const hiddenBox = document.getElementById('githubTokenHiddenStatus');
+      const inputWrap = document.getElementById('githubTokenInputWrap');
+      const btnCancel = document.getElementById('btnCancelGithubTokenOverride');
+
+      if (editing) {
+        if (hiddenBox) hiddenBox.classList.add('hidden');
+        if (inputWrap) inputWrap.classList.remove('hidden');
+        if (btnCancel) btnCancel.classList.remove('hidden');
+        if (tokenInput) {
+          tokenInput.value = '';
+          tokenInput.focus();
+        }
+      } else {
+        aplicarUiTokenGithubConfig(window._lastOnlineUpdateConfig || {});
+      }
+    }
+
+    async function limparTokenPersonalizadoGithub() {
+      try {
+        if (!window.api?.salvarConfigAtualizacaoOnline) return;
+        const authTokenVal = authToken || localStorage.getItem('pdv_token');
+        const res = await window.api.salvarConfigAtualizacaoOnline({ clearCustomToken: true }, authTokenVal);
+        if (res?.sucesso) {
+          aplicarUiTokenGithubConfig(res.config || {});
+          showToastNotification('Token personalizado removido.');
+        }
+      } catch (err) {
+        console.error('[LIMPAR_TOKEN_GITHUB_ERRO]', err);
+        showToastNotification(err.message || 'Erro ao remover token personalizado.', 'error');
+      }
+    }
 
     async function carregarConfiguracaoAtualizacaoOnline() {
       try {
@@ -890,12 +959,11 @@
         const config = res?.config || {};
 
         const repoInput = document.getElementById('inputGithubRepo');
-        const tokenInput = document.getElementById('inputGithubToken');
         const chkAuto = document.getElementById('chkAutoCheckUpdates');
         const lastCheckEl = document.getElementById('onlineUpdateLastCheckText');
 
         if (repoInput && config.githubRepo) repoInput.value = config.githubRepo;
-        if (tokenInput && config.githubToken) tokenInput.value = config.githubToken;
+        aplicarUiTokenGithubConfig(config);
         if (chkAuto) chkAuto.checked = config.autoCheckOnStartup !== false;
 
         if (lastCheckEl) {
@@ -919,14 +987,19 @@
         const token = document.getElementById('inputGithubToken')?.value.trim() || '';
         const autoCheck = document.getElementById('chkAutoCheckUpdates')?.checked ?? true;
 
-        const authTokenVal = authToken || localStorage.getItem('pdv_token');
-        const res = await window.api.salvarConfigAtualizacaoOnline({
+        const payload = {
           githubRepo: repo,
-          githubToken: token,
           autoCheckOnStartup: autoCheck
-        }, authTokenVal);
+        };
+        if (token) {
+          payload.githubToken = token;
+        }
+
+        const authTokenVal = authToken || localStorage.getItem('pdv_token');
+        const res = await window.api.salvarConfigAtualizacaoOnline(payload, authTokenVal);
 
         if (res?.sucesso) {
+          aplicarUiTokenGithubConfig(res.config || {});
           showToastNotification('Configurações de atualização do GitHub salvas com sucesso!');
         }
       } catch (err) {
@@ -949,9 +1022,12 @@
       try {
         showToastNotification('Conectando ao GitHub para verificar atualizações...');
         const repo = document.getElementById('inputGithubRepo')?.value.trim();
-        const token = document.getElementById('inputGithubToken')?.value.trim();
+        const token = document.getElementById('inputGithubToken')?.value.trim() || '';
 
-        const res = await window.api.verificarAtualizacoesOnline({ repo, token });
+        const res = await window.api.verificarAtualizacoesOnline({
+          repo,
+          ...(token ? { token } : {})
+        });
 
         if (!res || !res.sucesso) {
           throw new Error(res?.erro || 'Falha ao consultar releases no GitHub.');
@@ -1187,6 +1263,8 @@
     window.carregarConfiguracaoAtualizacaoOnline = carregarConfiguracaoAtualizacaoOnline;
     window.salvarConfiguracaoAtualizacaoOnline = salvarConfiguracaoAtualizacaoOnline;
     window.verificarAtualizacoesOnlineManual = verificarAtualizacoesOnlineManual;
+    window.alternarEdicaoTokenGithub = alternarEdicaoTokenGithub;
+    window.limparTokenPersonalizadoGithub = limparTokenPersonalizadoGithub;
     window.iniciarDownloadEAtualizacaoOnline = iniciarDownloadEAtualizacaoOnline;
     window.abrirModalAtualizacaoOnline = abrirModalAtualizacaoOnline;
     window.fecharModalAtualizacaoOnline = fecharModalAtualizacaoOnline;

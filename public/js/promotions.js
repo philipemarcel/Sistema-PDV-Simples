@@ -28,14 +28,19 @@
       }
 
       const now = new Date();
+      const parsePromoDt = typeof parsePromotionDate === 'function'
+        ? parsePromotionDate
+        : ((val) => (val ? new Date(val) : null));
 
       promos.forEach(p => {
+        const startDt = parsePromoDt(p.data_inicio, false);
+        const endDt = parsePromoDt(p.data_fim, true);
         let statusBadge = '<span class="badge-status-concluida">Ativa</span>';
         if (!p.ativo) {
           statusBadge = '<span class="badge-status-estornada">Inativa</span>';
-        } else if (p.data_inicio && new Date(p.data_inicio) > now) {
+        } else if (startDt && startDt > now) {
           statusBadge = '<span class="badge-category" style="background: var(--primary-rose-light); color: var(--primary-rose-text); border: 1px solid rgba(158, 82, 70, 0.35);">Agendada</span>';
-        } else if (p.data_fim && new Date(p.data_fim) < now) {
+        } else if (endDt && endDt < now) {
           statusBadge = '<span class="badge-status-estornada">Expirada</span>';
         }
 
@@ -44,9 +49,9 @@
           : `<strong class="tabular-font" style="color: var(--action-green);">- R$ ${parseFloat(p.valor_desconto).toFixed(2).replace('.', ',')}</strong>`;
 
         let vigencia = 'Permanente';
-        if (p.data_inicio || p.data_fim) {
-          const ini = p.data_inicio ? new Date(p.data_inicio).toLocaleDateString('pt-BR') : 'Início';
-          const fim = p.data_fim ? new Date(p.data_fim).toLocaleDateString('pt-BR') : 'Sem prazo';
+        if (startDt || endDt) {
+          const ini = startDt ? startDt.toLocaleDateString('pt-BR') : 'Início';
+          const fim = endDt ? endDt.toLocaleDateString('pt-BR') : 'Sem prazo';
           vigencia = `${ini} até ${fim}`;
         }
 
@@ -73,8 +78,10 @@
 
     function formatForDateTimeLocal(dateStr) {
       if (!dateStr) return '';
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) {
+      const d = typeof parsePromotionDate === 'function'
+        ? parsePromotionDate(dateStr, false)
+        : new Date(dateStr);
+      if (!d || isNaN(d.getTime())) {
         if (typeof dateStr === 'string' && dateStr.includes('T')) return dateStr.slice(0, 16);
         return '';
       }
@@ -294,11 +301,19 @@
         if (catContainer) catContainer.style.display = 'block';
         if (prodContainer) prodContainer.style.display = 'none';
 
+        if ((!Array.isArray(categoriesList) || categoriesList.length === 0) && typeof loadCategories === 'function') {
+          await loadCategories();
+        }
+
         if (catSelect) {
+          const previousVal = catSelect.value;
           catSelect.innerHTML = '';
           categoriesList.forEach(c => {
             catSelect.innerHTML += `<option value="${c.id}">${escapeDashHtml(c.nome)}</option>`;
           });
+          if (previousVal && Array.from(catSelect.options).some(o => o.value === previousVal)) {
+            catSelect.value = previousVal;
+          }
           if (hiddenInput) {
             hiddenInput.value = catSelect.value || '';
           }
@@ -386,8 +401,9 @@
 
         if (tipoAlvo === 'CATEGORIA') {
           const catSelect = document.getElementById('promoAlvoCategoria');
-          if (catSelect) catSelect.value = String(p.alvo_id);
-          document.getElementById('promoAlvoId').value = String(p.alvo_id);
+          const cleanCatId = String(p.alvo_id ?? '').split(',')[0].trim();
+          if (catSelect) catSelect.value = cleanCatId;
+          document.getElementById('promoAlvoId').value = cleanCatId;
         } else {
           renderSelectedPromotionProductsTable();
           document.getElementById('promoAlvoId').value = Array.from(selectedPromoProducts.keys()).join(',');
@@ -438,6 +454,17 @@
       }
       const data_inicio = document.getElementById('promoDataInicio').value || null;
       const data_fim = document.getElementById('promoDataFim').value || null;
+      if (data_inicio && data_fim) {
+        const parsePromoDt = typeof parsePromotionDate === 'function'
+          ? parsePromotionDate
+          : ((val) => new Date(val));
+        const dIni = parsePromoDt(data_inicio, false);
+        const dFim = parsePromoDt(data_fim, true);
+        if (dIni && dFim && dIni > dFim) {
+          showAlert('newPromoAlert', 'A data de término da promoção deve ser posterior à data de início.');
+          return;
+        }
+      }
       const ativo = parseInt(document.getElementById('promoAtivo').value || '1', 10);
 
       try {

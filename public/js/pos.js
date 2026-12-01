@@ -7,6 +7,14 @@
     // FRENTE DE CAIXA (Módulo 3 - Vendas & Checkout)
     // ==========================================
     let posSearchRequestSeq = 0;
+    let lastPosSearchItems = null;
+    let lastPosSearchQuery = '';
+
+    function refreshPosCatalogWithPromos() {
+      if (Array.isArray(lastPosSearchItems)) {
+        renderPosSearchResults(lastPosSearchItems, lastPosSearchQuery);
+      }
+    }
 
     function renderPosSearchResults(items = [], query = '') {
       const resultsContainer = document.getElementById('posSearchResults');
@@ -15,6 +23,8 @@
       if (!resultsContainer) return;
 
       const list = Array.isArray(items) ? items : [];
+      lastPosSearchItems = list;
+      lastPosSearchQuery = query || '';
       if (titleEl) {
         titleEl.textContent = query ? `Resultados para "${query}"` : 'Produtos Disponíveis';
       }
@@ -49,6 +59,21 @@
           }
         }
 
+        const precoVendaNum = parseFloat(p.preco_venda) || 0;
+        const promoInfo = typeof calculateItemPromoDiscount === 'function'
+          ? calculateItemPromoDiscount(p)
+          : { descontoUnit: 0, promoNome: null };
+        const hasPromo = promoInfo && promoInfo.descontoUnit > 0;
+        const precoPromoNum = hasPromo ? Math.max(0, precoVendaNum - promoInfo.descontoUnit) : precoVendaNum;
+
+        const promoPosBadge = hasPromo
+          ? `<div style="margin-top: 2px;"><span class="badge-category" style="background: #fef3c7; color: #b45309; font-size: 10px; padding: 1px 6px;" title="${escapeHtml(promoInfo.promoNome || 'Promoção')}">${AppIcons.tag} ${escapeHtml(promoInfo.promoNome || 'Promoção')}</span></div>`
+          : '';
+
+        const priceHtml = hasPromo
+          ? `<div class="tabular-font" style="font-size: 10.5px; color: var(--text-muted); text-decoration: line-through;">R$ ${precoVendaNum.toFixed(2)}</div><strong class="tabular-font" style="color: #059669; font-size: 13.5px;">R$ ${precoPromoNum.toFixed(2)}</strong>`
+          : `<strong class="tabular-font" style="color: #059669; font-size: 13.5px;">R$ ${precoVendaNum.toFixed(2)}</strong>`;
+
         let prazoPosHint = '';
         if (p.parcelas_prazo >= 1 && p.valor_parcela_prazo > 0) {
           prazoPosHint = `<div class="tabular-font" style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">ou ${p.parcelas_prazo}x R$ ${parseFloat(p.valor_parcela_prazo).toFixed(2).replace('.', ',')}</div>`;
@@ -61,9 +86,10 @@
             <div style="font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
               ${escapeHtml(p.id)} • <strong style="color: ${semEstoque ? 'var(--danger-red)' : 'var(--text-main)'};">${p.quantidade_estoque} un</strong>${validadePosHint}
             </div>
+            ${promoPosBadge}
           </div>
           <div style="text-align: right; flex-shrink: 0;">
-            <strong class="tabular-font" style="color: #059669; font-size: 13.5px;">R$ ${parseFloat(p.preco_venda).toFixed(2)}</strong>
+            ${priceHtml}
             ${prazoPosHint}
           </div>
         `;
@@ -152,6 +178,10 @@
           return;
         }
         existing.quantidade += 1;
+        existing.categoria_id = product.categoria_id;
+        existing.preco = product.preco_venda;
+        existing.preco_venda = product.preco_venda;
+        existing.estoque_disponivel = product.quantidade_estoque;
         existing.parcelas_prazo = parcelasPrazo;
         existing.valor_parcela_prazo = valorParcelaPrazo;
         existing.preco_prazo_total = precoPrazoTotal;

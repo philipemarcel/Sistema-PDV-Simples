@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PatchService } from '../src/services/patchService.js';
+import { syncBundledUpdateAuthFromEnv } from '../src/config/bundledUpdateAuth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -80,7 +81,16 @@ async function main() {
   syncProjectVersionFiles(targetVersion);
 
   console.log(`\x1b[33m[2/4] Identificando arquivos de código para empacotamento...\x1b[0m`);
-  
+
+  if (!process.env.PDV_TEST_ROOT && process.env.NODE_ENV !== 'test') {
+    const authSync = syncBundledUpdateAuthFromEnv(rootDir);
+    if (authSync.configured) {
+      console.log(`\x1b[32m  • Autenticação somente leitura embutida (${authSync.repo}).\x1b[0m`);
+    } else {
+      console.log('\x1b[33m  • Aviso: GITHUB_INSTALLER_TOKEN ausente no .env; pacote será gerado sem token embutido.\x1b[0m');
+    }
+  }
+
   const patchService = new PatchService(false, rootDir);
 
   const outDir = path.join(rootDir, 'dist', 'patches');

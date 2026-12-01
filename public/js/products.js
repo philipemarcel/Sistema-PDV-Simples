@@ -101,7 +101,16 @@
       }
     }
 
+    let lastLoadedProductsList = null;
+
+    function refreshProductsTableWithPromos() {
+      if (Array.isArray(lastLoadedProductsList)) {
+        renderProductsTable(lastLoadedProductsList);
+      }
+    }
+
     function renderProductsTable(produtos) {
+      lastLoadedProductsList = Array.isArray(produtos) ? produtos : [];
       const tbody = document.getElementById('productsTableBody');
       const thead = document.getElementById('productsTableHead');
       tbody.innerHTML = '';
@@ -170,10 +179,20 @@
 
         const validadeBadge = formatProductValidityBadge(p);
 
+        const promoInfo = typeof calculateItemPromoDiscount === 'function'
+          ? calculateItemPromoDiscount(p)
+          : { descontoUnit: 0, promoNome: null };
+        const hasPromo = promoInfo && promoInfo.descontoUnit > 0;
+        const vendaVal = parseFloat(p.preco_venda) || 0;
+        const precoPromoVal = hasPromo ? Math.max(0, vendaVal - promoInfo.descontoUnit) : vendaVal;
+        const promoPriceBadge = hasPromo
+          ? `<div class="tabular-font" style="font-size: 11px; color: #b45309; font-weight: 700; margin-top: 2px;" title="${escapeHtml(promoInfo.promoNome || 'Promoção')}">${AppIcons.tag} Promo: R$ ${precoPromoVal.toFixed(2).replace('.', ',')}</div>`
+          : '';
+
         let priceColumns = '';
         if (isAdmin) {
           const custo = p.preco_custo !== undefined ? parseFloat(p.preco_custo) : 0;
-          const venda = parseFloat(p.preco_venda) || 0;
+          const venda = vendaVal;
           let margemBadge = '';
           if (custo > 0 && venda > 0) {
             const lucro = venda - custo;
@@ -191,7 +210,8 @@
           priceColumns = `
             <td style="text-align: right;"><strong class="tabular-font" style="color: var(--text-muted);">${custoStr}</strong></td>
             <td style="text-align: right;">
-              <strong class="tabular-font" style="color: var(--action-green);">R$ ${venda.toFixed(2).replace('.', ',')}</strong>
+              <strong class="tabular-font" style="color: var(--action-green);${hasPromo ? ' text-decoration: line-through; opacity: 0.65; font-size: 12px;' : ''}">R$ ${venda.toFixed(2).replace('.', ',')}</strong>
+              ${promoPriceBadge}
               ${formatProductPrazoBadge(p)}
             </td>
             <td style="text-align: right;">${margemBadge}</td>
@@ -199,7 +219,8 @@
         } else {
           priceColumns = `
             <td style="text-align: right;">
-              <strong class="tabular-font" style="color: var(--action-green);">R$ ${parseFloat(p.preco_venda).toFixed(2).replace('.', ',')}</strong>
+              <strong class="tabular-font" style="color: var(--action-green);${hasPromo ? ' text-decoration: line-through; opacity: 0.65; font-size: 12px;' : ''}">R$ ${vendaVal.toFixed(2).replace('.', ',')}</strong>
+              ${promoPriceBadge}
               ${formatProductPrazoBadge(p)}
             </td>
           `;

@@ -9,6 +9,12 @@ import {
   compareVersions,
   formatBytes
 } from '../src/services/updateService.js';
+import {
+  assertValidInstallerReadOnlyToken,
+  loadBundledUpdateAuth,
+  syncBundledUpdateAuthFromEnv
+} from '../src/config/bundledUpdateAuth.js';
+import { redactText } from '../src/services/diagnosticLogger.js';
 import { PatchService } from '../src/services/patchService.js';
 import { getDatabase } from '../src/config/database.js';
 
@@ -251,5 +257,103 @@ describe('UpdateService: Atualizações Online via GitHub Releases', () => {
     // Valida que a migration SQL rodou
     const row = db.prepare("SELECT valor FROM configuracoes WHERE chave='param_novo'").get();
     assert.equal(row.valor, '123');
+  });
+
+  test('9. Token somente leitura embutido: rejeita ghp_, oculta em disco/UI, preserva no patch para clientes antigos', async () => {
+    const prevEnvToken = process.env.GITHUB_TOKEN;
+    const prevEnvRepo = process.env.GITHUB_REPO;
+    delete process.env.GITHUB_TOKEN;
+    delete process.env.GITHUB_REPO;
+    try {
+    const fakeReadOnlyToken = 'github_pat_11AAAAA_somenteleitura_teste_0123456789abcdef';
+
+    assert.throws(
+      () => assertValidInstallerReadOnlyToken('ghp_classicTokenNaoPermitido1234567890'),
+      /Fine-grained PAT/
+    );
+
+    const syncRes = syncBundledUpdateAuthFromEnv(testAppRoot, {
+      GITHUB_INSTALLER_TOKEN: fakeReadOnlyToken,
+      GITHUB_REPO: 'philipemarcel/Sistema-PDV-Simples'
+    });
+    assert.equal(syncRes.configured, true);
+    assert.ok(fs.existsSync(syncRes.path));
+
+    // O arquivo salvo em disco nao pode conter o token em texto puro
+    const rawJsonText = fs.readFileSync(syncRes.path, 'utf8');
+    assert.equal(rawJsonText.includes(fakeReadOnlyToken), false);
+    assert.equal(rawJsonText.includes('github_pat_'), false);
+
+    const decoded = loadBundledUpdateAuth(testAppRoot, { allowInTest: true });
+    assert.deepEqual(decoded, {
+      repo: 'philipemarcel/Sistema-PDV-Simples',
+      token: fakeReadOnlyToken
+    });
+
+    // Limpa configuracoes residuais de testes anteriores e simula cliente antigo com string vazia salva
+    db.prepare("DELETE FROM configuracoes WHERE chave IN ('github_token', 'github_repo')").run();
+    const svc = new UpdateService(db, patchService, testAppRoot, { allowBundledAuthInTest: true });
+
+    const internalCfg = svc.getConfig();
+    assert.equal(internalCfg.githubToken, fakeReadOnlyToken);
+    assert.equal(internalCfg.hasBundledToken, true);
+    assert.equal(internalCfg.hasCustomToken, false);
+    assert.equal(internalCfg.tokenConfigured, true);
+
+    // Configuracao publica para IPC/UI deve ocultar completamente o token
+    const publicCfg = svc.getPublicConfig();
+    assert.equal(publicCfg.githubToken, '');
+    assert.equal(publicCfg.hasBundledToken, true);
+    assert.equal(publicCfg.tokenConfigured, true);
+
+    // checkForUpdates com token:'' vindo da UI ainda usa o token embutido e nao vaza ele no SQLite
+    let authHeaderSent = '';
+    const resCheck = await svc.checkForUpdates({
+      repo: 'philipemarcel/Sistema-PDV-Simples',
+      token: '',
+      fetchFn: async (_url, opts) => {
+        authHeaderSent = opts.headers.Authorization || '';
+        return { ok: true, status: 200, json: async () => ({ tag_name: 'v1.4.0', assets: [] }) };
+      }
+    });
+    assert.equal(resCheck.sucesso, true);
+    assert.equal(authHeaderSent, `Bearer ${fakeReadOnlyToken}`);
+    assert.equal(db.prepare("SELECT valor FROM configuracoes WHERE chave = 'github_token'").get(), undefined);
+
+    // Pacote de patch padrao (.phypatch) inclui update-auth.local.json para clientes antigos
+    const patchPkg = await patchService.createPatchPackage({
+      version: '1.5.15',
+      description: 'Entrega auth somente leitura para clientes antigos',
+      outputDir: path.join(testRoot, 'dist_patches'),
+      outputName: 'patch-auth.phypatch'
+    });
+    const patchZip = new AdmZip(patchPkg.outputPath);
+    assert.ok(patchZip.getEntry('src/config/update-auth.local.json'));
+
+    // Override personalizado e restauracao para o token integrado via clearCustomToken
+    svc.saveConfig({ githubToken: 'github_pat_override_temporario_1234567890' });
+    assert.equal(svc.getPublicConfig().hasCustomToken, true);
+    assert.equal(svc.getPublicConfig().githubToken, '');
+    svc.saveConfig({ clearCustomToken: true });
+    assert.equal(svc.getConfig().githubToken, fakeReadOnlyToken);
+    assert.equal(svc.getPublicConfig().hasCustomToken, false);
+
+    // Remover da env apaga o arquivo gerado
+    const cleared = syncBundledUpdateAuthFromEnv(testAppRoot, {});
+    assert.equal(cleared.configured, false);
+    assert.equal(fs.existsSync(syncRes.path), false);
+    } finally {
+      if (prevEnvToken !== undefined) process.env.GITHUB_TOKEN = prevEnvToken;
+      else delete process.env.GITHUB_TOKEN;
+      if (prevEnvRepo !== undefined) process.env.GITHUB_REPO = prevEnvRepo;
+      else delete process.env.GITHUB_REPO;
+    }
+  });
+
+  test('10. DiagnosticLogger redacta tokens GitHub Fine-grained e Classic', () => {
+    const out = redactText('Erro Auth github_pat_11TESTE_SEGREDO_0123456789 e ghp_1234567890abcdef1234');
+    assert.equal(out.includes('github_pat_'), false);
+    assert.equal(out.includes('ghp_'), false);
+    assert.match(out, /\[PROTEGIDO\]/);
   });
 });

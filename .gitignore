@@ -9,6 +9,7 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+src/config/update-auth.local.json
 
 # Bancos de dados SQLite e backups locais
 *.db

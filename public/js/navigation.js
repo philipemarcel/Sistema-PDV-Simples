@@ -211,6 +211,9 @@
         document.getElementById('navCaixa')?.classList.add('active');
         document.getElementById('tabCaixaSection')?.classList.remove('hidden');
         updatePageHeaderTitle('Frente de Caixa');
+        if (typeof fetchActivePromotions === 'function') {
+          fetchActivePromotions();
+        }
         renderPosCart();
         if (typeof searchProductsForPos === 'function') {
           searchProductsForPos({ immediate: true });
@@ -220,6 +223,9 @@
         document.getElementById('navEstoque')?.classList.add('active');
         document.getElementById('tabEstoqueSection')?.classList.remove('hidden');
         updatePageHeaderTitle('Estoque & Produtos');
+        if (typeof fetchActivePromotions === 'function') {
+          fetchActivePromotions();
+        }
         loadProductsList();
       } else if (tab === 'usuarios') {
         document.getElementById('navUsuarios')?.classList.add('active');

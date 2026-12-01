@@ -3006,8 +3006,18 @@
                   <input type="text" id="inputGithubRepo" class="form-control" style="font-size: 13px; font-family: monospace;" value="philipemarcel/Sistema-PDV-Simples" placeholder="ex: philipemarcel/Sistema-PDV-Simples">
                 </div>
                 <div>
-                  <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 5px;">Token GitHub (Opcional para repo privado)</label>
-                  <input type="password" id="inputGithubToken" class="form-control" style="font-size: 13px;" placeholder="ghp_... (apenas se o repo for privado)">
+                  <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 5px;">Autenticação GitHub</label>
+                  <div id="githubTokenHiddenStatus" class="hidden" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-color); background: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--text-muted);">
+                    <span id="githubTokenStatusText" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #15803d;">Autenticação somente leitura integrada (oculta)</span>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                      <button type="button" id="btnEditGithubTokenOverride" onclick="alternarEdicaoTokenGithub(true)" style="background: none; border: none; color: #2563eb; font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px;">Substituir</button>
+                      <button type="button" id="btnClearGithubTokenOverride" class="hidden" onclick="limparTokenPersonalizadoGithub()" style="background: none; border: none; color: #dc2626; font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px;">Remover</button>
+                    </div>
+                  </div>
+                  <div id="githubTokenInputWrap" style="display: flex; align-items: center; gap: 8px;">
+                    <input type="password" id="inputGithubToken" class="form-control" style="font-size: 13px; flex: 1;" placeholder="github_pat_... (apenas se o repo for privado)" autocomplete="off">
+                    <button type="button" id="btnCancelGithubTokenOverride" class="hidden" onclick="alternarEdicaoTokenGithub(false)" style="background: none; border: none; color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px; flex-shrink: 0;">Cancelar</button>
+                  </div>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
                   <button type="button" class="btn-action-secondary" onclick="salvarConfiguracaoAtualizacaoOnline()" style="height: 38px; padding: 0 14px; font-size: 12.5px;">

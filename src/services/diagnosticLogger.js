@@ -10,6 +10,7 @@ const privateData=key=>/^(nome|apelido|cpf|cnpj|documento|telefone|email|enderec
 export function redactText(value) {
   return String(value)
     .replace(/\bPDV-[A-Z0-9]+(?:-[A-Z0-9]+){3,}\b/g,REDACTED)
+    .replace(/\b(?:github_pat|gh[pousr])_[A-Za-z0-9_]{12,}\b/g,REDACTED)
     .replace(/\bBearer\s+[^\s,"'}]+/gi,'Bearer '+REDACTED)
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,REDACTED)
     .replace(/((?:["']?[\w-]*(?:senha|password|passwd|token|secret|authorization|api[_-]?key|senha[_-]?hash)[\w-]*["']?)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;}]+)/gi,'$1'+REDACTED);

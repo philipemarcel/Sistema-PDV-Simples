@@ -154,7 +154,23 @@ if (!gotTheLock) {
 // ============================================================================
 const backupScheduler = new BackupScheduler(async type => {
   const result = await backupService.runAutoBackup(type);
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('backup:auto-completed',result);
+  try {
+    systemManagerService.logEvent({
+      nivel: 'INFO',
+      modulo: 'BACKUP',
+      acao: 'BACKUP_AUTO_CONCLUIDO',
+      mensagem: `Backup automático (${result.tipo || type}) concluído com sucesso: ${result.nomeArquivo}`,
+      contexto: { tipo: result.tipo || type, arquivo: result.nomeArquivo, tamanho: result.tamanho }
+    });
+  } catch (e) {}
+  if (
+    mainWindow
+    && !mainWindow.isDestroyed()
+    && currentSessionUser
+    && (currentSessionUser.cargo === 'ADMIN' || currentSessionUser.cargo === 'GERENCIADOR')
+  ) {
+    mainWindow.webContents.send('backup:auto-completed', result);
+  }
   return result;
 }, error => {
   systemManagerService.logEvent({nivel:'ERRO',modulo:'BACKUP',acao:'BACKUP_AUTO_ERRO',erro:error});
@@ -1722,7 +1738,7 @@ handleIpc('update:apply', async (event, caminho, token) => {
 
 handleIpc('update:get-config', async () => {
   try {
-    return { sucesso: true, config: updateService.getConfig() };
+    return { sucesso: true, config: updateService.getPublicConfig() };
   } catch (error) {
     return ipcFailure(error);
   }
@@ -1731,8 +1747,8 @@ handleIpc('update:get-config', async () => {
 handleIpc('update:save-config', async (event, novaConfig, token) => {
   try {
     requireGerenciador(token);
-    const salvo = updateService.saveConfig(novaConfig);
-    return { sucesso: true, config: salvo };
+    updateService.saveConfig(novaConfig);
+    return { sucesso: true, config: updateService.getPublicConfig() };
   } catch (error) {
     return ipcFailure(error);
   }

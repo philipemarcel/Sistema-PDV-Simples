@@ -5,6 +5,7 @@ import { pipeline } from 'stream/promises';
 import { Readable, Transform } from 'stream';
 import { spawn } from 'child_process';
 import { getDatabase } from '../config/database.js';
+import { DEFAULT_GITHUB_REPO, loadBundledUpdateAuth } from '../config/bundledUpdateAuth.js';
 import { PatchService } from './patchService.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -52,14 +53,19 @@ export function formatBytes(bytes) {
  * e delega aplicação atômica com zero perda de dados para o PatchService.
  */
 export class UpdateService {
-  constructor(db = null, patchService = null, customAppRoot = null) {
+  constructor(db = null, patchService = null, customAppRoot = null, options = {}) {
     this._db = db;
     this.getDb = () => this._db || getDatabase();
     this.patchService = patchService || new PatchService(this.getDb(), customAppRoot);
     this.appRoot = this.patchService.appRoot;
+    this._allowBundledAuthInTest = Boolean(options?.allowBundledAuthInTest);
 
     this.downloadsDir = path.resolve(path.join(this.patchService.baseDataDir, 'downloads'));
     this._ensureDirs();
+  }
+
+  _loadBundledAuth() {
+    return loadBundledUpdateAuth(this.appRoot, { allowInTest: this._allowBundledAuthInTest });
   }
 
   _ensureDirs() {
@@ -98,7 +104,7 @@ export class UpdateService {
   }
 
   /**
-   * Retorna as configurações vigentes do serviço de atualização
+   * Retorna as configurações vigentes do serviço de atualização (uso interno no processo principal)
    */
   getConfig() {
     const db = this.getDb();
@@ -106,13 +112,32 @@ export class UpdateService {
     const map = {};
     for (const r of rows) map[r.chave] = r.valor;
 
+    const bundledAuth = this._loadBundledAuth();
+    const customToken = String(map['github_token'] || '').trim();
+    const envToken = String(process.env.GITHUB_TOKEN || '').trim();
+    const bundledToken = String(bundledAuth?.token || '').trim();
+
     return {
-      githubRepo: map['github_repo'] || process.env.GITHUB_REPO || 'philipemarcel/Sistema-PDV-Simples',
-      githubToken: map['github_token'] || process.env.GITHUB_TOKEN || '',
+      githubRepo: String(map['github_repo'] || '').trim() || bundledAuth?.repo || process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO,
+      githubToken: customToken || bundledToken || envToken || '',
+      hasCustomToken: Boolean(customToken),
+      hasBundledToken: Boolean(bundledToken),
+      tokenConfigured: Boolean(customToken || bundledToken || envToken),
       autoCheckOnStartup: map['update_auto_check'] !== '0',
       autoDownload: map['update_auto_download'] === '1',
       lastCheckAt: map['update_last_check_at'] || null,
       lastCheckStatus: map['update_last_check_status'] || null
+    };
+  }
+
+  /**
+   * Versão sanitizada das configurações para a interface (nunca expõe o token ao renderer)
+   */
+  getPublicConfig() {
+    const config = this.getConfig();
+    return {
+      ...config,
+      githubToken: ''
     };
   }
 
@@ -130,8 +155,14 @@ export class UpdateService {
       `).run(chave, String(valor));
     };
 
-    if (config.githubRepo !== undefined) setConfig('github_repo', config.githubRepo.trim());
-    if (config.githubToken !== undefined) setConfig('github_token', config.githubToken.trim());
+    if (config.githubRepo !== undefined) {
+      setConfig('github_repo', String(config.githubRepo).trim());
+    }
+    if (config.clearCustomToken === true || config.githubToken === '') {
+      db.prepare("DELETE FROM configuracoes WHERE chave = 'github_token'").run();
+    } else if (typeof config.githubToken === 'string' && config.githubToken.trim().length > 0) {
+      setConfig('github_token', config.githubToken.trim());
+    }
     if (config.autoCheckOnStartup !== undefined) setConfig('update_auto_check', config.autoCheckOnStartup ? '1' : '0');
     if (config.autoDownload !== undefined) setConfig('update_auto_download', config.autoDownload ? '1' : '0');
 
@@ -233,8 +264,10 @@ export class UpdateService {
    */
   async checkForUpdates(options = {}) {
     const config = this.getConfig();
-    const repo = (options.repo || config.githubRepo || 'philipemarcel/Sistema-PDV-Simples').trim();
-    const token = (options.token !== undefined ? options.token : config.githubToken).trim();
+    const repo = (options.repo || config.githubRepo || DEFAULT_GITHUB_REPO).trim();
+    const explicitToken = typeof options.token === 'string' ? options.token.trim() : '';
+    const hasExplicitToken = explicitToken.length > 0;
+    const token = (hasExplicitToken ? explicitToken : config.githubToken).trim();
     const fetchFunc = options.fetchFn || globalThis.fetch;
 
     const currentVersion = this.getCurrentVersion();
@@ -302,9 +335,14 @@ export class UpdateService {
       }
 
       const releaseData = await response.json();
-      if ((options.repo || options.token) && this.db) {
+      const requestedRepo = typeof options.repo === 'string' ? options.repo.trim() : '';
+      const shouldSaveRepo = Boolean(requestedRepo && requestedRepo !== config.githubRepo);
+      if ((shouldSaveRepo || hasExplicitToken) && this.db) {
         try {
-          this.saveConfig({ githubRepo: repo, githubToken: token });
+          this.saveConfig({
+            ...(shouldSaveRepo ? { githubRepo: repo } : {}),
+            ...(hasExplicitToken ? { githubToken: token } : {})
+          });
         } catch (_e) {
           // Ignora falha silenciosa de persistência secundária
         }
