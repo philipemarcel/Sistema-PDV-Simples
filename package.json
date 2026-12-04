@@ -23,6 +23,6 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "electron": "^34.5.8"
+    "electron": "^42.11.16"
   }
 }
