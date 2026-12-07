@@ -6,6 +6,8 @@ import { SaleService } from './saleService.js';
 const methods = ['DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'CREDITO_LOJA'];
 const hash = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const sum = rows => rows.reduce((total, row) => total + toCents(row.valor), 0);
+const remainingCents = row => Math.max(0, toCents(row.valor) - toCents(row.valor_pago || 0));
+const sumRemaining = rows => rows.reduce((total, row) => total + remainingCents(row), 0);
 const dateText = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 export function installmentDate(first, offset) {
   const [year, month, day] = first.split('-').map(Number);
@@ -64,17 +66,18 @@ export class CreditOrderService {
     const snapshot = this.snapshot(id);
     const groups = this.paymentGroups(snapshot);
     const pending = snapshot.parcelas.filter(p => ['PENDENTE','ATRASADA'].includes(p.status));
-    const received = toCents(snapshot.venda.total_liquido) - sum(pending);
+    const received = toCents(snapshot.venda.total_liquido) - sumRemaining(pending);
     const venda = new SaleService(this.db).getSaleById(id);
     return {
-      ...venda, versao: hash(snapshot), recebido: fromCents(received), saldo_aberto: fromCents(sum(pending)),
+      ...venda, versao: hash(snapshot), recebido: fromCents(received), saldo_aberto: fromCents(sumRemaining(pending)),
       itens: venda.itens.map(item => {
         const product = this.db.prepare('SELECT quantidade_estoque,ativo FROM produtos WHERE id=?').get(item.produto_id);
         return { ...item, estoque_disponivel: (product?.quantidade_estoque || 0) + item.quantidade, ativo: product?.ativo ?? 0 };
       }),
       pagamentos_saldo: groups.filter(group => group.a_prazo).flatMap(group => {
         const rows = group.parcelas.filter(p => ['PENDENTE','ATRASADA'].includes(p.status));
-        return rows.length ? [{ forma_pagamento: group.payment.forma_pagamento, valor: fromCents(sum(rows)), parcelas: rows.length, a_prazo: true }] : [];
+        const openCents = sumRemaining(rows);
+        return openCents > 0 ? [{ forma_pagamento: group.payment.forma_pagamento, valor: fromCents(openCents), parcelas: rows.length, a_prazo: true }] : [];
       }),
       primeiro_vencimento: pending.map(p => p.data_vencimento).sort()[0] || installmentDate(dateText(new Date()),1),
       parcelas_quitadas: snapshot.parcelas.filter(p => p.status === 'PAGA').map(({id,valor,data_pagamento}) => ({id,valor,data_pagamento})),
@@ -97,7 +100,7 @@ export class CreditOrderService {
       const before = this.snapshot(venda_id);
       if (hash(before) !== versao || previous) throw new Error('O pedido ou suas parcelas foram alterados. Reabra a edição antes de salvar.');
       const groups = this.paymentGroups(before);
-      const received = toCents(before.venda.total_liquido) - sum(before.parcelas.filter(p => ['PENDENTE','ATRASADA'].includes(p.status)));
+      const received = toCents(before.venda.total_liquido) - sumRemaining(before.parcelas.filter(p => ['PENDENTE','ATRASADA'].includes(p.status)));
       const old = new Map();
       for (const item of before.itens) {
         if (old.has(item.produto_id)) throw new Error('Este pedido possui itens históricos duplicados e precisa de revisão.');
@@ -145,8 +148,17 @@ export class CreditOrderService {
         const p = group.payment;
         if (!group.a_prazo) continue;
         const paid = group.parcelas.filter(row => row.status === 'PAGA');
+        const partial = group.parcelas.filter(row => ['PENDENTE','ATRASADA'].includes(row.status) && toCents(row.valor_pago || 0) > 0);
         for (const row of paid) this.db.prepare('UPDATE parcelas_credito SET venda_pagamento_id=? WHERE id=?').run(p.id,row.id);
-        if (paid.length) this.db.prepare('UPDATE venda_pagamentos SET valor=?,a_prazo=1 WHERE id=?').run(fromCents(sum(paid)),p.id);
+        let settledCents = sum(paid);
+        for (const row of partial) {
+          const partialCents = toCents(row.valor_pago);
+          settledCents += partialCents;
+          this.db.prepare("INSERT INTO parcelas_credito(venda_id,cliente_id,numero_parcela,total_parcelas,valor,valor_pago,data_vencimento,status,data_pagamento,usuario_baixa_id,venda_pagamento_id) VALUES(?,?,?,?,?,?,?,'PAGA',COALESCE(?,CURRENT_TIMESTAMP),?,?)").run(
+            venda_id, before.venda.cliente_id, row.numero_parcela, row.total_parcelas, fromCents(partialCents), fromCents(partialCents), row.data_vencimento, row.data_pagamento, row.usuario_baixa_id, p.id
+          );
+        }
+        if (settledCents > 0) this.db.prepare('UPDATE venda_pagamentos SET valor=?,a_prazo=1 WHERE id=?').run(fromCents(settledCents),p.id);
         else this.db.prepare('DELETE FROM venda_pagamentos WHERE id=?').run(p.id);
       }
       for (const row of rows) {

@@ -736,7 +736,16 @@
 
         tbody._isApplyingSort = true;
         const fragment = document.createDocumentFragment();
-        sortedRows.forEach(tr => fragment.appendChild(tr));
+        sortedRows.forEach(tr => {
+          fragment.appendChild(tr);
+          const groupKey = tr.dataset.groupRowKey;
+          if (groupKey) {
+            const detailRow = Array.from(tbody.children).find(
+              row => row.dataset && row.dataset.detailFor === groupKey
+            );
+            if (detailRow) fragment.appendChild(detailRow);
+          }
+        });
         tbody.appendChild(fragment);
 
         setTimeout(() => {
@@ -1129,6 +1138,11 @@
 
       if (id === 'clienteDetalhePanel' && typeof closeClienteDetalhe === 'function') {
         closeClienteDetalhe();
+        return true;
+      }
+
+      if (id === 'receberAvulsoModal' && typeof closeReceberAvulsoModal === 'function') {
+        closeReceberAvulsoModal();
         return true;
       }
 

@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS parcelas_credito (
     numero_parcela INTEGER NOT NULL,
     total_parcelas INTEGER NOT NULL,
     valor REAL NOT NULL CHECK (valor > 0),
+    valor_pago REAL NOT NULL DEFAULT 0.0 CHECK (valor_pago >= 0),
     data_vencimento DATE NOT NULL,
     status TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE', 'PAGA', 'ATRASADA', 'CANCELADA')),
     data_pagamento DATETIME,
@@ -166,6 +167,33 @@ CREATE TABLE IF NOT EXISTS parcelas_credito (
     FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
     FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT,
     FOREIGN KEY (usuario_baixa_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+-- 11.1. RECEBIMENTOS DO CREDIÁRIO (Pagamentos avulsos e baixas agrupadas)
+CREATE TABLE IF NOT EXISTS crediario_pagamentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER NOT NULL,
+    usuario_id INTEGER,
+    valor_total REAL NOT NULL CHECK (valor_total > 0),
+    forma_pagamento TEXT CHECK (forma_pagamento IS NULL OR forma_pagamento IN ('DINHEIRO', 'PIX', 'CARTAO_DEBITO', 'CARTAO_CREDITO')),
+    observacao TEXT,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+-- 11.2. ALOCAÇÃO DOS RECEBIMENTOS POR PARCELA
+CREATE TABLE IF NOT EXISTS crediario_pagamento_alocacoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pagamento_id INTEGER NOT NULL,
+    parcela_id INTEGER NOT NULL,
+    valor_aplicado REAL NOT NULL CHECK (valor_aplicado > 0),
+    saldo_parcela_antes REAL NOT NULL CHECK (saldo_parcela_antes >= 0),
+    saldo_parcela_depois REAL NOT NULL CHECK (saldo_parcela_depois >= 0),
+    quitou_parcela INTEGER NOT NULL DEFAULT 0 CHECK (quitou_parcela IN (0, 1)),
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pagamento_id) REFERENCES crediario_pagamentos(id) ON DELETE CASCADE,
+    FOREIGN KEY (parcela_id) REFERENCES parcelas_credito(id) ON DELETE RESTRICT
 );
 
 -- 12. AUDITORIA DE AÇÕES CRÍTICAS E DIAGNÓSTICO DO SISTEMA
@@ -212,6 +240,9 @@ CREATE INDEX IF NOT EXISTS idx_venda_pagamentos_venda ON venda_pagamentos(venda_
 CREATE INDEX IF NOT EXISTS idx_parcelas_credito_cliente ON parcelas_credito(cliente_id, status);
 CREATE INDEX IF NOT EXISTS idx_parcelas_credito_venda ON parcelas_credito(venda_id);
 CREATE INDEX IF NOT EXISTS idx_parcelas_credito_vencimento ON parcelas_credito(data_vencimento, status);
+CREATE INDEX IF NOT EXISTS idx_crediario_pagamentos_cliente ON crediario_pagamentos(cliente_id, criado_em);
+CREATE INDEX IF NOT EXISTS idx_crediario_alocacoes_pagamento ON crediario_pagamento_alocacoes(pagamento_id);
+CREATE INDEX IF NOT EXISTS idx_crediario_alocacoes_parcela ON crediario_pagamento_alocacoes(parcela_id);
 
 CREATE INDEX IF NOT EXISTS idx_promocoes_busca ON promocoes(ativo, tipo_alvo, alvo_id);
 

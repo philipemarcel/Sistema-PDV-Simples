@@ -95,7 +95,10 @@ contextBridge.exposeInMainWorld('api', {
   deactivateCliente: (id, token) => ipcRenderer.invoke('clientes:deactivate', id, token),
   getHistoricoCliente: (dados, token) => ipcRenderer.invoke('clientes:historico', dados, token),
   getParcelasCliente: (dados, token) => ipcRenderer.invoke('clientes:parcelas', dados, token),
+  getRecebimentosCrediarioCliente: (dados, token) => ipcRenderer.invoke('clientes:crediario-pagamentos', dados, token),
   pagarParcela: (dados, token) => ipcRenderer.invoke('parcelas:pagar', dados, token),
+  pagarParcelasLote: (dados, token) => ipcRenderer.invoke('parcelas:pagar-lote', dados, token),
+  receberValorAvulsoCrediario: (dados, token) => ipcRenderer.invoke('crediario:receber-avulso', dados, token),
   atualizarParcelasVencidas: (token) => ipcRenderer.invoke('parcelas:atualizar-vencidas', token),
   getLembretesVencimento: (params, token) => ipcRenderer.invoke('clientes:lembretes-vencimento', params, token),
 

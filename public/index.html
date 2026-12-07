@@ -4489,25 +4489,66 @@
       </div>
 
       <!-- Sub-aba Parcelas -->
-      <div id="subTabParcelas" class="hidden"
-        style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 52vh; overflow-y: auto;">
-        <table class="modern-table" style="margin: 0;">
-          <thead
-            style="position: sticky; top: 0; z-index: 5; background: #faf6f2; border-bottom: 1.5px solid var(--border-color);">
-            <tr>
-              <th style="width: 60px;">#</th>
-              <th>Venda</th>
-              <th style="text-align: center;">Parcela</th>
-              <th style="text-align: right;">Valor</th>
-              <th>Vencimento</th>
-              <th style="text-align: center;">Status</th>
-              <th style="text-align: right;">Ação</th>
-            </tr>
-          </thead>
-          <tbody id="parcelasClienteBody">
-            <!-- Dinâmico -->
-          </tbody>
-        </table>
+      <div id="subTabParcelas" class="hidden">
+        <!-- Barra de resumo e recebimento avulso -->
+        <div class="parcelas-toolbar">
+          <div class="parcelas-toolbar-summary">
+            <span class="parcelas-summary-pill">
+              <span>Saldo em aberto:</span>
+              <strong id="parcelasResumoSaldo" class="tabular-font">R$ 0,00</strong>
+            </span>
+            <span class="parcelas-summary-pill muted" id="parcelasResumoQtd">0 vencimentos</span>
+          </div>
+          <div class="parcelas-toolbar-actions">
+            <button type="button" id="btnToggleRecebimentosAvulso" class="btn-action-secondary"
+              onclick="toggleHistoricoRecebimentosCliente()"
+              style="padding: 7px 12px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px;">
+              <svg class="ui-icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>Recebimentos (<span id="countRecebimentosCliente">0</span>)</span>
+            </button>
+            <button type="button" id="btnOpenReceberAvulso" class="btn-action-primary"
+              onclick="openReceberAvulsoModal(clienteAtualId)"
+              style="padding: 7px 14px; font-size: 12.5px; background: var(--action-green); border-color: var(--action-green); display: inline-flex; align-items: center; gap: 6px;">
+              <svg class="ui-icon" viewBox="0 0 24 24">
+                <rect width="20" height="12" x="2" y="6" rx="2" />
+                <circle cx="12" cy="12" r="2.5" />
+                <path d="M6 12h.01M18 12h.01" />
+              </svg>
+              <span>Receber Valor Avulso</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Histórico recolhível de recebimentos do crediário -->
+        <div id="clienteRecebimentosPanel" class="recebimentos-history-panel hidden">
+          <div class="recebimentos-history-header">
+            <strong>Histórico de Recebimentos do Crediário</strong>
+            <button type="button" class="btn-table-action" onclick="toggleHistoricoRecebimentosCliente(false)" style="padding: 3px 8px; font-size: 11.5px;">Ocultar</button>
+          </div>
+          <div id="clienteRecebimentosList" class="recebimentos-history-list"></div>
+        </div>
+
+        <div
+          style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 46vh; overflow-y: auto;">
+          <table class="modern-table" style="margin: 0;">
+            <thead
+              style="position: sticky; top: 0; z-index: 5; background: #faf6f2; border-bottom: 1.5px solid var(--border-color);">
+              <tr>
+                <th>Vencimento</th>
+                <th>Parcela(s) / Origem</th>
+                <th style="text-align: right;">Valor</th>
+                <th style="text-align: center;">Status</th>
+                <th style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="parcelasClienteBody">
+              <!-- Dinâmico -->
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Footer -->
@@ -4516,6 +4557,100 @@
           Fechar
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RECEBER VALOR AVULSO DO CREDIÁRIO -->
+  <div id="receberAvulsoModal" class="modal-backdrop hidden" style="z-index: 1080;">
+    <div class="modal-box" style="max-width: 680px; width: 95%; max-height: 90vh; padding: 26px; display: flex; flex-direction: column;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 44px; height: 44px; border-radius: 12px; background: var(--action-green-light); color: var(--action-green); border: 1px solid var(--action-green-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg class="ui-icon" style="width: 22px; height: 22px;" viewBox="0 0 24 24">
+              <rect width="20" height="12" x="2" y="6" rx="2" />
+              <circle cx="12" cy="12" r="2.5" />
+              <path d="M6 12h.01M18 12h.01" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title" id="avulsoModalTitle" style="margin-bottom: 0; font-size: 19px;">Receber Valor Avulso</h3>
+            <p class="modal-subtitle" id="avulsoModalSubtitle" style="margin-bottom: 0; margin-top: 3px; font-size: 12.5px;">Abata ou quite parcelas em aberto; valores maiores descontam automaticamente nas parcelas seguintes.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-action-secondary" onclick="closeReceberAvulsoModal()" style="padding: 6px 12px; font-size: 12.5px;">
+          <svg class="ui-icon" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg> Fechar
+        </button>
+      </div>
+
+      <div id="receberAvulsoAlert" class="hidden" style="margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: var(--danger-red-light); border: 1px solid var(--danger-red-border); color: var(--danger-red); font-size: 12.5px; font-weight: 600;"></div>
+
+      <div class="avulso-kpi-grid">
+        <div class="avulso-kpi-card">
+          <span class="avulso-kpi-label">Saldo Devedor Atual</span>
+          <strong id="avulsoSaldoAtual" class="avulso-kpi-val tabular-font" style="color: var(--danger-red);">R$ 0,00</strong>
+        </div>
+        <div class="avulso-kpi-card">
+          <span class="avulso-kpi-label">Valor a Receber</span>
+          <strong id="avulsoValorInformado" class="avulso-kpi-val tabular-font" style="color: var(--action-green);">R$ 0,00</strong>
+        </div>
+        <div class="avulso-kpi-card">
+          <span class="avulso-kpi-label">Saldo Após Recebimento</span>
+          <strong id="avulsoSaldoRestante" class="avulso-kpi-val tabular-font">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <form id="receberAvulsoForm" onsubmit="submitReceberAvulso(event)" style="display: flex; flex-direction: column; gap: 14px; overflow-y: auto; padding-right: 2px;">
+        <div class="avulso-form-row">
+          <div style="flex: 1.2;">
+            <label for="avulsoValorInput" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Valor recebido (R$) *</label>
+            <input type="number" id="avulsoValorInput" class="form-input tabular-font" step="0.01" min="0.01" placeholder="0,00" required
+              oninput="updateReceberAvulsoPreview()" style="font-size: 16px; font-weight: 800; padding: 9px 12px;" />
+            <div class="avulso-quick-fills" id="avulsoQuickFills"></div>
+          </div>
+          <div style="flex: 1;">
+            <label for="avulsoFormaPagamento" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Forma de pagamento (opcional)</label>
+            <select id="avulsoFormaPagamento" class="form-input" style="padding: 10px 12px;">
+              <option value="">Não informar</option>
+              <option value="DINHEIRO">Dinheiro</option>
+              <option value="PIX">PIX</option>
+              <option value="CARTAO_DEBITO">Cartão de Débito</option>
+              <option value="CARTAO_CREDITO">Cartão de Crédito</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="avulsoOrdemContainer" class="hidden">
+          <label for="avulsoDataInicialSelect" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Ordem de abatimento</label>
+          <select id="avulsoDataInicialSelect" class="form-input" onchange="updateReceberAvulsoPreview()" style="padding: 8px 12px; font-size: 12.5px;"></select>
+        </div>
+
+        <div>
+          <label for="avulsoObservacaoInput" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Observação (opcional)</label>
+          <input type="text" id="avulsoObservacaoInput" class="form-input" maxlength="250" placeholder="Ex.: Pagamento parcial no balcão, adiantamento..." style="padding: 8px 12px; font-size: 13px;" />
+        </div>
+
+        <!-- Prévia em tempo real da distribuição nas parcelas -->
+        <div class="avulso-preview-card">
+          <div class="avulso-preview-header">
+            <strong>Simulação de Abatimento nas Parcelas</strong>
+            <span id="avulsoPreviewSummary" class="avulso-preview-summary">Informe o valor acima</span>
+          </div>
+          <div id="avulsoPreviewList" class="avulso-preview-list">
+            <div class="avulso-preview-empty">Digite um valor para ver quais parcelas serão quitadas ou descontadas.</div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
+          <button type="button" class="btn-action-secondary" onclick="closeReceberAvulsoModal()">Cancelar</button>
+          <button type="submit" id="btnConfirmarAvulso" class="btn-action-primary" disabled
+            style="background: var(--action-green); border-color: var(--action-green); display: inline-flex; align-items: center; gap: 6px;">
+            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg>
+            <span id="btnConfirmarAvulsoText">Confirmar Recebimento</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

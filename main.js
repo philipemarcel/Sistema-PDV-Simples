@@ -647,6 +647,7 @@ handleIpc('admin:usuarios:delete', async (event, { targetUserId }, token) => {
       db.prepare('UPDATE movimentacoes_estoque SET usuario_id = NULL WHERE usuario_id = ?').run(targetUserId);
       db.prepare('UPDATE devolucoes SET usuario_admin_id = NULL WHERE usuario_admin_id = ?').run(targetUserId);
       db.prepare('UPDATE parcelas_credito SET usuario_baixa_id = NULL WHERE usuario_baixa_id = ?').run(targetUserId);
+      db.prepare('UPDATE crediario_pagamentos SET usuario_id = NULL WHERE usuario_id = ?').run(targetUserId);
       db.prepare('UPDATE auditoria_logs SET usuario_id = NULL WHERE usuario_id = ?').run(targetUserId);
 
       // 3. Excluir literalmente o usuário
@@ -1057,7 +1058,19 @@ handleIpc('clientes:parcelas', async (event, { id, status }, token) => {
   try {
     requireAuth(token);
     const parcelas = clientService.getClientParcelas(id, { status });
-    return { sucesso: true, parcelas };
+    const parcelas_agrupadas = clientService.groupParcelasByDueDate(parcelas);
+    const recebimentos = clientService.getClientCrediarioPagamentos(id, { limit: 30 });
+    return { sucesso: true, parcelas, parcelas_agrupadas, recebimentos };
+  } catch (error) {
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('clientes:crediario-pagamentos', async (event, { id, limit }, token) => {
+  try {
+    requireAuth(token);
+    const recebimentos = clientService.getClientCrediarioPagamentos(id, { limit });
+    return { sucesso: true, recebimentos };
   } catch (error) {
     return ipcFailure(error);
   }
@@ -1073,13 +1086,40 @@ handleIpc('clientes:lembretes-vencimento', async (event, params, token) => {
   }
 });
 
-handleIpc('parcelas:pagar', async (event, { parcelaId }, token) => {
+handleIpc('parcelas:pagar', async (event, { parcelaId, forma_pagamento = null, observacao = null }, token) => {
   try {
     const user = requireAuth(token);
-    const resultado = clientService.payParcela(parcelaId, user.id);
+    const resultado = clientService.payParcela(parcelaId, user.id, { forma_pagamento, observacao });
     return { sucesso: true, ...resultado };
   } catch (error) {
 
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('parcelas:pagar-lote', async (event, { parcelaIds, forma_pagamento = null, observacao = null }, token) => {
+  try {
+    const user = requireAuth(token);
+    const resultado = clientService.payParcelasBatch(parcelaIds, user.id, { forma_pagamento, observacao });
+    return { sucesso: true, ...resultado };
+  } catch (error) {
+    return ipcFailure(error);
+  }
+});
+
+handleIpc('crediario:receber-avulso', async (event, dados, token) => {
+  try {
+    const user = requireAuth(token);
+    const resultado = clientService.receiveAvulsoPayment({
+      cliente_id: dados?.cliente_id,
+      valor: dados?.valor,
+      usuario_id: user.id,
+      forma_pagamento: dados?.forma_pagamento ?? null,
+      observacao: dados?.observacao ?? null,
+      data_vencimento_inicial: dados?.data_vencimento_inicial ?? null
+    });
+    return { sucesso: true, ...resultado };
+  } catch (error) {
     return ipcFailure(error);
   }
 });

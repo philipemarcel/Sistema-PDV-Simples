@@ -5,6 +5,119 @@
     let currentClientPage = 1;
     let clienteAtualId = null;
     let searchClientesTimer = null;
+    let avulsoModalState = null;
+    let avulsoSubmitting = false;
+
+    function formatBrlClient(val) {
+      return `R$ ${Number(val || 0).toFixed(2).replace('.', ',')}`;
+    }
+
+    function toCentsClient(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const text = String(value).trim().replace(',', '.');
+      if (!/^\d{1,9}(\.\d{0,2})?$/.test(text)) return null;
+      const [whole, decimal = ''] = text.split('.');
+      return Number(whole) * 100 + Number(decimal.padEnd(2, '0'));
+    }
+
+    function formatDateBrClient(isoDate) {
+      if (!isoDate) return '—';
+      const dateStr = String(isoDate).slice(0, 10);
+      return new Date(dateStr + 'T00:00:00').toLocaleDateString('pt-BR');
+    }
+
+    function formatFormaPagamentoClient(code) {
+      const map = {
+        DINHEIRO: 'Dinheiro',
+        PIX: 'PIX',
+        CARTAO_DEBITO: 'Cartão de Débito',
+        CARTAO_CREDITO: 'Cartão de Crédito'
+      };
+      return map[code] || '';
+    }
+
+    function toggleParcelaGroupDetail(detailKey, triggerBtn = null) {
+      const detailRow = document.querySelector(`tr[data-detail-for="${CSS.escape(detailKey)}"]`);
+      if (!detailRow) return;
+      const isHidden = detailRow.classList.toggle('hidden');
+      const expanded = !isHidden;
+      document.querySelectorAll(`[data-toggle-group="${CSS.escape(detailKey)}"]`).forEach(btn => {
+        btn.setAttribute('aria-expanded', String(expanded));
+      });
+      if (triggerBtn) {
+        triggerBtn.setAttribute('aria-expanded', String(expanded));
+      }
+    }
+    window.toggleParcelaGroupDetail = toggleParcelaGroupDetail;
+
+    function buildParcelasBreakdownHtml(parcelas, { allowIndividualPay = true } = {}) {
+      const rowsHtml = parcelas.map(p => {
+        const pid = p.parcela_id ?? p.id;
+        const orig = Number(p.valor_original ?? p.valor ?? 0);
+        const pago = Number(p.valor_pago ?? 0);
+        const rest = Number(p.valor_restante ?? (p.status === 'PAGA' || p.status === 'CANCELADA' ? 0 : orig));
+        const isOpen = p.status === 'PENDENTE' || p.status === 'ATRASADA';
+        let statusTag = '';
+        if (p.status === 'PAGA') {
+          statusTag = `<span class="badge-payment" style="color: var(--action-green); background: var(--action-green-light); border: 1px solid var(--action-green-border); font-size: 10.5px; padding: 2px 6px;">Paga</span>`;
+        } else if (p.status === 'CANCELADA') {
+          statusTag = `<span class="badge-payment" style="font-size: 10.5px; padding: 2px 6px;">Cancelada</span>`;
+        } else if (p.status === 'ATRASADA') {
+          statusTag = `<span class="badge-payment" style="color: var(--danger-red); background: var(--danger-red-light); border: 1px solid var(--danger-red-border); font-size: 10.5px; padding: 2px 6px;">Atrasada</span>`;
+        } else {
+          statusTag = `<span class="badge-payment" style="color: var(--accent-yellow); background: var(--accent-yellow-light); border: 1px solid var(--accent-yellow-border); font-size: 10.5px; padding: 2px 6px;">Pendente</span>`;
+        }
+
+        const vendaDataFmt = p.venda_data ? parseSqliteDate(p.venda_data).toLocaleDateString('pt-BR') : '';
+        return `
+          <tr>
+            <td class="tabular-font" style="font-weight: 700;">#${pid}</td>
+            <td>
+              <button type="button" class="btn-table-action" onclick="openSaleDetails(${p.venda_id})" style="padding: 2px 7px; font-size: 11.5px; font-weight: 700;" title="Ver detalhes da Venda #${p.venda_id}">
+                Venda #${p.venda_id}
+              </button>
+              ${vendaDataFmt ? `<span style="font-size: 11px; color: var(--text-muted); margin-left: 4px;">(${vendaDataFmt})</span>` : ''}
+            </td>
+            <td class="tabular-font" style="text-align: center; font-weight: 600;">${p.numero_parcela}/${p.total_parcelas}</td>
+            <td class="tabular-font" style="text-align: right;">${formatBrlClient(orig)}</td>
+            <td class="tabular-font" style="text-align: right; color: ${pago > 0 ? 'var(--action-green)' : 'var(--text-light)'}; font-weight: ${pago > 0 ? '700' : '400'};">${pago > 0 ? formatBrlClient(pago) : '—'}</td>
+            <td class="tabular-font" style="text-align: right; font-weight: 800; color: ${isOpen && p.status === 'ATRASADA' ? 'var(--danger-red)' : 'var(--text-main)'};">${isOpen ? formatBrlClient(rest) : 'R$ 0,00'}</td>
+            <td style="text-align: center;">${statusTag}</td>
+            <td style="text-align: right; white-space: nowrap;">
+              ${allowIndividualPay && isOpen
+                ? `<button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${pid})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 3px 8px; font-size: 11px;" title="Dar baixa somente nesta parcela">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> <span>Baixar esta</span>
+                  </button>`
+                : `<span style="font-size: 11px; color: var(--text-light);">${p.status === 'PAGA' ? 'Quitada' : '—'}</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="parcela-group-detail-box">
+          <div class="parcela-group-detail-title">
+            <span>Detalhamento das ${parcelas.length} parcelas agrupadas neste vencimento</span>
+            <span>Clique em uma venda para ver os itens comprados</span>
+          </div>
+          <table class="parcela-detail-subtable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Venda</th>
+                <th style="text-align: center;">Parcela</th>
+                <th style="text-align: right;">Original</th>
+                <th style="text-align: right;">Já Pago</th>
+                <th style="text-align: right;">Restante</th>
+                <th style="text-align: center;">Status</th>
+                <th style="text-align: right;">Ação Individual</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
 
     function searchClientesDebounced() {
       clearTimeout(searchClientesTimer);
@@ -99,7 +212,10 @@
             : `<span class="badge-payment" style="color: var(--action-green); background: var(--action-green-light); border: 1px solid var(--action-green-border); font-weight: 700; border-radius: var(--radius-pill); padding: 4px 10px;">${AppIcons.check} Quite</span>`}
           </td>
           <td style="text-align: right;">
-            <div style="display: inline-flex; gap: 6px; justify-content: flex-end;">
+            <div style="display: inline-flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
+              ${saldo > 0 ? `<button type="button" class="btn-table-action" onclick="openReceberAvulsoModal(${c.id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.28); background: var(--action-green-light); font-weight: 700;" title="Receber valor avulso do crediário">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg> <span>Receber</span>
+              </button>` : ''}
               <button class="btn-table-action" onclick="openClienteDetalhe(${c.id})" title="Ver histórico e parcelas">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg> <span>Histórico</span>
               </button>
@@ -200,10 +316,40 @@
         return;
       }
 
-      lembretes.forEach(l => {
+      lembretes.forEach((l, idx) => {
+        const parcelasGrupo = Array.isArray(l.parcelas) && l.parcelas.length > 0
+          ? l.parcelas
+          : [{
+              id: l.parcela_id,
+              parcela_id: l.parcela_id,
+              venda_id: l.venda_id,
+              numero_parcela: l.numero_parcela,
+              total_parcelas: l.total_parcelas,
+              valor: l.valor,
+              valor_original: l.valor_original ?? l.valor,
+              valor_pago: l.valor_pago ?? 0,
+              valor_restante: l.valor_restante ?? l.valor,
+              status: l.status,
+              venda_total: l.venda_total
+            }];
+        const qtdParcelas = parcelasGrupo.length;
+        const agrupada = qtdParcelas > 1;
+        const parcelaIds = Array.isArray(l.parcela_ids) && l.parcela_ids.length > 0
+          ? l.parcela_ids
+          : parcelasGrupo.map(p => p.parcela_id ?? p.id).filter(Boolean);
+        const vendaIds = Array.isArray(l.venda_ids) && l.venda_ids.length > 0
+          ? l.venda_ids
+          : [...new Set(parcelasGrupo.map(p => p.venda_id).filter(Boolean))];
+        const detailKey = `lembrete:${l.grupo_key || `${l.cliente_id}:${l.data_vencimento}:${idx}`}`;
+
         const tr = document.createElement('tr');
+        tr.dataset.groupRowKey = detailKey;
         const dias = l.dias_para_vencimento;
         const atrasada = l.status === 'ATRASADA' || dias < 0;
+        const valorRestante = Number(l.valor_restante ?? l.valor ?? 0);
+        const valorOriginal = Number(l.valor_original ?? valorRestante);
+        const valorPago = Number(l.valor_pago ?? 0);
+        const parcialmentePaga = Boolean(l.parcialmente_paga) || (valorPago > 0 && valorRestante > 0 && valorRestante < valorOriginal);
 
         let badgePrazo = '';
         if (atrasada) {
@@ -226,19 +372,42 @@
         }
 
         // Data vencimento formatada
-        const dtVenc = new Date(l.data_vencimento + 'T00:00:00');
-        const dtFormatada = dtVenc.toLocaleDateString('pt-BR');
+        const dtFormatada = formatDateBrClient(l.data_vencimento);
 
         // Telefone e WhatsApp
         const telFormatado = formatTelefoneDisplay(l.cliente_telefone);
         const cleanTel = l.cliente_telefone ? String(l.cliente_telefone).replace(/\D/g, '') : '';
-        const parcelaStr = `${l.numero_parcela}/${l.total_parcelas}`;
+        const vendasResumo = vendaIds.map(v => `#${v}`).join(', ');
+        const parcelaStr = agrupada
+          ? `${qtdParcelas} parcelas • Vendas ${vendasResumo}`
+          : `${l.numero_parcela}/${l.total_parcelas}`;
 
         const btnWhats = cleanTel.length >= 10
-          ? `<button type="button" class="btn-table-action" data-reminder="${escapeClienteHtml(JSON.stringify({tel:cleanTel,nome:l.cliente_nome,valor:l.valor,dataVenc:dtFormatada,parcelaStr,atrasada}))}" style="background: var(--action-green-light); color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); padding: 3px 8px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;" title="Enviar mensagem de cobrança no WhatsApp">
+          ? `<button type="button" class="btn-table-action" data-reminder="${escapeClienteHtml(JSON.stringify({tel:cleanTel,nome:l.cliente_nome,valor:valorRestante,dataVenc:dtFormatada,parcelaStr,atrasada,quantidadeParcelas:qtdParcelas}))}" style="background: var(--action-green-light); color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); padding: 3px 8px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;" title="Enviar mensagem de cobrança no WhatsApp">
                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span>Cobrar no WhatsApp</span>
              </button>`
           : '';
+
+        const parcelaColHtml = agrupada
+          ? `
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <strong style="font-size: 13px; color: var(--text-main);">${qtdParcelas} parcelas agrupadas</strong>
+              <span class="parcela-group-badge">${qtdParcelas}x</span>
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">Vendas ${vendasResumo}</div>
+            <button type="button" class="parcela-group-toggle-btn" data-toggle-group="${escapeClienteHtml(detailKey)}" aria-expanded="false" onclick="toggleParcelaGroupDetail(${escapeClienteHtml(JSON.stringify(detailKey))}, this)">
+              <svg class="ui-icon chevron-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              <span>Ver parcelas (${qtdParcelas})</span>
+            </button>
+          `
+          : `
+            <strong style="font-size: 13px; color: var(--text-main);">Parcela ${parcelaStr}</strong>
+            <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">Venda #${l.venda_id} (${l.venda_total ? formatBrlClient(l.venda_total) : '—'})</div>
+          `;
+
+        const darBaixaAction = agrupada
+          ? `confirmarPagarGrupoParcelas(${JSON.stringify(parcelaIds)}, ${valorRestante}, ${escapeClienteHtml(JSON.stringify(dtFormatada))})`
+          : `confirmarPagarParcela(${l.parcela_id})`;
 
         tr.innerHTML = `
           <td>
@@ -259,22 +428,26 @@
             </div>
             ${btnWhats}
           </td>
-          <td>
-            <strong style="font-size: 13px; color: var(--text-main);">Parcela ${parcelaStr}</strong>
-            <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">Venda #${l.venda_id} (R$ ${l.venda_total ? l.venda_total.toFixed(2).replace('.', ',') : '—'})</div>
-          </td>
+          <td>${parcelaColHtml}</td>
           <td style="font-size: 13px; font-weight: 600; color: ${atrasada ? 'var(--danger-red)' : 'var(--text-main)'}; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">
             ${dtFormatada}
           </td>
           <td>
-            ${badgePrazo}
+            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
+              ${badgePrazo}
+              ${parcialmentePaga ? `<span class="parcela-parcial-badge">Abatido ${formatBrlClient(valorPago)}</span>` : ''}
+            </div>
           </td>
           <td style="text-align: right; font-size: 14.5px; font-weight: 800; color: ${atrasada ? 'var(--danger-red)' : 'var(--text-main)'}; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">
-            R$ ${parseFloat(l.valor).toFixed(2).replace('.', ',')}
+            <div>${formatBrlClient(valorRestante)}</div>
+            ${parcialmentePaga ? `<div style="font-size: 11px; font-weight: 600; color: var(--text-muted);">de ${formatBrlClient(valorOriginal)}</div>` : ''}
           </td>
           <td style="text-align: right; white-space: nowrap;">
-            <button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${l.parcela_id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px; margin-right: 4px;" title="Confirmar recebimento e dar baixa">
+            <button type="button" class="btn-table-action" onclick="${darBaixaAction}" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px; margin-right: 4px;" title="${agrupada ? `Dar baixa nas ${qtdParcelas} parcelas deste vencimento` : 'Confirmar recebimento e dar baixa'}">
               <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> <span>Dar Baixa</span>
+            </button>
+            <button type="button" class="btn-table-action" onclick="openReceberAvulsoModal(${l.cliente_id}, { dataVencimentoInicial: '${escapeClienteHtml(l.data_vencimento)}' })" style="padding: 5px 8px; margin-right: 4px; color: var(--primary-rose-text); border-color: rgba(158, 82, 70, 0.25); background: var(--primary-rose-light); font-weight: 700;" title="Receber valor avulso / parcial do crediário">
+              <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg> <span>Avulso</span>
             </button>
             <button type="button" class="btn-table-action" onclick="openClienteDetalhe(${l.cliente_id})" style="padding: 5px 8px; color: var(--text-main);" title="Ver histórico completo do cliente">
               <svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg> <span>Histórico</span>
@@ -282,6 +455,14 @@
           </td>
         `;
         tbody.appendChild(tr);
+
+        if (agrupada) {
+          const detailTr = document.createElement('tr');
+          detailTr.className = 'parcela-group-detail-row hidden';
+          detailTr.dataset.detailFor = detailKey;
+          detailTr.innerHTML = `<td colspan="7">${buildParcelasBreakdownHtml(parcelasGrupo, { allowIndividualPay: true })}</td>`;
+          tbody.appendChild(detailTr);
+        }
       });
     }
 
@@ -293,10 +474,15 @@
       }
       const valorFmt = `R$ ${parseFloat(valor).toFixed(2).replace('.', ',')}`;
       const storeNomeMsg = getStoreNameForWhatsApp();
+      const isMultiple = typeof parcelaStr === 'string' && parcelaStr.includes('parcelas');
       if (atrasada) {
-        texto = `Olá ${nome}! Tudo bem? Constatamos aqui na ${storeNomeMsg} que a sua parcela (${parcelaStr}) no valor de ${valorFmt} venceu em ${dataVenc} e segue em aberto. Caso precise de uma chave PIX ou suporte para regularização, por favor nos avise! Agradecemos desde já.`;
+        texto = isMultiple
+          ? `Olá ${nome}! Tudo bem? Constatamos aqui na ${storeNomeMsg} que suas parcelas (${parcelaStr}) no valor total de ${valorFmt} venceram em ${dataVenc} e seguem em aberto. Caso precise de uma chave PIX ou suporte para regularização, por favor nos avise! Agradecemos desde já.`
+          : `Olá ${nome}! Tudo bem? Constatamos aqui na ${storeNomeMsg} que a sua parcela (${parcelaStr}) no valor de ${valorFmt} venceu em ${dataVenc} e segue em aberto. Caso precise de uma chave PIX ou suporte para regularização, por favor nos avise! Agradecemos desde já.`;
       } else {
-        texto = `Olá ${nome}! Tudo bem? Passando para lembrar que a sua parcela (${parcelaStr}) da ${storeNomeMsg} no valor de ${valorFmt} tem vencimento em ${dataVenc}. Caso queira efetuar o pagamento via PIX ou tirar dúvidas, estamos à disposição!`;
+        texto = isMultiple
+          ? `Olá ${nome}! Tudo bem? Passando para lembrar que suas parcelas (${parcelaStr}) da ${storeNomeMsg} no valor total de ${valorFmt} têm vencimento em ${dataVenc}. Caso queira efetuar o pagamento via PIX ou tirar dúvidas, estamos à disposição!`
+          : `Olá ${nome}! Tudo bem? Passando para lembrar que a sua parcela (${parcelaStr}) da ${storeNomeMsg} no valor de ${valorFmt} tem vencimento em ${dataVenc}. Caso queira efetuar o pagamento via PIX ou tirar dúvidas, estamos à disposição!`;
       }
       const url = `https://wa.me/${clean}?text=${encodeURIComponent(texto)}`;
       window.open(url, '_blank');
@@ -360,20 +546,27 @@
       }
     });
 
-    async function openClienteDetalhe(id) {
+    async function refreshClienteDetalheHeader(id = clienteAtualId) {
+      if (!id) return null;
+      const token = authToken || localStorage.getItem('pdv_token');
+      const res = await window.api.getClienteById(id, token);
+      if (!res.sucesso) throw new Error(res.erro);
+      const c = res.cliente;
+      const cpfFmt = c.cpf ? `CPF: ${c.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')} • ` : '';
+      const telFmt = c.telefone ? `Tel: ${c.telefone} • ` : '';
+      const saldoFmt = c.saldo_devedor > 0 ? `Saldo Devedor: ${formatBrlClient(c.saldo_devedor)}` : 'Situação: Em dia';
+      document.getElementById('clienteDetalheTitulo').textContent = `Cliente: ${c.nome}`;
+      document.getElementById('clienteDetalheSubtitle').textContent = `${c.apelido ? '@' + c.apelido + ' • ' : ''}${cpfFmt}${telFmt}${saldoFmt}`;
+      return c;
+    }
+
+    async function openClienteDetalhe(id, initialTab = 'historico') {
       clienteAtualId = id;
       try {
-        const token = localStorage.getItem('pdv_token');
-        const res = await window.api.getClienteById(id, token);
-        if (!res.sucesso) throw new Error(res.erro);
-        const c = res.cliente;
-        const cpfFmt = c.cpf ? `CPF: ${c.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')} • ` : '';
-        const telFmt = c.telefone ? `Tel: ${c.telefone} • ` : '';
-        const saldoFmt = c.saldo_devedor > 0 ? `Saldo Devedor: R$ ${c.saldo_devedor.toFixed(2).replace('.', ',')}` : 'Situação: Em dia';
-        document.getElementById('clienteDetalheTitulo').textContent = `Cliente: ${c.nome}`;
-        document.getElementById('clienteDetalheSubtitle').textContent = `${c.apelido ? '@' + c.apelido + ' • ' : ''}${cpfFmt}${telFmt}${saldoFmt}`;
+        await refreshClienteDetalheHeader(id);
+        document.getElementById('clienteRecebimentosPanel')?.classList.add('hidden');
         document.getElementById('clienteDetalhePanel').classList.remove('hidden');
-        showClienteSubTab('historico');
+        await showClienteSubTab(initialTab);
       } catch (err) {
         showAlert('dashAlert', 'Erro ao carregar dados do cliente: ' + err.message);
       }
@@ -437,23 +630,152 @@
       }
     }
 
+    function groupParcelasFallback(parcelas) {
+      const map = new Map();
+      (parcelas || []).forEach(p => {
+        const isOpen = p.status === 'PENDENTE' || p.status === 'ATRASADA';
+        const bucket = isOpen ? 'ABERTA' : p.status;
+        const key = `${p.cliente_id ?? ''}:${p.data_vencimento}:${bucket}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            grupo_key: key,
+            bucket,
+            data_vencimento: p.data_vencimento,
+            parcelas: []
+          });
+        }
+        map.get(key).parcelas.push(p);
+      });
+      const order = { ABERTA: 0, PAGA: 1, CANCELADA: 2 };
+      return Array.from(map.values()).map(g => {
+        const items = g.parcelas;
+        const sumOrig = items.reduce((s, i) => s + Math.round(Number(i.valor_original ?? i.valor ?? 0) * 100), 0) / 100;
+        const sumPago = items.reduce((s, i) => s + Math.round(Number(i.valor_pago ?? 0) * 100), 0) / 100;
+        const sumRest = items.reduce((s, i) => s + Math.round(Number(i.valor_restante ?? (g.bucket === 'ABERTA' ? i.valor : 0)) * 100), 0) / 100;
+        const status = g.bucket === 'ABERTA' ? (items.some(i => i.status === 'ATRASADA') ? 'ATRASADA' : 'PENDENTE') : g.bucket;
+        return {
+          grupo_key: g.grupo_key,
+          bucket: g.bucket,
+          data_vencimento: g.data_vencimento,
+          status,
+          agrupada: items.length > 1,
+          quantidade_parcelas: items.length,
+          parcela_ids: items.map(i => i.id),
+          venda_ids: [...new Set(items.map(i => i.venda_id))],
+          valor_original: sumOrig,
+          valor_pago: sumPago,
+          valor_restante: sumRest,
+          valor: g.bucket === 'ABERTA' ? sumRest : sumOrig,
+          parcialmente_paga: g.bucket === 'ABERTA' && sumPago > 0 && sumRest > 0,
+          parcelas: items
+        };
+      }).sort((a, b) => {
+        const bo = (order[a.bucket] ?? 9) - (order[b.bucket] ?? 9);
+        if (bo !== 0) return bo;
+        return a.bucket === 'ABERTA'
+          ? String(a.data_vencimento).localeCompare(String(b.data_vencimento))
+          : String(b.data_vencimento).localeCompare(String(a.data_vencimento));
+      });
+    }
+
+    function toggleHistoricoRecebimentosCliente(forceState = null) {
+      const panel = document.getElementById('clienteRecebimentosPanel');
+      if (!panel) return;
+      if (forceState === true) panel.classList.remove('hidden');
+      else if (forceState === false) panel.classList.add('hidden');
+      else panel.classList.toggle('hidden');
+    }
+    window.toggleHistoricoRecebimentosCliente = toggleHistoricoRecebimentosCliente;
+
+    function renderHistoricoRecebimentosCliente(recebimentos = []) {
+      const countEl = document.getElementById('countRecebimentosCliente');
+      if (countEl) countEl.textContent = String(recebimentos.length);
+      const listEl = document.getElementById('clienteRecebimentosList');
+      if (!listEl) return;
+      if (!recebimentos.length) {
+        listEl.innerHTML = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;">Nenhum recebimento registrado ainda.</div>';
+        return;
+      }
+      listEl.innerHTML = recebimentos.map(rec => {
+        const dt = rec.criado_em ? parseSqliteDate(rec.criado_em).toLocaleString('pt-BR') : '—';
+        const forma = formatFormaPagamentoClient(rec.forma_pagamento);
+        const alocacoesHtml = (rec.alocacoes || []).map(a => {
+          const venc = formatDateBrClient(a.data_vencimento);
+          const acao = a.quitou ? 'Quitada' : `Abatida (restou ${formatBrlClient(a.saldo_parcela_depois)})`;
+          return `<span style="display:inline-block; margin-right: 8px; font-size: 11px; color: var(--text-muted);">• Venda #${a.venda_id} (${a.numero_parcela}/${a.total_parcelas}, venc. ${venc}): <strong style="color: var(--action-green);">${formatBrlClient(a.valor_aplicado)}</strong> — ${acao}</span>`;
+        }).join('');
+        return `
+          <div class="recebimento-history-item">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div>
+                <strong class="tabular-font" style="color: var(--action-green); font-size: 13px;">${formatBrlClient(rec.valor_total)}</strong>
+                ${forma ? `<span class="badge-category" style="margin-left: 6px; font-size: 10.5px;">${escapeClienteHtml(forma)}</span>` : ''}
+                ${rec.observacao ? `<span style="margin-left: 6px; color: var(--text-main); font-weight: 600;">${escapeClienteHtml(rec.observacao)}</span>` : ''}
+              </div>
+              <span class="tabular-font" style="font-size: 11px; color: var(--text-muted);">${dt} • ${escapeClienteHtml(rec.operador_nome || 'Operador')}</span>
+            </div>
+            ${alocacoesHtml ? `<div style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 2px;">${alocacoesHtml}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
     async function loadParcelasCliente() {
       if (!clienteAtualId) return;
       try {
-        const token = localStorage.getItem('pdv_token');
+        const token = authToken || localStorage.getItem('pdv_token');
         const res = await window.api.getParcelasCliente({ id: clienteAtualId, status: null }, token);
         const tbody = document.getElementById('parcelasClienteBody');
-        if (!res.sucesso || !res.parcelas?.length) {
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--text-muted); padding: 16px;">Nenhuma parcela em aberto.</td></tr>';
+        const grupos = Array.isArray(res?.parcelas_agrupadas)
+          ? res.parcelas_agrupadas
+          : groupParcelasFallback(res?.parcelas || []);
+        const recebimentos = res?.recebimentos || [];
+
+        renderHistoricoRecebimentosCliente(recebimentos);
+
+        const openGroups = grupos.filter(g => g.bucket === 'ABERTA');
+        const totalOpenCents = openGroups.reduce((acc, g) => acc + Math.round(Number(g.valor_restante ?? g.valor ?? 0) * 100), 0);
+        const totalOpenParcelas = openGroups.reduce((acc, g) => acc + (g.quantidade_parcelas || 1), 0);
+
+        const saldoEl = document.getElementById('parcelasResumoSaldo');
+        if (saldoEl) {
+          saldoEl.textContent = formatBrlClient(totalOpenCents / 100);
+          saldoEl.style.color = totalOpenCents > 0 ? 'var(--danger-red)' : 'var(--action-green)';
+        }
+        const qtdEl = document.getElementById('parcelasResumoQtd');
+        if (qtdEl) {
+          if (openGroups.length === 0) {
+            qtdEl.textContent = 'Nenhuma pendência em aberto';
+          } else if (totalOpenParcelas > openGroups.length) {
+            qtdEl.textContent = `${openGroups.length} vencimento${openGroups.length > 1 ? 's' : ''} (${totalOpenParcelas} parcelas em aberto)`;
+          } else {
+            qtdEl.textContent = `${openGroups.length} parcela${openGroups.length > 1 ? 's' : ''} em aberto`;
+          }
+        }
+        const btnAvulso = document.getElementById('btnOpenReceberAvulso');
+        if (btnAvulso) {
+          btnAvulso.disabled = totalOpenCents <= 0;
+          btnAvulso.style.opacity = totalOpenCents <= 0 ? '0.5' : '1';
+        }
+
+        if (!res.sucesso || !grupos.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted); padding: 18px;">Nenhuma parcela registrada para este cliente.</td></tr>';
           return;
         }
         tbody.innerHTML = '';
-        res.parcelas.forEach(p => {
-          const vencimento = new Date(p.data_vencimento + 'T00:00:00').toLocaleDateString('pt-BR');
-          const atrasada = p.status === 'ATRASADA';
-          const cancelada = p.status === 'CANCELADA';
-          const paga = p.status === 'PAGA';
-          const tr = document.createElement('tr');
+
+        grupos.forEach((g, idx) => {
+          const vencimento = formatDateBrClient(g.data_vencimento);
+          const atrasada = g.status === 'ATRASADA';
+          const cancelada = g.status === 'CANCELADA';
+          const paga = g.status === 'PAGA';
+          const aberta = !paga && !cancelada;
+          const agrupada = g.quantidade_parcelas > 1;
+          const detailKey = `cliente:${g.grupo_key || `${g.data_vencimento}:${g.status}:${idx}`}`;
+          const valorExibido = aberta ? Number(g.valor_restante ?? g.valor ?? 0) : Number(g.valor_original ?? g.valor ?? 0);
+          const valorOrig = Number(g.valor_original ?? valorExibido);
+          const valorPago = Number(g.valor_pago ?? 0);
+          const parcial = aberta && Boolean(g.parcialmente_paga);
 
           let statusBadge = '';
           if (cancelada) {
@@ -466,39 +788,383 @@
             statusBadge = `<span class="badge-payment" style="color: var(--accent-yellow); background: var(--accent-yellow-light); border: 1px solid var(--accent-yellow-border); font-weight: 700; border-radius: var(--radius-pill); padding: 3px 8px;">Pendente</span>`;
           }
 
+          const vendasResumo = (g.venda_ids || []).map(v => `#${v}`).join(', ');
+          const singleParcela = g.parcelas[0];
+
+          const origemHtml = agrupada
+            ? `
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <strong style="color: var(--text-main);">${g.quantidade_parcelas} parcelas agrupadas</strong>
+                <span class="parcela-group-badge">Mesmo vencimento</span>
+              </div>
+              <div class="tabular-font" style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Vendas ${vendasResumo}</div>
+              <button type="button" class="parcela-group-toggle-btn" data-toggle-group="${escapeClienteHtml(detailKey)}" aria-expanded="false" onclick="toggleParcelaGroupDetail(${escapeClienteHtml(JSON.stringify(detailKey))}, this)">
+                <svg class="ui-icon chevron-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                <span>Ver parcelas (${g.quantidade_parcelas})</span>
+              </button>
+            `
+            : `
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn-table-action" onclick="openSaleDetails(${singleParcela.venda_id})" style="padding: 2px 7px; font-size: 12px; font-weight: 700;" title="Ver detalhes da Venda #${singleParcela.venda_id}">
+                  Venda #${singleParcela.venda_id}
+                </button>
+                <span class="tabular-font" style="font-size: 12.5px; font-weight: 600; color: var(--text-main);">Parcela ${singleParcela.numero_parcela}/${singleParcela.total_parcelas}</span>
+                <span class="tabular-font" style="font-size: 11px; color: var(--text-muted);">#${singleParcela.id}</span>
+              </div>
+            `;
+
+          const acoesHtml = aberta
+            ? (agrupada
+                ? `<div style="display: inline-flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
+                    <button type="button" class="btn-table-action" onclick="confirmarPagarGrupoParcelas(${JSON.stringify(g.parcela_ids)}, ${valorExibido}, ${escapeClienteHtml(JSON.stringify(vencimento))})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px;" title="Dar baixa em todas as ${g.quantidade_parcelas} parcelas deste vencimento">
+                      <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> <span>Dar Baixa (${g.quantidade_parcelas})</span>
+                    </button>
+                  </div>`
+                : `<button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${singleParcela.id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px;" title="Confirmar recebimento e dar baixa">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> <span>Dar Baixa</span>
+                  </button>`)
+            : `<span style="color: var(--text-light); font-size: 12px; font-weight: 600;">${cancelada ? 'Cancelada' : 'Baixada'}</span>`;
+
+          const tr = document.createElement('tr');
+          tr.dataset.groupRowKey = detailKey;
           tr.innerHTML = `
-            <td class="tabular-font" style="font-weight: 700;">#${p.id}</td>
-            <td class="tabular-font">Venda #${p.venda_id}</td>
-            <td class="tabular-font" style="text-align: center;">${p.numero_parcela}/${p.total_parcelas}</td>
-            <td class="tabular-font" style="text-align: right; font-weight: 800; color: ${atrasada ? 'var(--danger-red)' : 'var(--text-main)'};">R$ ${p.valor.toFixed(2).replace('.', ',')}</td>
-            <td class="tabular-font" style="color: ${atrasada ? 'var(--danger-red)' : 'inherit'}; font-weight: ${atrasada ? '700' : '400'};">${vencimento}</td>
-            <td style="text-align: center;">${statusBadge}</td>
-            <td style="text-align: right;">
-              ${!paga && !cancelada ? `<button type="button" class="btn-table-action" onclick="confirmarPagarParcela(${p.id})" style="color: var(--action-green); border-color: rgba(43, 130, 91, 0.25); background: var(--action-green-light); font-weight: 700; padding: 5px 10px;" title="Confirmar recebimento e dar baixa">
-                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> <span>Dar Baixa</span>
-              </button>` : '<span style="color: var(--text-light); font-size: 12px; font-weight: 600;">Baixada</span>'}
+            <td class="tabular-font" style="color: ${atrasada ? 'var(--danger-red)' : 'var(--text-main)'}; font-weight: ${atrasada ? '800' : '700'}; white-space: nowrap;">${vencimento}</td>
+            <td>${origemHtml}</td>
+            <td class="tabular-font" style="text-align: right; font-weight: 800; color: ${atrasada ? 'var(--danger-red)' : 'var(--text-main)'}; white-space: nowrap;">
+              <div>${formatBrlClient(valorExibido)}</div>
+              ${parcial ? `<div style="font-size: 11px; font-weight: 600; color: var(--text-muted);">de ${formatBrlClient(valorOrig)} (-${formatBrlClient(valorPago)})</div>` : ''}
             </td>
+            <td style="text-align: center;">
+              <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 3px;">
+                ${statusBadge}
+                ${parcial ? `<span class="parcela-parcial-badge">Abatido parcialmente</span>` : ''}
+              </div>
+            </td>
+            <td style="text-align: right; white-space: nowrap;">${acoesHtml}</td>
           `;
           tbody.appendChild(tr);
+
+          if (agrupada) {
+            const detailTr = document.createElement('tr');
+            detailTr.className = 'parcela-group-detail-row hidden';
+            detailTr.dataset.detailFor = detailKey;
+            detailTr.innerHTML = `<td colspan="5">${buildParcelasBreakdownHtml(g.parcelas, { allowIndividualPay: aberta })}</td>`;
+            tbody.appendChild(detailTr);
+          }
         });
       } catch (err) {
         console.error('Erro ao carregar parcelas:', err.message);
       }
     }
 
+    async function refreshAllCrediarioViews() {
+      if (clienteAtualId) {
+        await refreshClienteDetalheHeader(clienteAtualId).catch(() => { });
+        await loadParcelasCliente().catch(() => { });
+      }
+      await loadClientes(currentClientPage).catch(() => { });
+      if (typeof loadLembretesVencimento === 'function') loadLembretesVencimento();
+      if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics(true).catch(() => { });
+    }
+
     function confirmarPagarParcela(parcelaId) {
       showConfirmModal('Confirmar o recebimento e dar baixa nesta parcela?', AppIcons.check, async () => {
         try {
-          const token = localStorage.getItem('pdv_token');
+          const token = authToken || localStorage.getItem('pdv_token');
           const res = await window.api.pagarParcela({ parcelaId }, token);
           if (!res.sucesso) throw new Error(res.erro);
           showAlert('dashAlert', 'Parcela baixada com sucesso!', true);
-          await loadParcelasCliente();
-          await loadClientes();
-          if (typeof loadLembretesVencimento === 'function') loadLembretesVencimento();
-          if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics(true).catch(() => { });
+          await refreshAllCrediarioViews();
         } catch (err) {
           showAlert('dashAlert', 'Erro ao dar baixa: ' + err.message);
         }
       }, 'Confirmar Pagamento', 'btn-modal-confirm');
     }
+
+    function confirmarPagarGrupoParcelas(parcelaIds, totalValor, dataVencFmt) {
+      const ids = Array.isArray(parcelaIds) ? parcelaIds : [];
+      if (!ids.length) return;
+      const msg = `Confirmar o recebimento das ${ids.length} parcelas agrupadas com vencimento em ${dataVencFmt}, no valor total de ${formatBrlClient(totalValor)}?`;
+      showConfirmModal(msg, AppIcons.check, async () => {
+        try {
+          const token = authToken || localStorage.getItem('pdv_token');
+          const res = await window.api.pagarParcelasLote({ parcelaIds: ids }, token);
+          if (!res.sucesso) throw new Error(res.erro);
+          showAlert('dashAlert', res.mensagem || `${ids.length} parcelas baixadas com sucesso!`, true);
+          await refreshAllCrediarioViews();
+        } catch (err) {
+          showAlert('dashAlert', 'Erro ao dar baixa agrupada: ' + err.message);
+        }
+      }, 'Confirmar Baixa Agrupada', 'btn-modal-confirm');
+    }
+    window.confirmarPagarGrupoParcelas = confirmarPagarGrupoParcelas;
+
+    // ==========================================
+    // RECEBIMENTO AVULSO DO CREDIÁRIO
+    // ==========================================
+    async function openReceberAvulsoModal(clienteId, { dataVencimentoInicial = null } = {}) {
+      if (!clienteId) return;
+      try {
+        const token = authToken || localStorage.getItem('pdv_token');
+        const [cliRes, parcRes] = await Promise.all([
+          window.api.getClienteById(clienteId, token),
+          window.api.getParcelasCliente({ id: clienteId, status: null }, token)
+        ]);
+        if (!cliRes?.sucesso || !cliRes.cliente) throw new Error(cliRes?.erro || 'Cliente não encontrado.');
+        if (!parcRes?.sucesso) throw new Error(parcRes?.erro || 'Erro ao carregar parcelas.');
+
+        const cliente = cliRes.cliente;
+        const openParcelas = (parcRes.parcelas || [])
+          .filter(p => (p.status === 'PENDENTE' || p.status === 'ATRASADA') && Number(p.valor_restante ?? p.valor ?? 0) > 0)
+          .map(p => ({
+            ...p,
+            valor_orig_cents: Math.round(Number(p.valor_original ?? p.valor ?? 0) * 100),
+            valor_pago_cents: Math.round(Number(p.valor_pago ?? 0) * 100),
+            restante_cents: Math.round(Number(p.valor_restante ?? p.valor ?? 0) * 100)
+          }))
+          .sort((a, b) => String(a.data_vencimento).localeCompare(String(b.data_vencimento)) || a.id - b.id);
+
+        if (!openParcelas.length) {
+          showToast('Este cliente não possui parcelas em aberto no crediário.', 'info');
+          return;
+        }
+
+        const saldoTotalCents = openParcelas.reduce((acc, p) => acc + p.restante_cents, 0);
+        const gruposAbertos = (parcRes.parcelas_agrupadas || groupParcelasFallback(openParcelas)).filter(g => g.bucket === 'ABERTA');
+
+        avulsoModalState = {
+          cliente,
+          openParcelas,
+          gruposAbertos,
+          saldoTotalCents
+        };
+
+        document.getElementById('avulsoModalTitle').textContent = `Receber Valor Avulso — ${cliente.nome}`;
+        document.getElementById('avulsoModalSubtitle').textContent = `${openParcelas.length} parcela(s) em aberto em ${gruposAbertos.length} vencimento(s). Valores maiores descontam automaticamente nas parcelas seguintes.`;
+        document.getElementById('avulsoSaldoAtual').textContent = formatBrlClient(saldoTotalCents / 100);
+
+        const alertEl = document.getElementById('receberAvulsoAlert');
+        if (alertEl) { alertEl.textContent = ''; alertEl.classList.add('hidden'); }
+
+        const valorInput = document.getElementById('avulsoValorInput');
+        valorInput.value = '';
+        valorInput.max = (saldoTotalCents / 100).toFixed(2);
+        document.getElementById('avulsoFormaPagamento').value = '';
+        document.getElementById('avulsoObservacaoInput').value = '';
+
+        // Seletor opcional de vencimento inicial (exibido quando há mais de 1 vencimento)
+        const ordemContainer = document.getElementById('avulsoOrdemContainer');
+        const ordemSelect = document.getElementById('avulsoDataInicialSelect');
+        if (gruposAbertos.length > 1) {
+          ordemSelect.innerHTML = `<option value="">A partir do vencimento mais antigo (${formatDateBrClient(gruposAbertos[0].data_vencimento)}) — Padrão</option>` +
+            gruposAbertos.slice(1).map(g =>
+              `<option value="${escapeClienteHtml(g.data_vencimento)}">A partir de ${formatDateBrClient(g.data_vencimento)} (${formatBrlClient(g.valor_restante)})</option>`
+            ).join('');
+          if (dataVencimentoInicial && gruposAbertos.some(g => g.data_vencimento === dataVencimentoInicial) && dataVencimentoInicial !== gruposAbertos[0].data_vencimento) {
+            ordemSelect.value = dataVencimentoInicial;
+          } else {
+            ordemSelect.value = '';
+          }
+          ordemContainer.classList.remove('hidden');
+        } else {
+          ordemSelect.innerHTML = '<option value="">Padrão</option>';
+          ordemSelect.value = '';
+          ordemContainer.classList.add('hidden');
+        }
+
+        // Botões rápidos de preenchimento
+        const quickFillsEl = document.getElementById('avulsoQuickFills');
+        const firstGroup = gruposAbertos[0];
+        const firstGroupVal = Number(firstGroup?.valor_restante ?? firstGroup?.valor ?? 0);
+        const buttonsHtml = [];
+        if (firstGroup && Math.round(firstGroupVal * 100) < saldoTotalCents) {
+          buttonsHtml.push(`<button type="button" class="avulso-quick-btn" onclick="setAvulsoValorRapido(${firstGroupVal.toFixed(2)})">Próximo vencimento (${formatBrlClient(firstGroupVal)})</button>`);
+        }
+        buttonsHtml.push(`<button type="button" class="avulso-quick-btn" onclick="setAvulsoValorRapido(${(saldoTotalCents / 100).toFixed(2)})">Quitar tudo (${formatBrlClient(saldoTotalCents / 100)})</button>`);
+        quickFillsEl.innerHTML = buttonsHtml.join('');
+
+        updateReceberAvulsoPreview();
+        document.getElementById('receberAvulsoModal').classList.remove('hidden');
+        setTimeout(() => valorInput.focus(), 40);
+      } catch (err) {
+        showAlert('dashAlert', 'Erro ao abrir recebimento avulso: ' + err.message);
+      }
+    }
+    window.openReceberAvulsoModal = openReceberAvulsoModal;
+
+    function setAvulsoValorRapido(valorNum) {
+      const input = document.getElementById('avulsoValorInput');
+      if (!input) return;
+      input.value = Number(valorNum).toFixed(2);
+      updateReceberAvulsoPreview();
+      input.focus();
+    }
+    window.setAvulsoValorRapido = setAvulsoValorRapido;
+
+    function closeReceberAvulsoModal() {
+      if (avulsoSubmitting) return;
+      avulsoModalState = null;
+      closeModal('receberAvulsoModal');
+    }
+    window.closeReceberAvulsoModal = closeReceberAvulsoModal;
+
+    function updateReceberAvulsoPreview() {
+      const state = avulsoModalState;
+      const input = document.getElementById('avulsoValorInput');
+      const alertEl = document.getElementById('receberAvulsoAlert');
+      const btnConfirm = document.getElementById('btnConfirmarAvulso');
+      const valDisplay = document.getElementById('avulsoValorInformado');
+      const restDisplay = document.getElementById('avulsoSaldoRestante');
+      const summaryEl = document.getElementById('avulsoPreviewSummary');
+      const listEl = document.getElementById('avulsoPreviewList');
+      if (!state || !input) return;
+
+      const rawVal = input.value;
+      const valorCents = rawVal === '' ? 0 : toCentsClient(rawVal);
+
+      alertEl.textContent = '';
+      alertEl.classList.add('hidden');
+
+      if (valorCents === null || valorCents <= 0) {
+        valDisplay.textContent = formatBrlClient(0);
+        restDisplay.textContent = formatBrlClient(state.saldoTotalCents / 100);
+        restDisplay.style.color = 'var(--text-main)';
+        summaryEl.textContent = 'Informe o valor acima';
+        summaryEl.style.color = 'var(--text-muted)';
+        listEl.innerHTML = '<div class="avulso-preview-empty">Digite um valor para ver quais parcelas serão quitadas ou descontadas.</div>';
+        btnConfirm.disabled = true;
+        return;
+      }
+
+      if (valorCents > state.saldoTotalCents) {
+        valDisplay.textContent = formatBrlClient(valorCents / 100);
+        restDisplay.textContent = 'Excede saldo';
+        restDisplay.style.color = 'var(--danger-red)';
+        alertEl.textContent = `O valor informado (${formatBrlClient(valorCents / 100)}) excede o saldo devedor em aberto (${formatBrlClient(state.saldoTotalCents / 100)}).`;
+        alertEl.classList.remove('hidden');
+        summaryEl.textContent = 'Valor acima do saldo devedor';
+        summaryEl.style.color = 'var(--danger-red)';
+        listEl.innerHTML = '<div class="avulso-preview-empty" style="color: var(--danger-red);">Reduza o valor para no máximo o saldo em aberto do cliente.</div>';
+        btnConfirm.disabled = true;
+        return;
+      }
+
+      const saldoAposCents = state.saldoTotalCents - valorCents;
+      valDisplay.textContent = formatBrlClient(valorCents / 100);
+      restDisplay.textContent = saldoAposCents === 0 ? 'Quite (R$ 0,00)' : formatBrlClient(saldoAposCents / 100);
+      restDisplay.style.color = saldoAposCents === 0 ? 'var(--action-green)' : 'var(--text-main)';
+
+      const dataInicial = document.getElementById('avulsoDataInicialSelect')?.value || '';
+      const ordered = dataInicial
+        ? [
+            ...state.openParcelas.filter(p => p.data_vencimento >= dataInicial),
+            ...state.openParcelas.filter(p => p.data_vencimento < dataInicial)
+          ]
+        : state.openParcelas;
+
+      let remaining = valorCents;
+      const previewRows = [];
+      let quitadas = 0;
+      let abatidas = 0;
+
+      for (const p of ordered) {
+        if (remaining <= 0) break;
+        const aplicado = Math.min(remaining, p.restante_cents);
+        const depois = p.restante_cents - aplicado;
+        const quitou = depois === 0;
+        if (quitou) quitadas++;
+        else abatidas++;
+
+        previewRows.push({
+          parcela: p,
+          antes: p.restante_cents,
+          aplicado,
+          depois,
+          quitou
+        });
+        remaining -= aplicado;
+      }
+
+      const resumoPartes = [];
+      if (quitadas > 0) resumoPartes.push(`Quitará ${quitadas} parcela${quitadas > 1 ? 's' : ''}`);
+      if (abatidas > 0) resumoPartes.push(`abaterá ${abatidas} parcela${abatidas > 1 ? 's' : ''}`);
+      summaryEl.textContent = resumoPartes.join(' e ');
+      summaryEl.style.color = 'var(--action-green)';
+
+      listEl.innerHTML = previewRows.map(item => {
+        const p = item.parcela;
+        const venc = formatDateBrClient(p.data_vencimento);
+        const badge = item.quitou
+          ? `<span class="badge-payment" style="color: var(--action-green); background: var(--action-green-light); border: 1px solid var(--action-green-border); font-size: 10.5px; font-weight: 700; padding: 2px 7px;">Quitada</span>`
+          : `<span class="badge-payment" style="color: var(--accent-yellow); background: var(--accent-yellow-light); border: 1px solid var(--accent-yellow-border); font-size: 10.5px; font-weight: 700; padding: 2px 7px;">Restará ${formatBrlClient(item.depois / 100)}</span>`;
+        return `
+          <div class="avulso-preview-row">
+            <div>
+              <strong class="tabular-font" style="color: var(--text-main);">Venc. ${venc}</strong>
+              <span style="color: var(--text-muted); margin-left: 6px;">Venda #${p.venda_id} • Parcela ${p.numero_parcela}/${p.total_parcelas}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; white-space: nowrap;">
+              <span class="tabular-font" style="color: var(--text-muted); font-size: 11.5px;">Saldo ${formatBrlClient(item.antes / 100)}</span>
+              <strong class="tabular-font" style="color: var(--action-green);">- ${formatBrlClient(item.aplicado / 100)}</strong>
+              ${badge}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      btnConfirm.disabled = false;
+    }
+    window.updateReceberAvulsoPreview = updateReceberAvulsoPreview;
+
+    async function submitReceberAvulso(event) {
+      if (event) event.preventDefault();
+      if (!avulsoModalState || avulsoSubmitting) return;
+
+      const alertEl = document.getElementById('receberAvulsoAlert');
+      const btnConfirm = document.getElementById('btnConfirmarAvulso');
+      const btnText = document.getElementById('btnConfirmarAvulsoText');
+      const valorCents = toCentsClient(document.getElementById('avulsoValorInput').value);
+      if (valorCents === null || valorCents <= 0 || valorCents > avulsoModalState.saldoTotalCents) {
+        updateReceberAvulsoPreview();
+        return;
+      }
+
+      const formaPagamento = document.getElementById('avulsoFormaPagamento').value || null;
+      const observacao = document.getElementById('avulsoObservacaoInput').value.trim() || null;
+      const dataInicial = document.getElementById('avulsoDataInicialSelect')?.value || null;
+
+      avulsoSubmitting = true;
+      btnConfirm.disabled = true;
+      btnText.textContent = 'Registrando...';
+
+      try {
+        const token = authToken || localStorage.getItem('pdv_token');
+        const res = await window.api.receberValorAvulsoCrediario({
+          cliente_id: avulsoModalState.cliente.id,
+          valor: valorCents / 100,
+          forma_pagamento: formaPagamento,
+          observacao,
+          data_vencimento_inicial: dataInicial
+        }, token);
+        if (!res || !res.sucesso) {
+          throw new Error(res?.erro || 'Erro ao registrar recebimento avulso.');
+        }
+
+        avulsoSubmitting = false;
+        closeReceberAvulsoModal();
+        showToast(res.mensagem || 'Recebimento avulso registrado com sucesso!', 'success');
+        await refreshAllCrediarioViews();
+      } catch (err) {
+        if (alertEl) {
+          alertEl.textContent = err.message;
+          alertEl.classList.remove('hidden');
+        }
+      } finally {
+        avulsoSubmitting = false;
+        btnText.textContent = 'Confirmar Recebimento';
+        if (avulsoModalState) {
+          updateReceberAvulsoPreview();
+        }
+      }
+    }
+    window.submitReceberAvulso = submitReceberAvulso;

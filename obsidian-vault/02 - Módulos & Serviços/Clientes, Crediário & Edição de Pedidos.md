@@ -24,9 +24,11 @@ Arquivo principal: `src/services/clientService.js`.
 
 - **Validação Compartilhada de CPF**: Tanto o cadastro quanto a edição validam o formato e unicidade do CPF.
 - **Paginação e Indicadores Globais**: A listagem de clientes suporta navegação além de 50 registros, enquanto os KPIs de **Total de Clientes**, **Clientes Inadimplentes** e **Saldo Devedor Total** são calculados em consulta agregada sobre todo o banco (ignorando vendas estornadas e parcelas canceladas).
-- **Baixa de Parcelas e Lembretes WhatsApp**:
-  - Suporta baixa individual (`payInstallment`) ou múltipla em lote (`payMultipleInstallments`).
-  - Central de **Lembretes de Cobrança** identifica parcelas vencendo nos próximos 7 dias ou em atraso e gera link direto para WhatsApp com mensagem formatada.
+- **Baixa de Parcelas, Agrupamento por Vencimento e Lembretes WhatsApp**:
+  - **Agrupamento por Vencimento (`groupParcelasByDueDate` / `getUpcomingDueParcelas`)**: Parcelas distintas do mesmo cliente com a mesma `data_vencimento` são consolidadas em uma única entrada tanto na aba **Parcelas em Aberto** do cliente quanto na central de **Lembretes de Cobrança**, com botão expansível **Ver parcelas (N)** exibindo cada parcela individual (Venda, fração, valor original, abatido, saldo restante e baixa individual).
+  - **Baixa Individual e em Lote**: Suporta baixa individual (`payParcela`) ou baixa atômica de todas as parcelas agrupadas do mesmo vencimento (`payParcelasBatch`).
+  - **Recebimento de Valor Avulso (`receiveAvulsoPayment`)**: Permite receber qualquer valor parcial ou superior à parcela atual, gravando o abatimento em `parcelas_credito.valor_pago` e registrando rastreabilidade em `crediario_pagamentos` e `crediario_pagamento_alocacoes`. Valores maiores quitam a parcela atual e descontam automaticamente o excedente nas parcelas seguintes em ordem cronológica (com prévia em tempo real no modal `#receberAvulsoModal`).
+  - Central de **Lembretes de Cobrança** identifica vencimentos nos próximos 7 dias ou em atraso e gera link direto para WhatsApp com mensagem consolidada.
 
 ---
 

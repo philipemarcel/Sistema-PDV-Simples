@@ -7,8 +7,8 @@ tags:
   - moc
   - status
   - telemetria
-versao: "1.5.16"
-atualizado_em: "2026-12-01"
+versao: "1.6.0"
+atualizado_em: "2026-12-07"
 gerado_por: "scripts/sync_obsidian_vault.js"
 ---
 
@@ -21,15 +21,15 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 
 ---
 
-## 1. Indicadores Estruturais da Versão `v1.5.16`
+## 1. Indicadores Estruturais da Versão `v1.6.0`
 
 | Métrica do Projeto | Valor Atual | Fonte Verificada |
 | :--- | :---: | :--- |
-| **Versão Oficial do Sistema** | `v1.5.16` | `package.json` / `installer.iss` / `patch_installer.iss` |
+| **Versão Oficial do Sistema** | `v1.6.0` | `package.json` / `installer.iss` / `patch_installer.iss` |
 | **Serviços de Domínio (`src/services/`)** | **18** | `src/services/*.js` |
-| **Tabelas SQLite Mapeadas** | **16** | `src/db/schema.sql` + `patchService.js` |
-| **Canais IPC Expostos no Preload** | **89** | `preload.cjs` |
-| **Arquivos de Teste (`tests/*.test.js`)** | **26** | `tests/` |
+| **Tabelas SQLite Mapeadas** | **18** | `src/db/schema.sql` + `patchService.js` |
+| **Canais IPC Expostos no Preload** | **92** | `preload.cjs` |
+| **Arquivos de Teste (`tests/*.test.js`)** | **28** | `tests/` |
 | **Notas & Mapas no Cofre Obsidian** | **25** | `obsidian-vault/` |
 
 ---
@@ -57,7 +57,7 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 
 ---
 
-## 3. Tabelas SQLite Ativas (16)
+## 3. Tabelas SQLite Ativas (18)
 
 - `usuarios`
 - `categorias`
@@ -70,6 +70,8 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 - `clientes`
 - `venda_pagamentos`
 - `parcelas_credito`
+- `crediario_pagamentos`
+- `crediario_pagamento_alocacoes`
 - `auditoria_logs`
 - `configuracoes`
 - `venda_requisicoes`
@@ -78,11 +80,13 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 
 ---
 
-## 4. Suítes de Teste Automatizadas (26)
+## 4. Suítes de Teste Automatizadas (28)
 
 - `tests/application.test.js`
 - `tests/auth.test.js`
 - `tests/backup.test.js`
+- `tests/crediario_agrupamento_avulso.test.js`
+- `tests/crediario_ui.test.js`
 - `tests/credit_orders.test.js`
 - `tests/customization.test.js`
 - `tests/customization_preservation.test.js`

@@ -229,9 +229,12 @@
             const lembretes = lembretesRes.value.lembretes || [];
             const criticosCred = lembretes.filter(l => l.status === 'ATRASADA' || (typeof l.dias_para_vencimento === 'number' && l.dias_para_vencimento <= 0));
             const totalValorCred = criticosCred.reduce((acc, l) => acc + (Number(l.valor) || 0), 0);
+            const totalParcelasCriticas = criticosCred.reduce((acc, l) => acc + (Number(l.quantidade_parcelas) || 1), 0);
 
             if (criticosCred.length === 0) {
               radarCredDesc.innerHTML = 'Nenhuma parcela vencendo hoje ou atrasada. Crediário em dia!';
+            } else if (totalParcelasCriticas > criticosCred.length) {
+              radarCredDesc.innerHTML = `<strong>${criticosCred.length} vencimento${criticosCred.length > 1 ? 's' : ''}</strong> (${totalParcelasCriticas} parcelas) vencendo hoje ou em atraso (Total: <strong>R$ ${totalValorCred.toFixed(2).replace('.', ',')}</strong>).`;
             } else {
               radarCredDesc.innerHTML = `<strong>${criticosCred.length} parcela${criticosCred.length > 1 ? 's' : ''}</strong> vencendo hoje ou em atraso (Total: <strong>R$ ${totalValorCred.toFixed(2).replace('.', ',')}</strong>).`;
             }

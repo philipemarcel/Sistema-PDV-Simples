@@ -15,7 +15,7 @@ function applyMigrations(db) {
     ['itens_venda', [['desconto_base_centavos', 'INTEGER CHECK (desconto_base_centavos >= 0)'], ['quantidade_base_desconto', 'INTEGER CHECK (quantidade_base_desconto > 0)']]],
     ['venda_pagamentos', [['a_prazo', 'INTEGER CHECK (a_prazo IN (0, 1))']]],
     ['venda_edicoes', [['operador_nome', 'TEXT']]],
-    ['parcelas_credito', [['venda_pagamento_id', 'INTEGER REFERENCES venda_pagamentos(id) ON DELETE SET NULL'], ['substituida_edicao_id', 'INTEGER REFERENCES venda_edicoes(id)']]]
+    ['parcelas_credito', [['valor_pago', 'REAL NOT NULL DEFAULT 0.0 CHECK (valor_pago >= 0)'], ['venda_pagamento_id', 'INTEGER REFERENCES venda_pagamentos(id) ON DELETE SET NULL'], ['substituida_edicao_id', 'INTEGER REFERENCES venda_edicoes(id)']]]
   ]) {
     if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)) continue;
     const columns = db.pragma('table_info(' + table + ')');
@@ -458,4 +458,6 @@ function applyBusinessMigrations(db) {
     })();
   }
   db.exec(fs.readFileSync(path.resolve(__dirname, '../db/schema.sql'), 'utf8'));
+  // Garante coerência de valor_pago em parcelas já quitadas em versões anteriores.
+  db.exec("UPDATE parcelas_credito SET valor_pago = valor WHERE status = 'PAGA' AND COALESCE(valor_pago, 0) = 0");
 }
