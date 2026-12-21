@@ -26,6 +26,12 @@
     },
     {
       "type": "file",
+      "ctime": 1796648400000,
+      "path": "03 - Histórico de Versões & Changelog/Registro de Modificações, Pendências e Falhas.md",
+      "title": "Registro de Modificações, Pendências e Falhas"
+    },
+    {
+      "type": "file",
       "ctime": 1793880004000,
       "path": "05 - Mapa Visual (Canvas)/Arquitetura_Sistema_PDV.canvas",
       "title": "Mapa Visual da Arquitetura (Canvas)"

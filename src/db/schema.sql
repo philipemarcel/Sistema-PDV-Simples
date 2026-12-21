@@ -105,8 +105,34 @@ CREATE TABLE IF NOT EXISTS devolucoes (
     usuario_admin_id INTEGER,
     motivo TEXT NOT NULL,
     valor_estornado REAL NOT NULL CHECK (valor_estornado >= 0),
+    valor_divida_cancelada REAL NOT NULL DEFAULT 0.0 CHECK (valor_divida_cancelada >= 0),
+    valor_a_restituir REAL NOT NULL DEFAULT 0.0 CHECK (valor_a_restituir >= 0),
+    valor_restituido REAL NOT NULL DEFAULT 0.0 CHECK (valor_restituido >= 0),
+    status_restituicao TEXT NOT NULL DEFAULT 'DESCONHECIDA' CHECK (status_restituicao IN ('NAO_APLICAVEL', 'PENDENTE', 'PARCIAL', 'CONCLUIDA', 'DESCONHECIDA')),
+    origem TEXT NOT NULL DEFAULT 'HISTORICO_VENDAS',
+    composicao_json TEXT,
+    idempotency_key TEXT,
     criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
+    FOREIGN KEY (usuario_admin_id) REFERENCES usuarios(id) ON DELETE SET NULL
+);
+
+-- 7.1. CONFIRMAÇÕES DE RESTITUIÇÃO FINANCEIRA DE ESTORNOS
+CREATE TABLE IF NOT EXISTS devolucao_restituicoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    devolucao_id INTEGER NOT NULL,
+    venda_id INTEGER NOT NULL,
+    cliente_id INTEGER,
+    usuario_admin_id INTEGER,
+    valor REAL NOT NULL CHECK (valor > 0),
+    forma_restituicao TEXT NOT NULL CHECK (forma_restituicao IN ('DINHEIRO', 'PIX', 'CARTAO_ESTORNO', 'TRANSFERENCIA')),
+    referencia TEXT,
+    observacao TEXT,
+    idempotency_key TEXT UNIQUE,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (devolucao_id) REFERENCES devolucoes(id) ON DELETE RESTRICT,
+    FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE SET NULL,
     FOREIGN KEY (usuario_admin_id) REFERENCES usuarios(id) ON DELETE SET NULL
 );
 
@@ -243,6 +269,11 @@ CREATE INDEX IF NOT EXISTS idx_parcelas_credito_vencimento ON parcelas_credito(d
 CREATE INDEX IF NOT EXISTS idx_crediario_pagamentos_cliente ON crediario_pagamentos(cliente_id, criado_em);
 CREATE INDEX IF NOT EXISTS idx_crediario_alocacoes_pagamento ON crediario_pagamento_alocacoes(pagamento_id);
 CREATE INDEX IF NOT EXISTS idx_crediario_alocacoes_parcela ON crediario_pagamento_alocacoes(parcela_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_devolucoes_idempotency_key ON devolucoes(idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_devolucoes_status_restituicao ON devolucoes(status_restituicao);
+CREATE INDEX IF NOT EXISTS idx_devolucao_restituicoes_devolucao ON devolucao_restituicoes(devolucao_id);
+CREATE INDEX IF NOT EXISTS idx_devolucao_restituicoes_venda ON devolucao_restituicoes(venda_id);
+CREATE INDEX IF NOT EXISTS idx_devolucao_restituicoes_cliente ON devolucao_restituicoes(cliente_id);
 
 CREATE INDEX IF NOT EXISTS idx_promocoes_busca ON promocoes(ativo, tipo_alvo, alvo_id);
 

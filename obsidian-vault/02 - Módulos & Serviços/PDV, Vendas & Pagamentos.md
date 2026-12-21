@@ -9,8 +9,8 @@ tags:
   - pdv
   - vendas
   - financeiro
-versao: "1.3.1"
-atualizado_em: "2026-11-05"
+versao: "1.6.1"
+atualizado_em: "2026-12-21"
 ---
 
 # PDV, Vendas & Pagamentos
@@ -21,7 +21,7 @@ atualizado_em: "2026-11-05"
 
 ## 1. Fluxo Transacional de Checkout (`SaleService.createSale`)
 
-Arquivo principal: `src/services/saleService.js` e `src/utils/money.js`.
+Arquivo principal: `src/services/saleService.js`, `src/utils/money.js`, `src/utils/search.js` (e módulos frontend `public/js/pos.js`, `public/js/checkout.js`).
 
 Toda venda é processada dentro de uma **transação única SQLite (`db.transaction`)**, garantindo atomicidade absoluta entre registro da venda, baixa de estoque, detalhamento de pagamentos e geração de parcelas.
 
@@ -48,16 +48,30 @@ Toda venda é processada dentro de uma **transação única SQLite (`db.transact
      - Pagamento em **Cartão (`CARTAO_CREDITO` / `CARTAO_DEBITO`)** → classifica automaticamente como `acrescimo_cartao`.
      - Pagamento em **Dinheiro / PIX / Crediário (`DINHEIRO`, `PIX`, `CREDITO_LOJA`)** → classifica automaticamente como `acrescimo_loja`.
      - Pagamento em **Múltiplos Meios (`MULTIPLO`)** → divide proporcionalmente o acréscimo em centavos entre `acrescimo_cartao` (fração paga em Cartão) e `acrescimo_loja` (fração paga em Dinheiro/PIX).
-6. **Pagamentos Mistos (`MULTIPLO`) e Crediário**:
+6. **Pagamentos Mistos (`MULTIPLO`), Exigência de Cliente e Crediário**:
    - A soma dos pagamentos em `venda_pagamentos` deve coincidir exatamente com `total_liquido` em centavos.
    - Em pagamentos mistos, pagamentos à vista (`DINHEIRO`, `PIX`) mantêm `parcelas = 1` e `a_prazo = 0`, sem herdar parcelamento de cartão.
    - Qualquer pagamento `CREDITO_LOJA` (inclusive em **1x / 30 dias**) exige `cliente_id` válido e gera parcelas na tabela `parcelas_credito` distribuindo centavos residuais na primeira/última parcela sem perder centavos.
+   - O canal `pdv:processar-venda` passa `exigir_cliente_parcelado = true` ao serviço. No checkout do PDV, vendas parceladas ou a prazo abrangidas pela regra exigem cliente vinculado.
+7. **Busca sem Acentos e Sincronização de Promoções (v1.5.14 – v1.5.16)**:
+   - A busca do PDV utiliza `NORM_TEXT` (`src/utils/search.js`) para corresponder termos com ou sem acentuação/caixa e ordenação dos mais recentes primeiro.
+   - Ao abrir a aba Frente de Caixa (`public/js/navigation.js` / `public/js/pos.js`), `fetchActivePromotions()` é sincronizado automaticamente exibindo badges e preços promocionais vigentes no catálogo.
 
 ---
 
-## 2. Estorno de Vendas (`SaleService.refundSale`)
+## 2. Estorno de Vendas e Restituição Financeira (`SaleService.previewRefund`, `refundSale` e `confirmRefundRestitution` — `v1.6.1`)
 
-- Exige autenticação administrativa (`ADMIN`) com confirmação de senha no processo principal.
-- Impede segundo estorno sobre venda já `ESTORNADA`.
-- Restaura o estoque de cada item gerando registro `ESTORNO` em `movimentacoes_estoque`.
-- Cancela automaticamente todas as parcelas pendentes/atrasadas vinculadas à venda em `parcelas_credito` (`status = 'CANCELADA'`), zerando imediatamente a dívida aberta do cliente.
+- Exige autenticação administrativa (`ADMIN`) com confirmação de senha (Sudo Mode) no processo principal, tanto para estornar quanto para confirmar a restituição financeira.
+- Suporta `idempotency_key` no estorno (`devolucoes.idempotency_key`) e na restituição (`devolucao_restituicoes.idempotency_key`), impedindo duplicação por reenvio ou duplo clique e rejeitando segundo estorno sobre venda já `ESTORNADA`.
+- **Decomposição Financeira Exata em Centavos (`C04` concluído)**:
+  - `valor_estornado` (comercial) = `valor_divida_cancelada` (saldo aberto em parcelas `PENDENTE`/`ATRASADA`) + `valor_a_restituir` (valores efetivamente recebidos à vista/cartão e em baixas do crediário).
+  - Em recebimentos avulsos compartilhados entre vendas, atribui apenas a fração alocada à venda estornada via `crediario_pagamento_alocacoes`; em pedidos editados no `CreditOrderService`, evita dupla contagem de abatimentos parciais.
+  - Cancela apenas parcelas em aberto (`PENDENTE`/`ATRASADA`), preservando o status `PAGA` das parcelas já quitadas para rastreabilidade histórica.
+  - Quando `valor_a_restituir = 0` (ex.: venda no crediário sem nenhuma parcela paga), marca `status_restituicao = 'NAO_APLICAVEL'` (sem saída de caixa).
+  - Quando `valor_a_restituir > 0`, permite deixar a restituição como `PENDENTE` ou confirmá-la no ato (`CONCLUIDA`/`PARCIAL`), com confirmação posterior integral ou parcial em `devolucao_restituicoes` (`DINHEIRO`, `PIX`, `CARTAO_ESTORNO`, `TRANSFERENCIA`).
+  - Registros legados de `devolucoes` preservam `valor_estornado` com `status_restituicao = 'DESCONHECIDA'` e `valor_restituido = 0`.
+- Restaura o estoque de cada item gerando registro `ESTORNO` em `movimentacoes_estoque` e sincroniza todas as telas (`syncAllViewsAfterRefund`) entre **Crediário do Cliente**, **Histórico de Vendas (Relatórios)**, **Comprovante da Venda**, **Estoque** e **Dashboard**.
+
+## 3. Pendências e novas funcionalidades
+
+As pendências atuais são confirmação do cliente (C01) e validade no checkout (C02); a separação entre dívida e restituição (C04) foi concluída na `v1.6.1`. Entre as novas funcionalidades estão entrada mais crediário (C07), controle de turno, troca e devolução parcial, comprovantes e retomada de venda (E01 a E04). [[Plano de Correção do PDV]]

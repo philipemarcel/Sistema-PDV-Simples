@@ -8,8 +8,8 @@ tags:
   - modulo
   - relatorios
   - financeiro
-versao: "1.2.5"
-atualizado_em: "2026-11-05"
+versao: "1.6.1"
+atualizado_em: "2026-12-21"
 ---
 
 # Relatórios Financeiros & Conciliação
@@ -20,7 +20,7 @@ atualizado_em: "2026-11-05"
 
 ## 1. Conciliação Matemática entre Cabeçalho, Tabelas e Gráficos (v1.2.1)
 
-Arquivos principais: `src/services/reportService.js` e `src/services/reportCalculations.js`.
+Arquivos principais: `src/services/reportService.js`, `src/services/reportCalculations.js` (e `public/js/reports.js`).
 
 Para garantir que **nenhum centavo divirja** entre os KPIs do topo, os modais analíticos, o ranking de produtos/categorias e os meios de pagamento, o sistema adota duas bases financeiras explicitamente separadas:
 
@@ -44,8 +44,13 @@ Para garantir que **nenhum centavo divirja** entre os KPIs do topo, os modais an
 
 ---
 
-## 3. Fuso Horário Local, Paginação Completa e Exportação CSV
+## 3. Fuso Horário Local, Busca sem Acentos, Janelas Inclusivas e Exportação CSV
 
-- **Fuso Horário Local Consistente**: Timestamps UTC gravados pelo SQLite (`YYYY-MM-DD HH:MM:SS`) são convertidos de forma uniforme tanto nos filtros de período (`hoje`, `semanal`, `mensal`, `personalizado`) quanto na exibição em tabelas, comprovantes e gráficos.
-- **Paginação Sem Truncamento**: O modal de detalhamento bruto carrega o período completo paginado em blocos de 50 registros, mantendo contadores globais exatos mesmo acima de 200 vendas.
+- **Fuso Horário Local Consistente e Janelas Inclusivas (v1.2.1 & v1.5.14)**: Timestamps UTC gravados pelo SQLite (`YYYY-MM-DD HH:MM:SS`) são convertidos de forma uniforme tanto nos filtros de período (`hoje`, `semanal`, `mensal`, `personalizado` com extremidades inclusivas) quanto na exibição em tabelas, comprovantes e gráficos.
+- **Busca Bidirecional sem Acentos (`NORM_TEXT`)**: Filtros textuais de relatórios aplicam normalização de acentos e caixa via `ensureSqliteNormText` (`src/utils/search.js`).
+- **Paginação Sem Truncamento e Expansão Contábil (v1.5.14)**: O modal de detalhamento bruto carrega o período completo paginado em blocos de 50 registros, mantendo contadores globais exatos mesmo acima de 200 vendas, com visão contábil ampliada de acréscimos/custos/meios de pagamento em `public/js/reports.js`.
 - **Exportação CSV Integral (UTF-8 com BOM)**: Tanto o CSV de Vendas (`exportSalesReportCsv`) quanto o CSV de Movimentações de Estoque (`exportStockMovementsCsv`) exportam 100% dos registros do período filtrado (sem o limite antigo de 100 linhas), prontos para abertura direta no Microsoft Excel.
+
+## 4. Pendências e novo relatório financeiro
+
+Na `v1.6.1` (C04 concluído), `ReportService.getSalesReport` e o Histórico de Vendas passaram a exibir `valor_divida_cancelada`, `valor_a_restituir`, `valor_restituido`, `total_pendente_restituicao` e `status_restituicao` com ação direta de **Restituir** sincronizada com o Crediário do Cliente. O total transacionado continua apurado pela data da venda e inclui o valor financiado no crediário (coluna `Total_Pago_Cliente_R$` no CSV). Seguem no plano a correção dos rótulos e datas do relatório atual (C05), a preservação do custo histórico no extrato de estoque (C06) e o novo relatório de entradas e saídas por data (E08). [[Plano de Correção do PDV]]

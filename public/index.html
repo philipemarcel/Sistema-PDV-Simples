@@ -952,11 +952,11 @@
                 <div class="bento-kpi-card interactive" onclick="openLembretesModal()"
                   title="Clique para abrir lembretes de cobrança">
                   <div class="kpi-info-wrap">
-                    <span class="kpi-label">Vencendo Próximo (7d) / Atrasadas</span>
+                    <span class="kpi-label">Vencendo (7d) / Atrasadas</span>
                     <div class="kpi-value" id="kpiVencendoProximo" style="color: var(--accent-yellow);">0</div>
-                    <div class="kpi-subtext" style="color: var(--accent-yellow); font-weight: 700;">
-                      <span id="kpiVencendoProximoValor">R$ 0,00 a receber</span>
-                      <span>• Ver Cobranças →</span>
+                    <div class="kpi-subtext" style="color: var(--accent-yellow); font-weight: 700; flex-wrap: wrap; row-gap: 2px;">
+                      <span id="kpiVencendoProximoValor" style="white-space: nowrap;">R$ 0,00 a receber</span>
+                      <span style="white-space: nowrap;">• Ver cobranças →</span>
                     </div>
                   </div>
                   <div class="kpi-icon-bubble ambar">
@@ -968,7 +968,7 @@
                 </div>
               </div>
 
-              <!-- Barra de Busca Boutique -->
+              <!-- Barra de Busca, Filtros Rápidos e Ordenação -->
               <div class="clientes-search-bar-wrap">
                 <div class="search-input-inner">
                   <span class="search-icon-pos">
@@ -987,22 +987,40 @@
                     </svg>
                   </button>
                 </div>
-                <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">
-                  Busca instantânea por cadastro
+                <div class="clientes-toolbar-controls">
+                  <div class="clientes-filter-pills" id="clientesFilterPills" role="group" aria-label="Filtrar clientes">
+                    <button type="button" class="cliente-filter-pill active" data-client-filter="todos" onclick="setClientesFilter('todos')">
+                      <span>Todos</span><span class="pill-count" id="countCliFilterTodos">0</span>
+                    </button>
+                    <button type="button" class="cliente-filter-pill" data-client-filter="devedores" onclick="setClientesFilter('devedores')">
+                      <span>Em aberto</span><span class="pill-count" id="countCliFilterDevedores">0</span>
+                    </button>
+                    <button type="button" class="cliente-filter-pill hidden" id="btnCliFilterRestituir" data-client-filter="restituir" onclick="setClientesFilter('restituir')">
+                      <span>A restituir</span><span class="pill-count" id="countCliFilterRestituir">0</span>
+                    </button>
+                    <button type="button" class="cliente-filter-pill" data-client-filter="quites" onclick="setClientesFilter('quites')">
+                      <span>Em dia</span><span class="pill-count" id="countCliFilterQuites">0</span>
+                    </button>
+                  </div>
+                  <select id="clientesSortSelect" class="cliente-sort-select" onchange="setClientesSort(this.value)" title="Ordenar clientes">
+                    <option value="recentes">Mais recentes</option>
+                    <option value="maior_saldo">Maior saldo</option>
+                    <option value="nome_az">Nome (A–Z)</option>
+                  </select>
                 </div>
               </div>
 
               <div
                 style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-                <table class="modern-table">
+                <table class="modern-table crediario-table">
                   <thead>
                     <tr>
                       <th>Cliente</th>
                       <th>CPF</th>
-                      <th>Contato & WhatsApp</th>
+                      <th>Contato</th>
                       <th style="text-align: center;">Compras</th>
-                      <th style="text-align: right;">Situação / Saldo</th>
-                      <th style="text-align: center;">Ações</th>
+                      <th style="text-align: right;">Saldo</th>
+                      <th style="text-align: right;">Ações</th>
                     </tr>
                   </thead>
                   <tbody id="clientesTableBody">
@@ -4317,27 +4335,27 @@
 
   <!-- MODAL: LEMBRETES DE VENCIMENTO PRÓXIMO & COBRANÇA -->
   <div id="cardLembretesVencimento" class="modal-backdrop hidden" style="z-index: 1020;">
-    <div class="modal-box" style="max-width: 1060px; width: 95%; max-height: 88vh; padding: 28px;">
+    <div class="modal-box" style="max-width: 1140px; width: 96%; max-height: 90vh; padding: 22px 24px;">
       <!-- Header -->
       <div
-        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color);">
-        <div style="display: flex; align-items: center; gap: 14px;">
+        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
+        <div style="display: flex; align-items: center; gap: 12px;">
           <div
-            style="width: 48px; height: 48px; border-radius: 12px; background: var(--accent-yellow-light); color: var(--accent-yellow); border: 1px solid var(--accent-yellow-border); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">
-            <svg class="ui-icon" style="width: 24px; height: 24px;" viewBox="0 0 24 24">
+            style="width: 44px; height: 44px; border-radius: 12px; background: var(--accent-yellow-light); color: var(--accent-yellow); border: 1px solid var(--accent-yellow-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg class="ui-icon" style="width: 22px; height: 22px;" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
           </div>
           <div>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <h3 class="modal-title" style="color: var(--text-main); margin-bottom: 0; font-size: 20px;">
+              <h3 class="modal-title" style="color: var(--text-main); margin-bottom: 0; font-size: 19px;">
                 Lembretes de Vencimento Próximo (Até 7 Dias)
               </h3>
               <span id="badgeLembretesCount"
                 style="background: var(--accent-yellow); color: #fff; font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 12px; font-family: 'JetBrains Mono', monospace;">0</span>
             </div>
-            <p class="modal-subtitle" style="margin-bottom: 0; margin-top: 4px; font-size: 13px;">
+            <p class="modal-subtitle" style="margin-bottom: 0; margin-top: 3px; font-size: 12.5px;">
               Controle preventivo de cobranças: clientes com parcelas a vencer nos próximos 7 dias ou em atraso.
             </p>
           </div>
@@ -4352,7 +4370,7 @@
 
       <!-- Filtros de lembretes -->
       <div
-        style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
+        style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <button type="button" id="btnFilterLembreteTodos" class="period-pill active"
             onclick="filtrarLembretesVencimento('todos')" style="font-size: 12px; padding: 6px 12px;">
@@ -4386,20 +4404,19 @@
         </button>
       </div>
 
-      <!-- Tabela com scroll horizontal se necessário -->
+      <!-- Tabela enxuta sem corte horizontal -->
       <div
-        style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 52vh; overflow-y: auto;">
-        <table class="modern-table" style="margin: 0;">
+        style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 62vh; overflow-y: auto;">
+        <table class="modern-table crediario-table" style="margin: 0;">
           <thead
             style="position: sticky; top: 0; z-index: 5; background: #faf6f2; border-bottom: 1.5px solid var(--border-color);">
             <tr>
               <th>Cliente</th>
-              <th>Contato & WhatsApp</th>
+              <th>Contato</th>
               <th>Parcela / Venda</th>
-              <th>Data Vencimento</th>
-              <th>Situação / Prazo</th>
+              <th>Vencimento & Prazo</th>
               <th style="text-align: right; color: var(--text-main);">Valor</th>
-              <th style="text-align: right;">Ações de Cobrança</th>
+              <th style="text-align: right;">Ações</th>
             </tr>
           </thead>
           <tbody id="lembretesTableBody">
@@ -4407,48 +4424,40 @@
           </tbody>
         </table>
       </div>
-
-      <!-- Footer -->
-      <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
-        <button type="button" class="btn-action-secondary" onclick="closeModal('cardLembretesVencimento')">
-          Fechar
-        </button>
-      </div>
     </div>
   </div>
 
   <!-- MODAL: HISTÓRICO E PARCELAS DO CLIENTE -->
   <div id="clienteDetalhePanel" class="modal-backdrop hidden" style="z-index: 1050;">
-    <div class="modal-box" style="max-width: 980px; width: 95%; max-height: 88vh; padding: 28px;">
+    <div class="modal-box" style="max-width: 1080px; width: 96%; max-height: 90vh; padding: 22px 24px;">
       <!-- Header -->
       <div
-        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color);">
-        <div style="display: flex; align-items: center; gap: 14px;">
+        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
+        <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
           <div
-            style="width: 48px; height: 48px; border-radius: 12px; background: var(--primary-rose-light); color: var(--primary-rose); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">
-            <svg class="ui-icon" viewBox="0 0 24 24">
+            style="width: 44px; height: 44px; border-radius: 12px; background: var(--primary-rose-light); color: var(--primary-rose); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg class="ui-icon" style="width: 22px; height: 22px;" viewBox="0 0 24 24">
               <circle cx="12" cy="8" r="5" />
               <path d="M20 21a8 8 0 0 0-16 0" />
             </svg>
           </div>
-          <div>
-            <h3 class="modal-title" id="clienteDetalheTitulo" style="margin-bottom: 0; font-size: 20px;">Detalhes do
+          <div style="min-width: 0; flex: 1;">
+            <h3 class="modal-title" id="clienteDetalheTitulo" style="margin-bottom: 0; font-size: 19px;">Detalhes do
               Cliente</h3>
-            <p class="modal-subtitle" id="clienteDetalheSubtitle"
-              style="margin-bottom: 0; margin-top: 4px; font-size: 13px;"></p>
+            <div class="cliente-detalhe-meta" id="clienteDetalheSubtitle"></div>
           </div>
         </div>
         <button type="button" class="btn-action-secondary" onclick="closeClienteDetalhe()"
-          style="padding: 6px 14px; font-size: 13px;">
+          style="padding: 6px 14px; font-size: 13px; flex-shrink: 0;">
           <svg class="ui-icon" viewBox="0 0 24 24">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg> Fechar
         </button>
       </div>
 
-      <!-- Sub-abas: Histórico / Parcelas -->
+      <!-- Sub-abas: Histórico / Crediário & Parcelas -->
       <div
-        style="display: flex; gap: 8px; margin-bottom: 18px; border-bottom: 2px solid var(--border-color); padding-bottom: 0;">
+        style="display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 2px solid var(--border-color); padding-bottom: 0;">
         <button id="tabHistoricoBtn" class="period-pill active" onclick="showClienteSubTab('historico')"
           style="border-radius: 8px 8px 0 0; border-bottom: none; font-size: 13px; padding: 8px 16px;">
           <svg class="ui-icon" viewBox="0 0 24 24">
@@ -4461,25 +4470,23 @@
           <svg class="ui-icon" viewBox="0 0 24 24">
             <rect width="20" height="14" x="2" y="5" rx="2" />
             <line x1="2" x2="22" y1="10" y2="10" />
-          </svg> Parcelas em Aberto
+          </svg> Crediário &amp; Parcelas <span id="tabParcelasCountBadge" class="tab-badge-count hidden">0</span>
         </button>
       </div>
 
-      <!-- Sub-aba Histórico -->
+      <!-- Sub-aba Histórico (6 colunas enxutas sem scroll horizontal) -->
       <div id="subTabHistorico"
-        style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 52vh; overflow-y: auto;">
-        <table class="modern-table" style="margin: 0;">
+        style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 62vh; overflow-y: auto;">
+        <table class="modern-table crediario-table" style="margin: 0;">
           <thead
             style="position: sticky; top: 0; z-index: 5; background: #faf6f2; border-bottom: 1.5px solid var(--border-color);">
             <tr>
-              <th style="width: 60px;">#</th>
+              <th style="width: 58px;">#</th>
               <th>Data</th>
               <th>Pagamento</th>
-              <th style="text-align: right;">Total Bruto</th>
-              <th style="text-align: right;">Descontos</th>
-              <th style="text-align: right;">Total Líquido</th>
+              <th style="text-align: right;">Valor</th>
               <th style="text-align: center;">Status</th>
-              <th style="text-align: center;">Ações</th>
+              <th style="text-align: right;">Ações</th>
             </tr>
           </thead>
           <tbody id="historicoClienteBody">
@@ -4532,8 +4539,8 @@
         </div>
 
         <div
-          style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 46vh; overflow-y: auto;">
-          <table class="modern-table" style="margin: 0;">
+          style="overflow-x: auto; width: 100%; border: 1.5px solid var(--border-color); border-radius: 12px; max-height: 54vh; overflow-y: auto;">
+          <table class="modern-table crediario-table" style="margin: 0;">
             <thead
               style="position: sticky; top: 0; z-index: 5; background: #faf6f2; border-bottom: 1.5px solid var(--border-color);">
               <tr>
@@ -4550,68 +4557,109 @@
           </table>
         </div>
       </div>
-
-      <!-- Footer -->
-      <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
-        <button type="button" class="btn-action-secondary" onclick="closeClienteDetalhe()">
-          Fechar
-        </button>
-      </div>
     </div>
   </div>
 
   <!-- MODAL: RECEBER VALOR AVULSO DO CREDIÁRIO -->
   <div id="receberAvulsoModal" class="modal-backdrop hidden" style="z-index: 1080;">
-    <div class="modal-box" style="max-width: 680px; width: 95%; max-height: 90vh; padding: 26px; display: flex; flex-direction: column;">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 44px; height: 44px; border-radius: 12px; background: var(--action-green-light); color: var(--action-green); border: 1px solid var(--action-green-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+    <div class="modal-box avulso-modal-box">
+      <!-- Cabeçalho -->
+      <div class="avulso-modal-header">
+        <div class="avulso-modal-title-group">
+          <div class="avulso-modal-icon">
             <svg class="ui-icon" style="width: 22px; height: 22px;" viewBox="0 0 24 24">
               <rect width="20" height="12" x="2" y="6" rx="2" />
               <circle cx="12" cy="12" r="2.5" />
               <path d="M6 12h.01M18 12h.01" />
             </svg>
           </div>
-          <div>
-            <h3 class="modal-title" id="avulsoModalTitle" style="margin-bottom: 0; font-size: 19px;">Receber Valor Avulso</h3>
-            <p class="modal-subtitle" id="avulsoModalSubtitle" style="margin-bottom: 0; margin-top: 3px; font-size: 12.5px;">Abata ou quite parcelas em aberto; valores maiores descontam automaticamente nas parcelas seguintes.</p>
+          <div style="min-width: 0;">
+            <h3 class="modal-title" id="avulsoModalTitle" style="margin-bottom: 0; font-size: 18.5px; line-height: 1.25;">Receber Valor Avulso</h3>
+            <p class="modal-subtitle" id="avulsoModalSubtitle" style="margin-bottom: 0; margin-top: 3px; font-size: 12.5px; line-height: 1.4;">Valores maiores quitam a parcela atual e descontam automaticamente nas seguintes.</p>
           </div>
         </div>
-        <button type="button" class="btn-action-secondary" onclick="closeReceberAvulsoModal()" style="padding: 6px 12px; font-size: 12.5px;">
+        <button type="button" class="avulso-close-btn" onclick="closeReceberAvulsoModal()" title="Fechar (Esc)" aria-label="Fechar modal">
           <svg class="ui-icon" viewBox="0 0 24 24">
             <path d="M18 6 6 18M6 6l12 12" />
-          </svg> Fechar
+          </svg>
         </button>
       </div>
 
-      <div id="receberAvulsoAlert" class="hidden" style="margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: var(--danger-red-light); border: 1px solid var(--danger-red-border); color: var(--danger-red); font-size: 12.5px; font-weight: 600;"></div>
+      <!-- Corpo rolável -->
+      <form id="receberAvulsoForm" class="avulso-modal-form" onsubmit="submitReceberAvulso(event)" novalidate>
+        <div class="avulso-modal-body">
+          <!-- KPIs + Barra de Progresso do Abatimento -->
+          <div class="avulso-summary-block">
+            <div class="avulso-kpi-grid">
+              <div class="avulso-kpi-card">
+                <span class="avulso-kpi-label">Saldo Devedor</span>
+                <strong id="avulsoSaldoAtual" class="avulso-kpi-val tabular-font" style="color: var(--danger-red);">R$ 0,00</strong>
+              </div>
+              <div class="avulso-kpi-card avulso-kpi-highlight">
+                <span class="avulso-kpi-label">Recebendo Agora</span>
+                <strong id="avulsoValorInformado" class="avulso-kpi-val tabular-font" style="color: var(--action-green);">R$ 0,00</strong>
+              </div>
+              <div class="avulso-kpi-card">
+                <span class="avulso-kpi-label">Saldo Restante</span>
+                <strong id="avulsoSaldoRestante" class="avulso-kpi-val tabular-font">R$ 0,00</strong>
+              </div>
+            </div>
+            <div class="avulso-progress-wrap" aria-hidden="true">
+              <div class="avulso-progress-track">
+                <div id="avulsoProgressBar" class="avulso-progress-fill" style="width: 0%;"></div>
+              </div>
+              <span id="avulsoProgressLabel" class="avulso-progress-label tabular-font">0% do saldo</span>
+            </div>
+          </div>
 
-      <div class="avulso-kpi-grid">
-        <div class="avulso-kpi-card">
-          <span class="avulso-kpi-label">Saldo Devedor Atual</span>
-          <strong id="avulsoSaldoAtual" class="avulso-kpi-val tabular-font" style="color: var(--danger-red);">R$ 0,00</strong>
-        </div>
-        <div class="avulso-kpi-card">
-          <span class="avulso-kpi-label">Valor a Receber</span>
-          <strong id="avulsoValorInformado" class="avulso-kpi-val tabular-font" style="color: var(--action-green);">R$ 0,00</strong>
-        </div>
-        <div class="avulso-kpi-card">
-          <span class="avulso-kpi-label">Saldo Após Recebimento</span>
-          <strong id="avulsoSaldoRestante" class="avulso-kpi-val tabular-font">R$ 0,00</strong>
-        </div>
-      </div>
+          <!-- Alerta contextual com ação de recuperação -->
+          <div id="receberAvulsoAlert" class="avulso-alert hidden" role="alert"></div>
 
-      <form id="receberAvulsoForm" onsubmit="submitReceberAvulso(event)" style="display: flex; flex-direction: column; gap: 14px; overflow-y: auto; padding-right: 2px;">
-        <div class="avulso-form-row">
-          <div style="flex: 1.2;">
-            <label for="avulsoValorInput" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Valor recebido (R$) *</label>
-            <input type="number" id="avulsoValorInput" class="form-input tabular-font" step="0.01" min="0.01" placeholder="0,00" required
-              oninput="updateReceberAvulsoPreview()" style="font-size: 16px; font-weight: 800; padding: 9px 12px;" />
+          <!-- Campo principal: Valor recebido (Hero Input) -->
+          <div class="avulso-field-group">
+            <div class="avulso-label-row">
+              <label for="avulsoValorInput" class="avulso-field-label">Valor recebido <span class="avulso-req">*</span></label>
+              <span class="avulso-field-hint">Digite qualquer valor parcial ou maior</span>
+            </div>
+            <div class="avulso-currency-input-wrap" id="avulsoCurrencyWrap">
+              <span class="avulso-currency-prefix tabular-font">R$</span>
+              <input type="number" id="avulsoValorInput" class="avulso-currency-input tabular-font"
+                step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" required
+                oninput="updateReceberAvulsoPreview()" />
+              <button type="button" id="avulsoValorClearBtn" class="avulso-input-clear hidden"
+                onclick="clearAvulsoValorInput()" title="Limpar valor" aria-label="Limpar valor">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
             <div class="avulso-quick-fills" id="avulsoQuickFills"></div>
           </div>
-          <div style="flex: 1;">
-            <label for="avulsoFormaPagamento" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Forma de pagamento (opcional)</label>
-            <select id="avulsoFormaPagamento" class="form-input" style="padding: 10px 12px;">
+
+          <!-- Forma de pagamento em 1 clique (Pills com ícones SVG) -->
+          <div class="avulso-field-group">
+            <div class="avulso-label-row">
+              <span class="avulso-field-label">Forma de pagamento <span class="avulso-opt">(opcional)</span></span>
+              <span class="avulso-field-hint" id="avulsoFormaHint">Toque para selecionar</span>
+            </div>
+            <div class="avulso-payment-pills" id="avulsoPaymentPills" role="group" aria-label="Forma de pagamento">
+              <button type="button" class="avulso-pay-pill" data-avulso-method="DINHEIRO" aria-pressed="false" onclick="toggleAvulsoFormaPagamento('DINHEIRO')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+                <span>Dinheiro</span>
+              </button>
+              <button type="button" class="avulso-pay-pill" data-avulso-method="PIX" aria-pressed="false" onclick="toggleAvulsoFormaPagamento('PIX')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 2 8 8-8 8-8-8 8-8z"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/></svg>
+                <span>PIX</span>
+              </button>
+              <button type="button" class="avulso-pay-pill" data-avulso-method="CARTAO_DEBITO" aria-pressed="false" onclick="toggleAvulsoFormaPagamento('CARTAO_DEBITO')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                <span>Débito</span>
+              </button>
+              <button type="button" class="avulso-pay-pill" data-avulso-method="CARTAO_CREDITO" aria-pressed="false" onclick="toggleAvulsoFormaPagamento('CARTAO_CREDITO')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 15h4"/></svg>
+                <span>Crédito</span>
+              </button>
+            </div>
+            <!-- Select sincronizado (mantém compatibilidade de formulário e automação) -->
+            <select id="avulsoFormaPagamento" class="hidden" onchange="syncAvulsoFormaPillsFromSelect()">
               <option value="">Não informar</option>
               <option value="DINHEIRO">Dinheiro</option>
               <option value="PIX">PIX</option>
@@ -4619,93 +4667,297 @@
               <option value="CARTAO_CREDITO">Cartão de Crédito</option>
             </select>
           </div>
-        </div>
 
-        <div id="avulsoOrdemContainer" class="hidden">
-          <label for="avulsoDataInicialSelect" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Ordem de abatimento</label>
-          <select id="avulsoDataInicialSelect" class="form-input" onchange="updateReceberAvulsoPreview()" style="padding: 8px 12px; font-size: 12.5px;"></select>
-        </div>
-
-        <div>
-          <label for="avulsoObservacaoInput" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">Observação (opcional)</label>
-          <input type="text" id="avulsoObservacaoInput" class="form-input" maxlength="250" placeholder="Ex.: Pagamento parcial no balcão, adiantamento..." style="padding: 8px 12px; font-size: 13px;" />
-        </div>
-
-        <!-- Prévia em tempo real da distribuição nas parcelas -->
-        <div class="avulso-preview-card">
-          <div class="avulso-preview-header">
-            <strong>Simulação de Abatimento nas Parcelas</strong>
-            <span id="avulsoPreviewSummary" class="avulso-preview-summary">Informe o valor acima</span>
+          <!-- Observação (100% largura, limpa e legível) -->
+          <div class="avulso-field-group">
+            <label for="avulsoObservacaoInput" class="avulso-field-label">Observação <span class="avulso-opt">(opcional)</span></label>
+            <input type="text" id="avulsoObservacaoInput" class="avulso-text-input" maxlength="250"
+              placeholder="Ex.: Pagamento parcial no balcão, adiantamento de parcelas..." />
           </div>
-          <div id="avulsoPreviewList" class="avulso-preview-list">
-            <div class="avulso-preview-empty">Digite um valor para ver quais parcelas serão quitadas ou descontadas.</div>
+
+          <!-- Ordem de abatimento (divulgação progressiva: recolhida por padrão) -->
+          <details id="avulsoOrdemContainer" class="avulso-advanced-details hidden">
+            <summary class="avulso-advanced-summary">
+              <span>Ordem de abatimento: <strong id="avulsoOrdemSummaryText">Mais antigas primeiro</strong></span>
+              <span class="avulso-advanced-toggle-label">Alterar</span>
+            </summary>
+            <div class="avulso-advanced-body">
+              <select id="avulsoDataInicialSelect" class="avulso-select-input" onchange="updateReceberAvulsoPreview()"></select>
+              <p class="avulso-advanced-note">Por padrão, o valor quita primeiro as parcelas vencidas ou mais próximas e desconta o excedente nas seguintes.</p>
+            </div>
+          </details>
+
+          <!-- Prévia em tempo real da distribuição nas parcelas -->
+          <div class="avulso-preview-card">
+            <div class="avulso-preview-header">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <svg class="ui-icon" style="width: 15px; height: 15px; color: var(--primary-rose-text);" viewBox="0 0 24 24">
+                  <path d="M3 3v18h18" />
+                  <path d="m19 9-5 5-4-4-3 3" />
+                </svg>
+                <strong>Simulação de Abatimento</strong>
+              </div>
+              <span id="avulsoPreviewSummary" class="avulso-preview-summary">Aguardando valor</span>
+            </div>
+            <div id="avulsoPreviewList" class="avulso-preview-list">
+              <div class="avulso-preview-empty">Digite um valor acima ou use um atalho para visualizar como ele será distribuído nas parcelas.</div>
+            </div>
           </div>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-color);">
-          <button type="button" class="btn-action-secondary" onclick="closeReceberAvulsoModal()">Cancelar</button>
-          <button type="submit" id="btnConfirmarAvulso" class="btn-action-primary" disabled
-            style="background: var(--action-green); border-color: var(--action-green); display: inline-flex; align-items: center; gap: 6px;">
-            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg>
-            <span id="btnConfirmarAvulsoText">Confirmar Recebimento</span>
-          </button>
+        <!-- Rodapé fixo com hierarquia clara de CTA -->
+        <div class="avulso-modal-footer">
+          <span class="avulso-shortcut-hint">Pressione <kbd>Esc</kbd> para fechar</span>
+          <div class="avulso-footer-actions">
+            <button type="button" class="btn-action-secondary" onclick="closeReceberAvulsoModal()">Cancelar</button>
+            <button type="submit" id="btnConfirmarAvulso" class="btn-action-primary avulso-submit-btn" disabled>
+              <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg>
+              <span id="btnConfirmarAvulsoText">Confirmar Recebimento</span>
+            </button>
+          </div>
         </div>
       </form>
     </div>
   </div>
 
   <!-- MODAL: ESTORNO DE VENDA (SUDO MODE + ACID ROLLBACK) -->
-  <div id="sudoRefundModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <h3 class="modal-title" style="color: var(--danger-red);"><svg class="ui-icon" viewBox="0 0 24 24">
-          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-          <path d="M21 3v5h-5" />
-          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-          <path d="M8 16H3v5" />
-        </svg> Estorno de Venda (Sudo Mode)</h3>
-      <p id="refundModalSubtitle" class="modal-subtitle">Estorno e devolução atômica de itens ao estoque.</p>
-
-      <div
-        style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 14px; font-size: 13px; color: #991b1b; margin-bottom: 18px; line-height: 1.5;">
-        <svg class="ui-icon" viewBox="0 0 24 24">
-          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-        </svg> <strong>Ação Crítica e Irreversível:</strong> Esta operação devolverá automaticamente todas as unidades
-        vendidas ao estoque e registrará a auditoria contábil de devolução.
+  <div id="sudoRefundModal" class="modal-backdrop hidden" style="z-index: 1200;">
+    <div class="modal-box refund-modal-box">
+      <div class="refund-modal-header">
+        <div>
+          <h3 class="modal-title" style="color: var(--danger-red); margin-bottom: 2px; font-size: 18px;"><svg class="ui-icon" viewBox="0 0 24 24">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+              <path d="M8 16H3v5" />
+            </svg> Estorno de Venda (Sudo Mode)</h3>
+          <p id="refundModalSubtitle" class="modal-subtitle" style="margin: 0; font-size: 12.5px;">Estorno sincronizado com Histórico de Vendas, Crediário e Estoque.</p>
+        </div>
+        <button type="button" class="avulso-close-btn" onclick="closeModal('sudoRefundModal')" title="Fechar">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
       </div>
 
-      <div id="refundAlert" class="alert-banner alert-error"></div>
-
-      <form id="sudoRefundForm" class="needs-validation" novalidate>
+      <form id="sudoRefundForm" class="needs-validation refund-modal-form" novalidate>
         <input type="hidden" id="refundSaleId">
+        <input type="hidden" id="refundOriginInput" value="HISTORICO_VENDAS">
+        <input type="hidden" id="refundIdempotencyKey" value="">
+        <input type="hidden" id="refundRestituicaoMode" value="pendente">
+        <input type="hidden" id="refundFormaRestituicao" value="DINHEIRO">
 
-        <div
-          style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin-bottom: 18px;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px;">
-            <span style="color: var(--text-muted);">Venda a Estornar:</span>
-            <strong id="refundSaleIdLabel">#0</strong>
+        <div class="refund-modal-body">
+          <div id="refundAlert" class="alert-banner alert-error"></div>
+
+          <div class="refund-context-strip">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <strong id="refundSaleIdLabel" class="tabular-font" style="color: var(--text-main);">#0</strong>
+              <span id="refundSaleClientRow" class="hidden" style="color: var(--text-muted);">• <strong id="refundSaleClientLabel" style="color: var(--text-main);">—</strong></span>
+            </div>
+            <span id="refundSaleValueLabel" class="tabular-font" style="font-weight: 700; color: var(--text-muted);">R$ 0,00</span>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 14px;">
-            <span style="color: var(--text-muted);">Valor do Estorno:</span>
-            <strong id="refundSaleValueLabel" style="color: var(--danger-red);">R$ 0,00</strong>
+
+          <div id="refundFinancialSummary" class="refund-breakdown-grid">
+            <div class="refund-kpi-card">
+              <span class="refund-kpi-label">Total Comercial</span>
+              <strong id="refundKpiComercial" class="refund-kpi-value tabular-font">R$ 0,00</strong>
+              <span id="refundKpiComercialHint" class="refund-kpi-hint">Itens voltam ao estoque</span>
+            </div>
+            <div class="refund-kpi-card is-debt">
+              <span class="refund-kpi-label">Dívida Cancelada</span>
+              <strong id="refundKpiDivida" class="refund-kpi-value tabular-font">R$ 0,00</strong>
+              <span id="refundKpiDividaHint" class="refund-kpi-hint">Sem parcelas em aberto</span>
+            </div>
+            <div id="refundKpiRestituirCard" class="refund-kpi-card is-restituir">
+              <span class="refund-kpi-label">A Restituir</span>
+              <strong id="refundKpiRestituir" class="refund-kpi-value tabular-font">R$ 0,00</strong>
+              <span id="refundKpiRestituirHint" class="refund-kpi-hint">Valor já pago pelo cliente</span>
+            </div>
+          </div>
+
+          <div id="refundCompositionDetail" class="refund-composition-note hidden"></div>
+
+          <div id="refundZeroRestituicaoNotice" class="hidden"
+            style="background: var(--action-green-light); border: 1px solid var(--action-green-border); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--action-green); margin-bottom: 12px; line-height: 1.45;">
+            <strong>Sem restituição financeira:</strong> nenhuma parcela foi paga ainda. O estorno cancelará toda a dívida
+            em aberto do cliente e devolverá os itens ao estoque, sem saída de caixa.
+          </div>
+
+          <div id="refundRestituicaoSection" class="refund-restituicao-box hidden">
+            <div class="refund-restituicao-title">
+              <span>Restituição do valor já pago ao cliente</span>
+              <strong id="refundRestituicaoBadgeValor" class="tabular-font" style="color: var(--danger-red);">R$ 0,00</strong>
+            </div>
+            <div class="refund-mode-pills">
+              <button type="button" class="refund-mode-btn active" data-refund-mode="pendente"
+                onclick="setRefundRestituicaoMode('pendente')">
+                <strong>Deixar restituição pendente</strong>
+                <span>Cancela venda e dívida agora; confirma o reembolso depois.</span>
+              </button>
+              <button type="button" class="refund-mode-btn" data-refund-mode="agora"
+                onclick="setRefundRestituicaoMode('agora')">
+                <strong>Confirmar restituição agora</strong>
+                <span>Já devolveu ou está devolvendo o valor ao cliente agora.</span>
+              </button>
+            </div>
+            <div id="refundRestituicaoNowFields" class="hidden">
+              <div class="refund-method-pills" id="refundMethodPills">
+                <button type="button" class="refund-method-pill selected" data-refund-method="DINHEIRO"
+                  onclick="selectRefundRestituicaoMethod('DINHEIRO')">
+                  <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+                  <span>Dinheiro</span>
+                </button>
+                <button type="button" class="refund-method-pill" data-refund-method="PIX"
+                  onclick="selectRefundRestituicaoMethod('PIX')">
+                  <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2 2 12l10 10 10-10L12 2Z"/></svg>
+                  <span>PIX</span>
+                </button>
+                <button type="button" class="refund-method-pill" data-refund-method="CARTAO_ESTORNO"
+                  onclick="selectRefundRestituicaoMethod('CARTAO_ESTORNO')">
+                  <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                  <span>Cartão</span>
+                </button>
+                <button type="button" class="refund-method-pill" data-refund-method="TRANSFERENCIA"
+                  onclick="selectRefundRestituicaoMethod('TRANSFERENCIA')">
+                  <svg class="ui-icon" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                  <span>Transf.</span>
+                </button>
+              </div>
+              <div class="input-notched" style="margin-top: 10px;">
+                <label for="refundReferenciaInput">Referência / Comprovante (opcional)</label>
+                <input type="text" id="refundReferenciaInput" maxlength="120"
+                  placeholder="ex: ID PIX, NSU da maquininha ou observação">
+              </div>
+            </div>
+          </div>
+
+          <div class="input-notched" style="margin-bottom: 12px;">
+            <label for="refundMotivo">Motivo do Estorno / Cancelamento</label>
+            <input type="text" id="refundMotivo" maxlength="300" placeholder="ex: Desistência do cliente ou Produto avariado" required>
+          </div>
+
+          <div class="input-notched" style="margin-bottom: 6px;">
+            <label for="refundAdminPassword">Sua Senha de Administrador (Sudo Mode)</label>
+            <input type="password" id="refundAdminPassword" placeholder="Confirme sua senha de admin" required
+              autocomplete="current-password">
+          </div>
+          <div style="font-size: 11.5px; color: #991b1b; display: flex; align-items: center; gap: 5px; margin-top: 6px;">
+            <svg class="ui-icon" style="width: 13px; height: 13px; flex-shrink: 0;" viewBox="0 0 24 24">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <span>Ação irreversível: devolve os itens ao estoque e cancela parcelas em aberto.</span>
           </div>
         </div>
 
-        <div class="input-notched" style="margin-bottom: 18px;">
-          <label for="refundMotivo">Motivo do Estorno / Cancelamento</label>
-          <input type="text" id="refundMotivo" placeholder="ex: Desistência do cliente ou Produto avariado" required>
-        </div>
-
-        <div class="input-notched" style="margin-bottom: 20px;">
-          <label for="refundAdminPassword">Sua Senha de Administrador (Sudo Mode)</label>
-          <input type="password" id="refundAdminPassword" placeholder="Confirme sua senha de admin" required
-            autocomplete="current-password">
-        </div>
-
-        <div class="modal-form-actions">
+        <div class="refund-modal-footer">
           <button type="button" class="btn-modal-cancel" onclick="closeModal('sudoRefundModal')">Cancelar</button>
-          <button type="submit" class="btn-modal-confirm" style="background: var(--danger-red);">Confirmar
+          <button type="submit" id="btnConfirmRefundSubmit" class="btn-modal-confirm" style="background: var(--danger-red);">Confirmar
             Estorno</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAR RESTITUIÇÃO FINANCEIRA DE ESTORNO -->
+  <div id="confirmRestituicaoModal" class="modal-backdrop hidden" style="z-index: 1210;">
+    <div class="modal-box refund-modal-box">
+      <div class="refund-modal-header">
+        <div>
+          <h3 class="modal-title" style="color: var(--action-green); margin-bottom: 2px; font-size: 18px;"><svg class="ui-icon" viewBox="0 0 24 24">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg> Confirmar Restituição ao Cliente</h3>
+          <p class="modal-subtitle" style="margin: 0; font-size: 12.5px;">Registre a devolução financeira efetiva referente a uma venda já estornada.</p>
+        </div>
+        <button type="button" class="avulso-close-btn" onclick="closeModal('confirmRestituicaoModal')" title="Fechar">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="confirmRestituicaoForm" class="needs-validation refund-modal-form" novalidate>
+        <input type="hidden" id="restituicaoVendaId">
+        <input type="hidden" id="restituicaoIdempotencyKey">
+        <input type="hidden" id="restituicaoFormaInput" value="DINHEIRO">
+
+        <div class="refund-modal-body">
+          <div id="restituicaoAlert" class="alert-banner alert-error"></div>
+
+          <div
+            style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="color: var(--text-muted);">Venda Estornada:</span>
+              <strong id="restituicaoVendaLabel" class="tabular-font">#0</strong>
+            </div>
+            <div id="restituicaoClienteRow" class="hidden"
+              style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="color: var(--text-muted);">Cliente:</span>
+              <strong id="restituicaoClienteLabel">—</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="color: var(--text-muted);">Total a Restituir:</span>
+              <strong id="restituicaoTotalARestituir" class="tabular-font">R$ 0,00</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="color: var(--text-muted);">Já Restituído:</span>
+              <strong id="restituicaoJaRestituido" class="tabular-font" style="color: var(--action-green);">R$ 0,00</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; border-top: 1px dashed var(--border-color); padding-top: 6px; margin-top: 4px;">
+              <span style="color: var(--text-main); font-weight: 700;">Saldo Pendente a Restituir:</span>
+              <strong id="restituicaoSaldoPendente" class="tabular-font" style="color: var(--danger-red); font-size: 15px;">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label for="restituicaoValorInput" style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">Valor Restituído Agora</label>
+            <div class="refund-currency-wrap">
+              <span class="refund-currency-prefix">R$</span>
+              <input type="number" step="0.01" min="0.01" id="restituicaoValorInput" class="tabular-font" required>
+              <button type="button" class="refund-full-btn" onclick="fillFullRestituicaoValor()">Valor total</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">Meio da Restituição</label>
+            <div class="refund-method-pills" id="restituicaoFormaPills">
+              <button type="button" class="refund-method-pill selected" data-rest-method="DINHEIRO"
+                onclick="selectConfirmRestituicaoMethod('DINHEIRO')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+                <span>Dinheiro</span>
+              </button>
+              <button type="button" class="refund-method-pill" data-rest-method="PIX"
+                onclick="selectConfirmRestituicaoMethod('PIX')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2 2 12l10 10 10-10L12 2Z"/></svg>
+                <span>PIX</span>
+              </button>
+              <button type="button" class="refund-method-pill" data-rest-method="CARTAO_ESTORNO"
+                onclick="selectConfirmRestituicaoMethod('CARTAO_ESTORNO')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                <span>Cartão</span>
+              </button>
+              <button type="button" class="refund-method-pill" data-rest-method="TRANSFERENCIA"
+                onclick="selectConfirmRestituicaoMethod('TRANSFERENCIA')">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                <span>Transf.</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="input-notched" style="margin-bottom: 12px;">
+            <label for="restituicaoReferenciaInput">Referência / Comprovante (opcional)</label>
+            <input type="text" id="restituicaoReferenciaInput" maxlength="120"
+              placeholder="ex: ID transação PIX, protocolo da maquininha">
+          </div>
+
+          <div class="input-notched" style="margin-bottom: 4px;">
+            <label for="restituicaoAdminPassword">Sua Senha de Administrador (Sudo Mode)</label>
+            <input type="password" id="restituicaoAdminPassword" placeholder="Confirme sua senha de admin" required
+              autocomplete="current-password">
+          </div>
+        </div>
+
+        <div class="refund-modal-footer">
+          <button type="button" class="btn-modal-cancel" onclick="closeModal('confirmRestituicaoModal')">Cancelar</button>
+          <button type="submit" id="btnConfirmarRestituicaoSubmit" class="btn-modal-confirm"
+            style="background: var(--action-green);">Confirmar Restituição</button>
         </div>
       </form>
     </div>
@@ -4727,7 +4979,8 @@
         <!-- Carregado via JS -->
       </div>
 
-      <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+      <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div id="saleDetailsFooterActions" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
         <!-- [INATIVO TEMPORARIAMENTE] Botão Imprimir Cupom Detalhado
         <button type="button" class="btn-action-primary" id="btnModalPrintSaleReceipt" onclick="printDetailsCurrentReceipt()">
           <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg> <span>Imprimir Cupom (80mm)</span>

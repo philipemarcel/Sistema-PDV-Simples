@@ -35,7 +35,9 @@ contextBridge.exposeInMainWorld('api', {
   getVendaById: (id, token) => ipcRenderer.invoke('vendas:get-by-id', id, token),
   prepararEdicaoPedido: (id, token) => ipcRenderer.invoke('vendas:preparar-edicao', id, token),
   editarPedido: (dados, token) => ipcRenderer.invoke('vendas:editar-pedido', dados, token),
+  prepararEstornoVenda: (id, token) => ipcRenderer.invoke('vendas:preparar-estorno', id, token),
   estornarVenda: (dados, token) => ipcRenderer.invoke('vendas:estornar', dados, token),
+  confirmarRestituicaoEstorno: (dados, token) => ipcRenderer.invoke('vendas:confirmar-restituicao', dados, token),
 
   // Promoções
   getPromocoes: (token) => ipcRenderer.invoke('promocoes:list', token),

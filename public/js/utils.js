@@ -861,6 +861,15 @@
           if (!table.isConnected) return;
           const thCount = table.tHead ? table.tHead.querySelectorAll('tr:last-child > th').length : 0;
           const containerW = scrollContainer.clientWidth || 0;
+          const disableForcedOverflow = table.classList.contains('crediario-table') || table.dataset.noForcedScroll === 'true';
+
+          if (disableForcedOverflow) {
+            table.style.minWidth = '';
+            const needsScroll = containerW > 0 && table.scrollWidth > containerW + 2;
+            topScrollbar.style.display = needsScroll ? '' : 'none';
+            spacer.style.width = needsScroll ? `${table.scrollWidth}px` : '0px';
+            return;
+          }
 
           if (thCount >= 5 && containerW > 0) {
             const minRequiredWidth = Math.max(thCount * 130, containerW + 90);

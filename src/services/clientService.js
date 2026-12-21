@@ -95,7 +95,8 @@ export class ClientService {
         c.ativo, c.criado_em, c.atualizado_em,
         (SELECT COUNT(*) FROM vendas v WHERE v.cliente_id = c.id) as total_compras,
         COALESCE((SELECT SUM(v.total_liquido) FROM vendas v WHERE v.cliente_id = c.id AND v.status = 'CONCLUIDA'), 0) as total_gasto,
-        COALESCE((SELECT SUM(${OPEN_SALDO_CENTS_SQL}) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')), 0) / 100.0 as saldo_devedor
+        COALESCE((SELECT SUM(${OPEN_SALDO_CENTS_SQL}) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')), 0) / 100.0 as saldo_devedor,
+        COALESCE((SELECT SUM(MAX(0, CAST(ROUND((COALESCE(d.valor_a_restituir, 0) - COALESCE(d.valor_restituido, 0)) * 100) AS INTEGER))) FROM devolucoes d JOIN vendas vr ON vr.id = d.venda_id WHERE vr.cliente_id = c.id AND d.status_restituicao IN ('PENDENTE', 'PARCIAL')), 0) / 100.0 as total_a_restituir
       FROM clientes c
       ${whereClause}
       ORDER BY c.id DESC
@@ -121,7 +122,8 @@ export class ClientService {
       SELECT
         c.id, c.nome, c.apelido, c.cpf, c.telefone, c.endereco,
         c.ativo, c.criado_em, c.atualizado_em,
-        COALESCE((SELECT SUM(${OPEN_SALDO_CENTS_SQL}) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')), 0) / 100.0 as saldo_devedor
+        COALESCE((SELECT SUM(${OPEN_SALDO_CENTS_SQL}) FROM parcelas_credito pc WHERE pc.cliente_id = c.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND EXISTS (SELECT 1 FROM vendas completed WHERE completed.id=pc.venda_id AND completed.status='CONCLUIDA')), 0) / 100.0 as saldo_devedor,
+        COALESCE((SELECT SUM(MAX(0, CAST(ROUND((COALESCE(d.valor_a_restituir, 0) - COALESCE(d.valor_restituido, 0)) * 100) AS INTEGER))) FROM devolucoes d JOIN vendas vr ON vr.id = d.venda_id WHERE vr.cliente_id = c.id AND d.status_restituicao IN ('PENDENTE', 'PARCIAL')), 0) / 100.0 as total_a_restituir
       FROM clientes c
       WHERE c.id = ?
     `);
@@ -225,13 +227,48 @@ export class ClientService {
       SELECT
         v.id, v.total_bruto, v.total_desconto, v.total_acrescimo, v.total_liquido,
         v.forma_pagamento, v.parcelas, v.status, v.criado_em,
-        COALESCE(v.operador_nome, u.nome, 'Caixa') as operador_nome
+        COALESCE(v.operador_nome, u.nome, 'Caixa') as operador_nome,
+        COALESCE((
+          SELECT SUM(${OPEN_SALDO_CENTS_SQL})
+          FROM parcelas_credito pc
+          WHERE pc.venda_id = v.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND v.status = 'CONCLUIDA'
+        ), 0) / 100.0 as saldo_aberto,
+        (
+          SELECT COUNT(*)
+          FROM parcelas_credito pc
+          WHERE pc.venda_id = v.id AND pc.status IN ('PENDENTE', 'ATRASADA') AND v.status = 'CONCLUIDA'
+        ) as qtd_parcelas_abertas,
+        EXISTS(SELECT 1 FROM parcelas_credito pc WHERE pc.venda_id = v.id) as tem_crediario,
+        d.id as estorno_id,
+        d.motivo as estorno_motivo,
+        d.valor_estornado,
+        COALESCE(d.valor_divida_cancelada, 0) as valor_divida_cancelada,
+        COALESCE(d.valor_a_restituir, 0) as valor_a_restituir,
+        COALESCE(d.valor_restituido, 0) as valor_restituido,
+        d.status_restituicao,
+        d.origem as estorno_origem,
+        d.criado_em as estorno_criado_em,
+        ua.nome as estorno_admin_nome
       FROM vendas v
       LEFT JOIN usuarios u ON u.id = v.usuario_id
+      LEFT JOIN devolucoes d ON d.venda_id = v.id
+      LEFT JOIN usuarios ua ON ua.id = d.usuario_admin_id
       WHERE v.cliente_id = ?
       ORDER BY v.id DESC
       LIMIT ? OFFSET ?
-    `).all(clienteId, limitNum, offset);
+    `).all(clienteId, limitNum, offset).map(v => {
+      const aRestCents = toCents(v.valor_a_restituir || 0);
+      const restCents = toCents(v.valor_restituido || 0);
+      const saldoAbertoCents = toCents(v.saldo_aberto || 0);
+      const totalCents = toCents(v.total_liquido || 0);
+      return {
+        ...v,
+        tem_crediario: Boolean(v.tem_crediario) || v.forma_pagamento === 'CREDITO_LOJA',
+        saldo_aberto: fromCents(saldoAbertoCents),
+        valor_recebido: v.status === 'CONCLUIDA' ? fromCents(Math.max(0, totalCents - saldoAbertoCents)) : fromCents(aRestCents),
+        saldo_a_restituir: v.estorno_id ? fromCents(Math.max(0, aRestCents - restCents)) : 0
+      };
+    });
 
     return {
       vendas,
@@ -370,9 +407,11 @@ export class ClientService {
       SELECT
         a.id, a.pagamento_id, a.parcela_id, a.valor_aplicado,
         a.saldo_parcela_antes, a.saldo_parcela_depois, a.quitou_parcela,
-        pc.venda_id, pc.numero_parcela, pc.total_parcelas, pc.data_vencimento
+        pc.venda_id, pc.numero_parcela, pc.total_parcelas, pc.data_vencimento,
+        v.status as venda_status
       FROM crediario_pagamento_alocacoes a
       JOIN parcelas_credito pc ON pc.id = a.parcela_id
+      JOIN vendas v ON v.id = pc.venda_id
       WHERE a.pagamento_id = ?
       ORDER BY a.id ASC
     `);

@@ -1902,8 +1902,14 @@
 
         if (!isEstornada && currentUser && currentUser.cargo === 'ADMIN') {
           actionButtons += `
-            <button class="btn-table-action" onclick="openRefundModal(${v.id}, ${v.total_liquido}, '${v.forma_pagamento}')" style="color: var(--danger-red); border-color: #fecaca; background: #fff;" title="Estornar com Sudo Mode">
+            <button class="btn-table-action" onclick="openRefundModal(${v.id}, ${v.total_liquido}, '${v.forma_pagamento}', { origem: 'HISTORICO_VENDAS' })" style="color: var(--danger-red); border-color: #fecaca; background: #fff;" title="Estornar com Sudo Mode">
               <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Estornar
+            </button>
+          `;
+        } else if (isEstornada && currentUser && currentUser.cargo === 'ADMIN' && (v.status_restituicao === 'PENDENTE' || v.status_restituicao === 'PARCIAL')) {
+          actionButtons += `
+            <button class="btn-table-action" onclick="openConfirmRestituicaoModal(${v.id})" style="color: var(--action-green); border-color: var(--action-green-border); background: var(--action-green-light); font-weight: 700;" title="Confirmar restituição financeira ao cliente">
+              <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Restituir
             </button>
           `;
         }
@@ -2007,21 +2013,30 @@
             ${(() => {
             const acCartao = parseFloat(v.acrescimo_cartao || 0);
             const liqLoja = v.liquido_loja !== undefined ? v.liquido_loja : (v.total_bruto - v.total_desconto + (v.acrescimo_loja || 0));
+            const restBadgeHtml = isEstornada
+              ? `<br>${renderRestituicaoStatusBadge(v.status_restituicao, {
+                  valorARestituir: v.valor_a_restituir,
+                  valorRestituido: v.valor_restituido,
+                  valorDividaCancelada: v.valor_divida_cancelada
+                })}`
+              : '';
             if (acCartao > 0) {
               return `
                   <strong style="color: ${isEstornada ? '#dc2626; text-decoration: line-through;' : '#059669'}; font-size: 14px;" title="Receita Líquida Real da Loja: R$ ${parseFloat(liqLoja).toFixed(2)}">R$ ${parseFloat(liqLoja).toFixed(2)}</strong>
                   <br><span style="font-size: 10.5px; color: #64748b;" title="Valor total transacionado pago pelo cliente">(Pago: R$ ${parseFloat(v.total_liquido).toFixed(2)})</span>
                   ${isEstornada ? `<br><span style="font-size: 10px; color: #dc2626; font-weight: 700; background: #fee2e2; padding: 1px 5px; border-radius: 4px; border: 1px solid #fca5a5;">ESTORNADA</span>` : ''}
+                  ${restBadgeHtml}
                 `;
             }
             return `
                 <strong style="color: ${isEstornada ? '#dc2626; text-decoration: line-through;' : '#059669'}; font-size: 14px;">R$ ${parseFloat(v.total_liquido).toFixed(2)}</strong>
                 ${isEstornada ? `<br><span style="font-size: 10px; color: #dc2626; font-weight: 700; background: #fee2e2; padding: 1px 5px; border-radius: 4px; border: 1px solid #fca5a5;">ESTORNADA</span>` : ''}
+                ${restBadgeHtml}
               `;
           })()}
           </td>
           <td style="text-align: right;">
-            <div style="display: inline-flex; gap: 6px;">
+            <div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
               ${actionButtons}
             </div>
           </td>
@@ -2030,35 +2045,412 @@
       });
     }
 
-    // Modal de Estorno (Sudo Mode)
-    function openRefundModal(vendaId, valorLiquido, formaPagamento) {
-      hideAlert('refundAlert');
-      document.getElementById('sudoRefundForm').reset();
-      document.getElementById('refundSaleId').value = vendaId;
-      document.getElementById('refundSaleIdLabel').textContent = `#${vendaId}`;
-      document.getElementById('refundSaleValueLabel').textContent = `R$ ${parseFloat(valorLiquido).toFixed(2)} (${formaPagamento})`;
-      document.getElementById('sudoRefundModal').classList.remove('hidden');
+    const brlRefundFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    function formatBrlRefund(val) {
+      return brlRefundFormatter.format(Number(val || 0)).replace(/\u00A0/g, ' ');
     }
+
+    function formatFormaPagamentoFriendly(code) {
+      const map = {
+        DINHEIRO: 'Dinheiro',
+        PIX: 'PIX',
+        CARTAO_DEBITO: 'Débito',
+        CARTAO_CREDITO: 'Crédito',
+        CREDITO_LOJA: 'Crediário',
+        MULTIPLO: 'Múltiplo'
+      };
+      return map[code] || code || '';
+    }
+    window.formatFormaPagamentoFriendly = formatFormaPagamentoFriendly;
+
+    function formatRestituicaoFormaLabel(code) {
+      const map = {
+        DINHEIRO: 'Dinheiro',
+        PIX: 'PIX',
+        CARTAO_ESTORNO: 'Estorno Cartão',
+        TRANSFERENCIA: 'Transferência'
+      };
+      return map[code] || code || 'Não informado';
+    }
+    window.formatRestituicaoFormaLabel = formatRestituicaoFormaLabel;
+
+    function renderRestituicaoStatusBadge(status, { valorARestituir = 0, valorRestituido = 0, valorDividaCancelada = 0 } = {}) {
+      const aRest = Number(valorARestituir || 0);
+      const rest = Number(valorRestituido || 0);
+      const pendente = Math.max(0, Math.round((aRest - rest) * 100) / 100);
+      if (status === 'NAO_APLICAVEL') {
+        const label = Number(valorDividaCancelada || 0) > 0
+          ? 'Dívida cancelada'
+          : 'Sem restituição';
+        const title = Number(valorDividaCancelada || 0) > 0
+          ? `Dívida cancelada: ${formatBrlRefund(valorDividaCancelada)} (nenhum valor pago a restituir)`
+          : 'Sem valor a restituir';
+        return `<span class="refund-status-pill is-cancelada" title="${title}">${label}</span>`;
+      }
+      if (status === 'PENDENTE') {
+        return `<span class="refund-status-pill is-pendente">Restituir ${formatBrlRefund(pendente)}</span>`;
+      }
+      if (status === 'PARCIAL') {
+        return `<span class="refund-status-pill is-parcial">Resta ${formatBrlRefund(pendente)}</span>`;
+      }
+      if (status === 'CONCLUIDA') {
+        return `<span class="refund-status-pill is-concluida">Restituído ${formatBrlRefund(rest)}</span>`;
+      }
+      return '<span class="refund-status-pill is-legado">Estorno legado</span>';
+    }
+    window.renderRestituicaoStatusBadge = renderRestituicaoStatusBadge;
+
+    let refundSubmitting = false;
+    let refundPreviewState = null;
+    let restituicaoSubmitting = false;
+    let restituicaoModalState = null;
+
+    function setRefundRestituicaoMode(mode) {
+      const normalized = mode === 'agora' ? 'agora' : 'pendente';
+      const modeInput = document.getElementById('refundRestituicaoMode');
+      if (modeInput) modeInput.value = normalized;
+      document.querySelectorAll('#refundRestituicaoSection .refund-mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.refundMode === normalized);
+      });
+      const nowFields = document.getElementById('refundRestituicaoNowFields');
+      if (nowFields) nowFields.classList.toggle('hidden', normalized !== 'agora');
+    }
+    window.setRefundRestituicaoMode = setRefundRestituicaoMode;
+
+    function selectRefundRestituicaoMethod(method) {
+      const input = document.getElementById('refundFormaRestituicao');
+      if (input) input.value = method;
+      document.querySelectorAll('#refundMethodPills .refund-method-pill').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.refundMethod === method);
+      });
+    }
+    window.selectRefundRestituicaoMethod = selectRefundRestituicaoMethod;
+
+    function selectConfirmRestituicaoMethod(method) {
+      const input = document.getElementById('restituicaoFormaInput');
+      if (input) input.value = method;
+      document.querySelectorAll('#restituicaoFormaPills .refund-method-pill').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.restMethod === method);
+      });
+    }
+    window.selectConfirmRestituicaoMethod = selectConfirmRestituicaoMethod;
+
+    function fillFullRestituicaoValor() {
+      const saldo = Number(restituicaoModalState?.saldo_a_restituir || 0);
+      const input = document.getElementById('restituicaoValorInput');
+      if (input && saldo > 0) {
+        input.value = saldo.toFixed(2);
+        input.focus();
+      }
+    }
+    window.fillFullRestituicaoValor = fillFullRestituicaoValor;
+
+    async function syncAllViewsAfterRefund(vendaId) {
+      const tasks = [];
+      if (currentUser && currentUser.cargo === 'ADMIN' && typeof loadReports === 'function') {
+        tasks.push(Promise.resolve(loadReports(currentReportPeriod, currentReportPage)).catch(() => { }));
+      }
+      if (typeof loadProductsList === 'function') {
+        tasks.push(Promise.resolve(loadProductsList()).catch(() => { }));
+      }
+      if (typeof loadDashboardMetrics === 'function') {
+        tasks.push(Promise.resolve(loadDashboardMetrics(true)).catch(() => { }));
+      }
+      if (typeof refreshAllCrediarioViews === 'function') {
+        tasks.push(Promise.resolve(refreshAllCrediarioViews({ includeHistorico: true })).catch(() => { }));
+      }
+      await Promise.all(tasks);
+
+      const saleDetailsModal = document.getElementById('saleDetailsModal');
+      if (saleDetailsModal && !saleDetailsModal.classList.contains('hidden') && Number(window._currentSaleDetailsId) === Number(vendaId)) {
+        await openSaleDetails(vendaId).catch(() => { });
+      }
+    }
+    window.syncAllViewsAfterRefund = syncAllViewsAfterRefund;
+
+    // Modal de Estorno (Sudo Mode + Prévia Financeira Crediário/Vendas)
+    async function openRefundModal(vendaId, valorLiquido = 0, formaPagamento = '', options = {}) {
+      hideAlert('refundAlert');
+      const form = document.getElementById('sudoRefundForm');
+      if (form) form.reset();
+      refundPreviewState = null;
+
+      const origem = options?.origem || 'HISTORICO_VENDAS';
+      const idempKey = `estorno-${vendaId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+      document.getElementById('refundSaleId').value = vendaId;
+      document.getElementById('refundOriginInput').value = origem;
+      document.getElementById('refundIdempotencyKey').value = idempKey;
+      document.getElementById('refundSaleIdLabel').textContent = `Venda #${vendaId}`;
+      const formaLabelInit = formatFormaPagamentoFriendly(formaPagamento);
+      document.getElementById('refundSaleValueLabel').textContent = formaLabelInit || formatBrlRefund(valorLiquido);
+
+      const clientRow = document.getElementById('refundSaleClientRow');
+      if (clientRow) clientRow.classList.add('hidden');
+
+      document.getElementById('refundKpiComercial').textContent = formatBrlRefund(valorLiquido);
+      document.getElementById('refundKpiDivida').textContent = 'Calculando...';
+      document.getElementById('refundKpiDividaHint').textContent = 'Verificando parcelas...';
+      document.getElementById('refundKpiRestituir').textContent = 'Calculando...';
+      document.getElementById('refundKpiRestituirHint').textContent = 'Verificando recebimentos...';
+
+      document.getElementById('refundCompositionDetail')?.classList.add('hidden');
+      document.getElementById('refundZeroRestituicaoNotice')?.classList.add('hidden');
+      document.getElementById('refundRestituicaoSection')?.classList.add('hidden');
+      setRefundRestituicaoMode('pendente');
+      selectRefundRestituicaoMethod('DINHEIRO');
+
+      document.getElementById('sudoRefundModal').classList.remove('hidden');
+
+      try {
+        const res = await apiRequest(`/api/vendas/${vendaId}/estorno/preparar`);
+        const preview = res?.dados || res;
+        if (!preview) return;
+        refundPreviewState = preview;
+
+        if (preview.ja_estornada) {
+          closeModal('sudoRefundModal');
+          if (preview.pode_confirmar_restituicao) {
+            openConfirmRestituicaoModal(vendaId);
+          } else {
+            showAlert('dashAlert', `A venda #${vendaId} já foi estornada anteriormente.`);
+          }
+          return;
+        }
+
+        const formaFriendly = formatFormaPagamentoFriendly(preview.forma_pagamento);
+        const parcSuffix = Number(preview.parcelas || 1) > 1 ? ` (${preview.parcelas}x)` : '';
+        document.getElementById('refundSaleValueLabel').textContent = `${formaFriendly}${parcSuffix}`;
+        if (preview.cliente_nome && clientRow) {
+          document.getElementById('refundSaleClientLabel').textContent = preview.cliente_nome;
+          clientRow.classList.remove('hidden');
+        }
+
+        const divida = Number(preview.valor_divida_cancelada || 0);
+        const aRestituir = Number(preview.valor_a_restituir || 0);
+
+        document.getElementById('refundKpiComercial').textContent = formatBrlRefund(preview.valor_comercial);
+        document.getElementById('refundKpiDivida').textContent = formatBrlRefund(divida);
+        document.getElementById('refundKpiDividaHint').textContent = preview.qtd_parcelas_abertas > 0
+          ? `${preview.qtd_parcelas_abertas} parcela${preview.qtd_parcelas_abertas > 1 ? 's' : ''} em aberto cancelada${preview.qtd_parcelas_abertas > 1 ? 's' : ''}`
+          : 'Sem dívida em aberto';
+
+        const restCard = document.getElementById('refundKpiRestituirCard');
+        document.getElementById('refundKpiRestituir').textContent = formatBrlRefund(aRestituir);
+        if (restCard) {
+          restCard.classList.toggle('is-zero', aRestituir <= 0);
+          restCard.classList.toggle('is-restituir', aRestituir > 0);
+        }
+        document.getElementById('refundKpiRestituirHint').textContent = aRestituir > 0
+          ? 'Valor já recebido nesta venda'
+          : 'Nenhum valor recebido ainda';
+
+        // Composição detalhada dos valores recebidos
+        const compEl = document.getElementById('refundCompositionDetail');
+        const comp = preview.composicao;
+        if (compEl && comp && aRestituir > 0) {
+          const parts = [];
+          if (Number(comp.recebido_avista || 0) > 0) {
+            const meiosAvista = (comp.pagamentos_avista || [])
+              .map(p => `${formatFormaPagamentoFriendly(p.forma_pagamento)}: ${formatBrlRefund(p.valor)}`)
+              .join(', ');
+            parts.push(`Na venda: <strong>${formatBrlRefund(comp.recebido_avista)}</strong>${meiosAvista ? ` (${escapeHtml(meiosAvista)})` : ''}`);
+          }
+          if (Number(comp.recebido_crediario_total || 0) > 0) {
+            const hasShared = (comp.alocacoes_crediario || []).some(a => a.compartilhado);
+            parts.push(`Baixas do crediário: <strong>${formatBrlRefund(comp.recebido_crediario_total)}</strong>${hasShared ? ' (proporcional apenas a esta venda)' : ''}`);
+          }
+          if (parts.length > 0) {
+            compEl.innerHTML = `<strong>Origem do valor a restituir:</strong> ${parts.join(' • ')}`;
+            compEl.classList.remove('hidden');
+          }
+        }
+
+        if (aRestituir > 0) {
+          document.getElementById('refundRestituicaoBadgeValor').textContent = formatBrlRefund(aRestituir);
+          document.getElementById('refundRestituicaoSection')?.classList.remove('hidden');
+          document.getElementById('refundZeroRestituicaoNotice')?.classList.add('hidden');
+          selectRefundRestituicaoMethod(preview.forma_restituicao_sugerida || 'DINHEIRO');
+        } else {
+          document.getElementById('refundRestituicaoSection')?.classList.add('hidden');
+          document.getElementById('refundZeroRestituicaoNotice')?.classList.remove('hidden');
+        }
+      } catch (err) {
+        showAlert('refundAlert', 'Não foi possível carregar o detalhamento financeiro: ' + err.message);
+      }
+    }
+    window.openRefundModal = openRefundModal;
 
     document.getElementById('sudoRefundForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (refundSubmitting) return;
       hideAlert('refundAlert');
+
       const vendaId = document.getElementById('refundSaleId').value;
       const motivo = document.getElementById('refundMotivo').value.trim();
       const senhaAdminAtual = document.getElementById('refundAdminPassword').value;
+      const origem = document.getElementById('refundOriginInput')?.value || 'HISTORICO_VENDAS';
+      const idempotency_key = document.getElementById('refundIdempotencyKey')?.value || null;
+
+      if (!motivo) {
+        showAlert('refundAlert', 'Informe o motivo do estorno.');
+        return;
+      }
+      if (!senhaAdminAtual) {
+        showAlert('refundAlert', 'Informe sua senha de administrador para confirmar.');
+        return;
+      }
+
+      const aRestituir = Number(refundPreviewState?.valor_a_restituir || 0);
+      const restMode = document.getElementById('refundRestituicaoMode')?.value || 'pendente';
+      let restituicao = null;
+      if (aRestituir > 0 && restMode === 'agora') {
+        restituicao = {
+          confirmar_agora: true,
+          forma_restituicao: document.getElementById('refundFormaRestituicao')?.value || 'DINHEIRO',
+          referencia: document.getElementById('refundReferenciaInput')?.value.trim() || null
+        };
+      }
+
+      const submitBtn = document.getElementById('btnConfirmRefundSubmit');
+      refundSubmitting = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Estornando...';
+      }
 
       try {
         const res = await apiRequest(`/api/vendas/${vendaId}/estorno`, {
           method: 'POST',
-          body: { motivo, senhaAdminAtual }
+          body: { motivo, senhaAdminAtual, origem, idempotency_key, restituicao }
         });
         closeModal('sudoRefundModal');
-        showAlert('dashAlert', `Venda #${vendaId} estornada com sucesso! Itens devolvidos ao estoque.`, true);
-        loadReports(currentReportPeriod, currentReportPage);
-        loadProductsList();
-        if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics(true).catch(() => { });
+
+        const resumoParts = [`Venda #${vendaId} estornada!`];
+        if (Number(res.valor_divida_cancelada || 0) > 0) {
+          resumoParts.push(`Dívida cancelada: ${formatBrlRefund(res.valor_divida_cancelada)}.`);
+        }
+        if (res.status_restituicao === 'CONCLUIDA') {
+          resumoParts.push(`Restituição de ${formatBrlRefund(res.valor_restituido)} confirmada.`);
+        } else if (res.status_restituicao === 'PENDENTE' || res.status_restituicao === 'PARCIAL') {
+          resumoParts.push(`Restituição pendente: ${formatBrlRefund(res.saldo_a_restituir)}.`);
+        } else {
+          resumoParts.push('Itens devolvidos ao estoque.');
+        }
+
+        const msg = resumoParts.join(' ');
+        showAlert('dashAlert', msg, true);
+
+        await syncAllViewsAfterRefund(vendaId);
       } catch (err) {
         showAlert('refundAlert', err.message);
+      } finally {
+        refundSubmitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Confirmar Estorno';
+        }
+      }
+    });
+
+    async function openConfirmRestituicaoModal(vendaId) {
+      hideAlert('restituicaoAlert');
+      const form = document.getElementById('confirmRestituicaoForm');
+      if (form) form.reset();
+      restituicaoModalState = null;
+
+      try {
+        const res = await apiRequest(`/api/vendas/${vendaId}/estorno/preparar`);
+        const preview = res?.dados || res;
+        if (!preview || !preview.ja_estornada) {
+          showAlert('dashAlert', 'Esta venda ainda não foi estornada.');
+          return;
+        }
+        if (!preview.pode_confirmar_restituicao || Number(preview.saldo_a_restituir || 0) <= 0) {
+          showAlert('dashAlert', 'Não há saldo pendente de restituição para esta venda.');
+          return;
+        }
+
+        restituicaoModalState = preview;
+        const idempKey = `restituicao-${vendaId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+        document.getElementById('restituicaoVendaId').value = vendaId;
+        document.getElementById('restituicaoIdempotencyKey').value = idempKey;
+        document.getElementById('restituicaoVendaLabel').textContent = `#${vendaId}`;
+
+        const cliRow = document.getElementById('restituicaoClienteRow');
+        if (preview.cliente_nome && cliRow) {
+          document.getElementById('restituicaoClienteLabel').textContent = preview.cliente_nome;
+          cliRow.classList.remove('hidden');
+        } else if (cliRow) {
+          cliRow.classList.add('hidden');
+        }
+
+        document.getElementById('restituicaoTotalARestituir').textContent = formatBrlRefund(preview.valor_a_restituir);
+        document.getElementById('restituicaoJaRestituido').textContent = formatBrlRefund(preview.valor_restituido);
+        document.getElementById('restituicaoSaldoPendente').textContent = formatBrlRefund(preview.saldo_a_restituir);
+
+        const valorInput = document.getElementById('restituicaoValorInput');
+        valorInput.value = Number(preview.saldo_a_restituir).toFixed(2);
+        valorInput.max = Number(preview.saldo_a_restituir).toFixed(2);
+
+        selectConfirmRestituicaoMethod('DINHEIRO');
+        document.getElementById('confirmRestituicaoModal').classList.remove('hidden');
+      } catch (err) {
+        showAlert('dashAlert', 'Erro ao preparar restituição: ' + err.message);
+      }
+    }
+    window.openConfirmRestituicaoModal = openConfirmRestituicaoModal;
+
+    document.getElementById('confirmRestituicaoForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (restituicaoSubmitting) return;
+      hideAlert('restituicaoAlert');
+
+      const vendaId = document.getElementById('restituicaoVendaId').value;
+      const valor = parseFloat(document.getElementById('restituicaoValorInput').value);
+      const forma_restituicao = document.getElementById('restituicaoFormaInput').value || 'DINHEIRO';
+      const referencia = document.getElementById('restituicaoReferenciaInput').value.trim() || null;
+      const senhaAdminAtual = document.getElementById('restituicaoAdminPassword').value;
+      const idempotency_key = document.getElementById('restituicaoIdempotencyKey').value || null;
+
+      if (!Number.isFinite(valor) || valor <= 0) {
+        showAlert('restituicaoAlert', 'Informe um valor válido maior que zero.');
+        return;
+      }
+      if (!senhaAdminAtual) {
+        showAlert('restituicaoAlert', 'Informe sua senha de administrador para confirmar.');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btnConfirmarRestituicaoSubmit');
+      restituicaoSubmitting = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Confirmando...';
+      }
+
+      try {
+        const res = await apiRequest(`/api/vendas/${vendaId}/restituicao`, {
+          method: 'POST',
+          body: { valor, forma_restituicao, referencia, senhaAdminAtual, idempotency_key }
+        });
+        closeModal('confirmRestituicaoModal');
+
+        const msg = res.status_restituicao === 'CONCLUIDA'
+          ? `Restituição de ${formatBrlRefund(res.valor_confirmado)} da Venda #${vendaId} confirmada (${formatRestituicaoFormaLabel(res.forma_restituicao)})!`
+          : `Restituição parcial de ${formatBrlRefund(res.valor_confirmado)} registrada. Saldo pendente: ${formatBrlRefund(res.saldo_a_restituir)}.`;
+        showAlert('dashAlert', msg, true);
+
+        await syncAllViewsAfterRefund(vendaId);
+      } catch (err) {
+        showAlert('restituicaoAlert', err.message);
+      } finally {
+        restituicaoSubmitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Confirmar Restituição';
+        }
       }
     });
 
@@ -2068,16 +2460,58 @@
         const res = await apiRequest(`/api/vendas/${vendaId}`);
         const v = res.venda;
         if (!v) return;
+        window._currentSaleDetailsId = v.id;
 
         document.getElementById('saleDetailsModalTitle').textContent = `Comprovante da Venda #${v.id}`;
         document.getElementById('saleDetailsModalSubtitle').textContent = `Emitido em ${parseSqliteDate(v.criado_em).toLocaleString('pt-BR')}`;
 
         let refundAlertHtml = '';
         if (v.status === 'ESTORNADA' && v.estorno) {
+          const est = v.estorno;
+          const divCancelada = Number(est.valor_divida_cancelada || 0);
+          const aRest = Number(est.valor_a_restituir || 0);
+          const rest = Number(est.valor_restituido || 0);
+          const saldoRest = Number(est.saldo_a_restituir ?? Math.max(0, aRest - rest));
+          const restList = Array.isArray(v.restituicoes) ? v.restituicoes : [];
+
+          const restListHtml = restList.length > 0
+            ? `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #fca5a5;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Restituições financeiras confirmadas:</div>
+                ${restList.map(r => `
+                  <div style="font-size: 12px; display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px;">
+                    <span>• ${parseSqliteDate(r.criado_em).toLocaleString('pt-BR')} — <strong>${escapeHtml(formatRestituicaoFormaLabel(r.forma_restituicao))}</strong>${r.referencia ? ` (${escapeHtml(r.referencia)})` : ''}</span>
+                    <strong class="tabular-font">${formatBrlRefund(r.valor)}</strong>
+                  </div>
+                `).join('')}
+              </div>`
+            : '';
+
+          const breakdownLineHtml = est.status_restituicao && est.status_restituicao !== 'DESCONHECIDA'
+            ? `<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px;">
+                <span>Dívida cancelada: <strong class="tabular-font">${formatBrlRefund(divCancelada)}</strong></span>
+                <span>•</span>
+                <span>A restituir: <strong class="tabular-font">${formatBrlRefund(aRest)}</strong></span>
+                <span>•</span>
+                <span>Restituído: <strong class="tabular-font">${formatBrlRefund(rest)}</strong></span>
+                ${renderRestituicaoStatusBadge(est.status_restituicao, { valorARestituir: aRest, valorRestituido: rest, valorDividaCancelada: divCancelada })}
+              </div>`
+            : `<div style="margin-top: 6px;">${renderRestituicaoStatusBadge(est.status_restituicao)}</div>`;
+
+          const confirmBtnHtml = currentUser?.cargo === 'ADMIN' && (est.status_restituicao === 'PENDENTE' || est.status_restituicao === 'PARCIAL') && saldoRest > 0
+            ? `<div style="margin-top: 10px;">
+                <button type="button" class="btn-table-action" onclick="openConfirmRestituicaoModal(${v.id})" style="color: var(--action-green); border-color: var(--action-green-border); background: #ffffff; font-weight: 700; padding: 5px 10px;">
+                  <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Confirmar Restituição (${formatBrlRefund(saldoRest)})
+                </button>
+              </div>`
+            : '';
+
           refundAlertHtml = `
             <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px; padding: 14px; margin-bottom: 18px; color: #991b1b; font-size: 13px;">
-              <svg class="ui-icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg> <strong>Venda Estornada:</strong> Reembolso de <strong>R$ ${v.estorno.valor_estornado.toFixed(2)}</strong> realizado por <strong>${escapeHtml(v.estorno.admin_nome || 'Admin')}</strong> em ${parseSqliteDate(v.estorno.criado_em).toLocaleString('pt-BR')}.
-              <div style="margin-top: 4px;"><em>Motivo: "${escapeHtml(v.estorno.motivo)}"</em></div>
+              <svg class="ui-icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg> <strong>Venda Estornada:</strong> Valor comercial de <strong>${formatBrlRefund(est.valor_estornado)}</strong> estornado por <strong>${escapeHtml(est.admin_nome || 'Admin')}</strong> em ${parseSqliteDate(est.criado_em).toLocaleString('pt-BR')}.
+              <div style="margin-top: 4px;"><em>Motivo: "${escapeHtml(est.motivo)}"</em></div>
+              ${breakdownLineHtml}
+              ${restListHtml}
+              ${confirmBtnHtml}
             </div>
           `;
         }
@@ -2246,6 +2680,26 @@
         `;
 
         document.getElementById('saleDetailsContent').innerHTML = detailsHtml;
+
+        const footerActions = document.getElementById('saleDetailsFooterActions');
+        if (footerActions) {
+          if (v.status === 'CONCLUIDA' && currentUser && currentUser.cargo === 'ADMIN') {
+            footerActions.innerHTML = `
+              <button type="button" class="btn-table-action" onclick="openRefundModal(${v.id}, ${v.total_liquido}, '${v.forma_pagamento}', { origem: 'DETALHES_VENDA' })" style="color: var(--danger-red); border-color: #fecaca; background: #fff; font-weight: 700; padding: 7px 12px;">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Estornar Venda
+              </button>
+            `;
+          } else if (v.status === 'ESTORNADA' && v.estorno && currentUser && currentUser.cargo === 'ADMIN' && (v.estorno.status_restituicao === 'PENDENTE' || v.estorno.status_restituicao === 'PARCIAL') && Number(v.estorno.saldo_a_restituir || 0) > 0) {
+            footerActions.innerHTML = `
+              <button type="button" class="btn-table-action" onclick="openConfirmRestituicaoModal(${v.id})" style="color: var(--action-green); border-color: var(--action-green-border); background: var(--action-green-light); font-weight: 700; padding: 7px 12px;">
+                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Confirmar Restituição (${formatBrlRefund(v.estorno.saldo_a_restituir)})
+              </button>
+            `;
+          } else {
+            footerActions.innerHTML = '';
+          }
+        }
+
         document.getElementById('saleDetailsModal').classList.remove('hidden');
       } catch (err) {
         showMessageModal('Erro ao carregar detalhes da venda: ' + err.message);

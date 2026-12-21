@@ -7,8 +7,8 @@ tags:
   - moc
   - escopo
   - produto
-versao: "1.2.5"
-atualizado_em: "2026-11-05"
+versao: "1.6.0"
+atualizado_em: "2026-12-08"
 ---
 
 # 01 - Escopo & Visão do Produto
@@ -32,24 +32,26 @@ O sistema opera com três níveis de autoridade estritamente isolados no backend
 
 ---
 
-## 2. Matriz de Escopo: O que já está 100% Implementado
+## 2. Recursos entregues na versão 1.6.0
 
 | Módulo | Funcionalidades Entregues e Validadas | Nota de Referência |
 | :--- | :--- | :--- |
 | **1. Dashboard Executivo** | Pulso comercial em tempo real (Faturamento Líquido, Bruto, Descontos, Ticket Médio, Método Líder), Radar de Atenção Imediata (3 cartões: Cobrança de Crediário no WhatsApp, Reposição de Estoque Crítico ≤ 2 un., e **Alerta de Validade ≤ 3 Meses**), Vitrine Top Sellers e Gráfico de Ritmo Semanal. | [[Relatórios Financeiros & Conciliação]] |
-| **2. Frente de Caixa (PDV)** | Busca instantânea por SKU/Código de barras ou nome (com aviso visual de validade próxima/vencida), suporte a leitor óptico USB/HID, descontos automáticos de promoções e descontos manuais por item/total, acréscimo da loja e repasse de taxa de maquininha, pagamento simples ou **Múltiplos Meios (`MULTIPLO`)**, cálculo de troco e proteção contra duplo clique (idempotência). | [[PDV, Vendas & Pagamentos]] |
-| **3. Estoque, Categorias & Validade** | Cadastro de produtos com código de barras/SKU personalizado, foto convertida para `WebP`, preço de custo e venda, **Data de Validade (100% opcional)** com botão rápido de limpeza, **Banner e Filtro de Alertas de Vencimento em 3 Meses**, Modal de **Visão Geral do Estoque por Categoria** e Relatório Auditado de Fluxo de Estoque (Entradas/Saídas). | [[Estoque, Produtos & Validades]] |
-| **4. Clientes & Crediário Próprio** | Cadastro de clientes com validação de CPF, geração automática de carnê/parcelas (incluindo `1x` para 30 dias), distribuição exata de centavos, baixa individual ou múltipla de parcelas, central de lembretes de cobrança via WhatsApp e **Modal de Edição de Pedidos do Crediário** em 3 etapas fixas (Itens, Pagamentos, Revisão). | [[Clientes, Crediário & Edição de Pedidos]] |
-| **5. Promoções & Campanhas** | Regras de desconto por Produto específico ou Categoria inteira, em porcentagem (`%`) ou valor fixo (`R$`), com vigência programada (`data_inicio` / `data_fim`) e ativação/desativação imediata. | [[Promoções & Descontos]] |
-| **6. Relatórios & Conciliação** | Conciliação exata entre **Receita Líquida da Loja** e **Total Transacionado**, rateio proporcional de acréscimos da loja por item/categoria em centavos, CMV histórico congelado no ato da venda, detalhamento real de meios de pagamento (incluindo vendas mistas e parcelamentos de cartão) e exportação CSV sem truncamento. | [[Relatórios Financeiros & Conciliação]] |
-| **7. Personalização Visual** | Customização de nome da loja, slogan, segmento, logotipo, imagem de fundo do login e paleta de cores com calibração automática de contraste **WCAG 2.1 AA/AAA**, 7 presets oficiais e extração automática de paleta a partir da logo. | [[Personalização Visual & Design System]] |
-| **8. Gerenciador, Backups & Patches** | Backups `.pdvbackup` (banco + fotos WebP + manifesto) com restauração transacional segura e rollback automático; agendamento por intervalo, horário diário e ao fechar; Logger Forense sanitizado com agrupamento de 10s e arquivo alternativo `diagnostico.jsonl`; instalador completo e **Patch Incremental** (`.exe` / `.phypatch`) sem perda de dados ou personalização. | [[Gerenciador do Sistema, Backups & Patches]] |
+| **2. Frente de Caixa (PDV)** | Busca instantânea sem acentos (`NORM_TEXT`) por SKU/Código de barras ou nome (com aviso visual de validade próxima/vencida e badges promocionais), suporte a leitor óptico USB/HID, descontos automáticos de promoções e descontos manuais por item/total, acréscimo da loja e repasse de taxa de maquininha (por parcelas/valor de parcela), pagamento simples ou **Múltiplos Meios (`MULTIPLO`)**, cliente obrigatório para vendas parceladas ou a prazo no fluxo do PDV (`exigir_cliente_parcelado`), cálculo de troco e proteção contra duplo clique (idempotência). | [[PDV, Vendas & Pagamentos]] |
+| **3. Estoque, Categorias & Validade** | Cadastro de produtos com código de barras/SKU personalizado, foto convertida para `WebP`, preço de custo, venda e parcelamento opcional a prazo (`parcelas_prazo` / `valor_parcela_prazo`), **Data de Validade (100% opcional)** com botão rápido de limpeza, **Banner e Filtro de Alertas de Vencimento em 3 Meses**, Modal de **Visão Geral do Estoque por Categoria** e Relatório Auditado de Fluxo de Estoque (Entradas/Saídas). | [[Estoque, Produtos & Validades]] |
+| **4. Clientes & Crediário Próprio** | Cadastro de clientes com validação de CPF e busca sem acentos, geração automática de carnê/parcelas (incluindo `1x` para 30 dias), distribuição exata de centavos, **agrupamento de parcelas no mesmo vencimento** (baixa individual ou em lote `payParcelasBatch`), **recebimento avulso em cascata** (`receiveAvulsoPayment` com simulação em tempo real), central de lembretes de cobrança consolidada via WhatsApp e **Modal de Edição de Pedidos do Crediário** em 3 etapas fixas (Itens, Pagamentos, Revisão). | [[Clientes, Crediário & Edição de Pedidos]] |
+| **5. Promoções & Campanhas** | Regras de desconto por Produto específico ou múltiplos IDs de Categoria (`PRODUTO` / `CATEGORIA`), em porcentagem (`%`) ou valor fixo (`R$`), com vigência local (`data_inicio` / `data_fim`), edição segura via IPC (`PUT /api/promocoes/:id`) e sincronização automática ao abrir PDV e Estoque. | [[Promoções & Descontos]] |
+| **6. Relatórios & Conciliação** | Conciliação exata entre **Receita Líquida da Loja** e **Total Transacionado**, rateio proporcional de acréscimos da loja por item/categoria em centavos, CMV histórico congelado no ato da venda, detalhamento real de meios de pagamento (incluindo vendas mistas e parcelamentos de cartão), janelas inclusivas de período, busca sem acentos e exportação CSV sem truncamento. | [[Relatórios Financeiros & Conciliação]] |
+| **7. Personalização Visual** | Customização de nome da loja, slogan, segmento, logotipo, imagem de fundo do login, sincronização dinâmica do ícone da janela/atalhos e paleta de cores com calibração automática de contraste **WCAG 2.1 AA/AAA**, 7 presets oficiais e extração automática de paleta a partir da logo. | [[Personalização Visual & Design System]] |
+| **8. Gerenciador, Backups & Patches** | Backups `.pdvbackup` (banco + fotos WebP + manifesto) com restauração transacional segura, rollback automático e rotina automática compatível inclusive com sessões `CAIXA`; Logger Forense sanitizado com agrupamento de 10s e arquivo alternativo `diagnostico.jsonl`; instalador completo, **Patch Incremental** (`.exe` / `.phypatch`) e **Atualizações Online via GitHub Releases** (`UpdateService`) sem perda de dados ou personalização. | [[Gerenciador do Sistema, Backups & Diagnóstico]] • [[Sistema de Atualizações & Patches]] |
 
 ---
 
 ## 3. Fronteiras de Escopo, Periféricos e Roadmap Futuro
 
-> [!warning]Itens Deliberadamente Desativados ou Fora do Escopo Atual
+O [[Plano de Correção do PDV]] descreve as correções auditadas e a evolução proposta para o balcão, estoque e financeiro.
+
+> [!warning] Items/Recursos Deliberadamente Desativados ou Fora do Escopo Atual
 > Para evitar suposições incorretas durante manutenções futuras, observe o status exato dos itens abaixo:
 
 1. **Impressão Térmica de Cupom (58mm / 80mm)**:

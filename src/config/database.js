@@ -15,7 +15,16 @@ function applyMigrations(db) {
     ['itens_venda', [['desconto_base_centavos', 'INTEGER CHECK (desconto_base_centavos >= 0)'], ['quantidade_base_desconto', 'INTEGER CHECK (quantidade_base_desconto > 0)']]],
     ['venda_pagamentos', [['a_prazo', 'INTEGER CHECK (a_prazo IN (0, 1))']]],
     ['venda_edicoes', [['operador_nome', 'TEXT']]],
-    ['parcelas_credito', [['valor_pago', 'REAL NOT NULL DEFAULT 0.0 CHECK (valor_pago >= 0)'], ['venda_pagamento_id', 'INTEGER REFERENCES venda_pagamentos(id) ON DELETE SET NULL'], ['substituida_edicao_id', 'INTEGER REFERENCES venda_edicoes(id)']]]
+    ['parcelas_credito', [['valor_pago', 'REAL NOT NULL DEFAULT 0.0 CHECK (valor_pago >= 0)'], ['venda_pagamento_id', 'INTEGER REFERENCES venda_pagamentos(id) ON DELETE SET NULL'], ['substituida_edicao_id', 'INTEGER REFERENCES venda_edicoes(id)']]],
+    ['devolucoes', [
+      ['valor_divida_cancelada', 'REAL NOT NULL DEFAULT 0.0 CHECK (valor_divida_cancelada >= 0)'],
+      ['valor_a_restituir', 'REAL NOT NULL DEFAULT 0.0 CHECK (valor_a_restituir >= 0)'],
+      ['valor_restituido', 'REAL NOT NULL DEFAULT 0.0 CHECK (valor_restituido >= 0)'],
+      ['status_restituicao', "TEXT NOT NULL DEFAULT 'DESCONHECIDA' CHECK (status_restituicao IN ('NAO_APLICAVEL', 'PENDENTE', 'PARCIAL', 'CONCLUIDA', 'DESCONHECIDA'))"],
+      ['origem', "TEXT NOT NULL DEFAULT 'HISTORICO_VENDAS'"],
+      ['composicao_json', 'TEXT'],
+      ['idempotency_key', 'TEXT']
+    ]]
   ]) {
     if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)) continue;
     const columns = db.pragma('table_info(' + table + ')');
@@ -237,11 +246,13 @@ function applyMigrations(db) {
     throw err;
   }
 
-  // Migração: ON DELETE SET NULL em devolucoes
+  // Migração: ON DELETE SET NULL em devolucoes (somente quando usuarios(id) ainda usa ON DELETE RESTRICT)
   try {
     const tableDevRow = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='devolucoes'").get();
-    if (tableDevRow && tableDevRow.sql.includes('ON DELETE RESTRICT') && tableDevRow.sql.includes('usuarios(id)')) {
+    if (tableDevRow && /REFERENCES\s+["`\[]?usuarios["`\]]?\s*\(\s*["`\[]?id["`\]]?\s*\)\s+ON\s+DELETE\s+RESTRICT/i.test(tableDevRow.sql)) {
       console.log('[DB MIGRATION] Atualizando tabela devolucoes para ON DELETE SET NULL...');
+      const devCols = db.pragma('table_info(devolucoes)').map(c => c.name);
+      const hasCol = (name) => devCols.includes(name);
       db.pragma('foreign_keys = OFF');
       db.transaction(() => {
         db.exec(`
@@ -251,17 +262,39 @@ function applyMigrations(db) {
             usuario_admin_id INTEGER,
             motivo TEXT NOT NULL,
             valor_estornado REAL NOT NULL CHECK (valor_estornado >= 0),
+            valor_divida_cancelada REAL NOT NULL DEFAULT 0.0 CHECK (valor_divida_cancelada >= 0),
+            valor_a_restituir REAL NOT NULL DEFAULT 0.0 CHECK (valor_a_restituir >= 0),
+            valor_restituido REAL NOT NULL DEFAULT 0.0 CHECK (valor_restituido >= 0),
+            status_restituicao TEXT NOT NULL DEFAULT 'DESCONHECIDA' CHECK (status_restituicao IN ('NAO_APLICAVEL', 'PENDENTE', 'PARCIAL', 'CONCLUIDA', 'DESCONHECIDA')),
+            origem TEXT NOT NULL DEFAULT 'HISTORICO_VENDAS',
+            composicao_json TEXT,
+            idempotency_key TEXT,
             criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
             FOREIGN KEY (usuario_admin_id) REFERENCES usuarios(id) ON DELETE SET NULL
           );
 
-          INSERT INTO devolucoes_new (id, venda_id, usuario_admin_id, motivo, valor_estornado, criado_em)
-          SELECT id, venda_id, usuario_admin_id, motivo, valor_estornado, criado_em
+          INSERT INTO devolucoes_new (
+            id, venda_id, usuario_admin_id, motivo, valor_estornado,
+            valor_divida_cancelada, valor_a_restituir, valor_restituido,
+            status_restituicao, origem, composicao_json, idempotency_key, criado_em
+          )
+          SELECT
+            id, venda_id, usuario_admin_id, motivo, valor_estornado,
+            ${hasCol('valor_divida_cancelada') ? 'COALESCE(valor_divida_cancelada, 0.0)' : '0.0'},
+            ${hasCol('valor_a_restituir') ? 'COALESCE(valor_a_restituir, 0.0)' : '0.0'},
+            ${hasCol('valor_restituido') ? 'COALESCE(valor_restituido, 0.0)' : '0.0'},
+            ${hasCol('status_restituicao') ? "COALESCE(status_restituicao, 'DESCONHECIDA')" : "'DESCONHECIDA'"},
+            ${hasCol('origem') ? "COALESCE(origem, 'HISTORICO_VENDAS')" : "'HISTORICO_VENDAS'"},
+            ${hasCol('composicao_json') ? 'composicao_json' : 'NULL'},
+            ${hasCol('idempotency_key') ? 'idempotency_key' : 'NULL'},
+            criado_em
           FROM devolucoes;
 
           DROP TABLE devolucoes;
           ALTER TABLE devolucoes_new RENAME TO devolucoes;
+          CREATE UNIQUE INDEX IF NOT EXISTS idx_devolucoes_idempotency_key ON devolucoes(idempotency_key) WHERE idempotency_key IS NOT NULL;
+          CREATE INDEX IF NOT EXISTS idx_devolucoes_status_restituicao ON devolucoes(status_restituicao);
         `);
 
         const seqExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'").get();
@@ -315,10 +348,13 @@ function applyMigrations(db) {
           numero_parcela INTEGER NOT NULL,
           total_parcelas INTEGER NOT NULL,
           valor REAL NOT NULL CHECK (valor > 0),
+          valor_pago REAL NOT NULL DEFAULT 0.0 CHECK (valor_pago >= 0),
           data_vencimento DATE NOT NULL,
-          status TEXT NOT NULL DEFAULT 'PENDENTE',
+          status TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (status IN ('PENDENTE', 'PAGA', 'ATRASADA', 'CANCELADA')),
           data_pagamento DATETIME,
           usuario_baixa_id INTEGER,
+          venda_pagamento_id INTEGER REFERENCES venda_pagamentos(id) ON DELETE SET NULL,
+          substituida_edicao_id INTEGER REFERENCES venda_edicoes(id),
           criado_em DATETIME DEFAULT CURRENT_TIMESTAMP,
           FOREIGN KEY (venda_id) REFERENCES vendas(id) ON DELETE RESTRICT,
           FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT,
@@ -450,12 +486,17 @@ function applyBusinessMigrations(db) {
   // never rewrite their historical report values.
   db.exec('UPDATE itens_venda SET preco_custo_unitario = COALESCE((SELECT preco_custo FROM produtos WHERE produtos.id = itens_venda.produto_id), 0), custo_historico_estimado = 1 WHERE preco_custo_unitario IS NULL');
   const installments = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='parcelas_credito'").get();
-  if (installments?.sql.includes('CHECK') && !installments.sql.includes('CANCELADA')) {
+  if (installments?.sql && /status\s+TEXT[^,]*CHECK\s*\([^)]*'ATRASADA'[^)]*\)/i.test(installments.sql) && !installments.sql.includes('CANCELADA')) {
     const createSql = installments.sql.replace(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?["`\[]?parcelas_credito["`\]]?/i, 'CREATE TABLE parcelas_credito_new').replace("'ATRASADA'", "'ATRASADA', 'CANCELADA'");
-    db.transaction(() => {
-      db.exec(createSql);
-      db.exec('INSERT INTO parcelas_credito_new SELECT * FROM parcelas_credito; DROP TABLE parcelas_credito; ALTER TABLE parcelas_credito_new RENAME TO parcelas_credito;');
-    })();
+    db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.exec(createSql);
+        db.exec('INSERT INTO parcelas_credito_new SELECT * FROM parcelas_credito; DROP TABLE parcelas_credito; ALTER TABLE parcelas_credito_new RENAME TO parcelas_credito;');
+      })();
+    } finally {
+      db.pragma('foreign_keys = ON');
+    }
   }
   db.exec(fs.readFileSync(path.resolve(__dirname, '../db/schema.sql'), 'utf8'));
   // Garante coerência de valor_pago em parcelas já quitadas em versões anteriores.

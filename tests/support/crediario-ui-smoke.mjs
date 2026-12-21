@@ -87,18 +87,26 @@ export async function runTests(win) {
     const modal = document.getElementById('receberAvulsoModal');
     const isOpen = !modal.classList.contains('hidden');
 
-    // Testa validação de valor acima do saldo (R$ 200 > R$ 160)
+    // Testa validação de valor acima do saldo (R$ 200 > R$ 160) + botão de recuperação 1-clique
     const input = document.getElementById('avulsoValorInput');
     input.value = '200';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     const blockedOverBalance = document.getElementById('btnConfirmarAvulso').disabled && !document.getElementById('receberAvulsoAlert').classList.contains('hidden');
+    const hasFixButton = Boolean(document.querySelector('#receberAvulsoAlert .avulso-alert-fix-btn'));
 
-    // Agora informa R$ 100,00 -> deve simular 3 parcelas afetadas (2 quitadas + 1 abatida)
+    // Testa seleção de forma de pagamento por pill (1 clique)
+    document.querySelector('#avulsoPaymentPills [data-avulso-method="PIX"]').click();
+    const pixSelected = document.getElementById('avulsoFormaPagamento').value === 'PIX' &&
+      document.querySelector('#avulsoPaymentPills [data-avulso-method="PIX"]').classList.contains('selected');
+
+    // Agora informa R$ 100,00 -> deve simular 3 parcelas afetadas (2 quitadas + 1 abatida), barra de progresso e CTA dinâmico
     input.value = '100';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     const previewRows = document.querySelectorAll('#avulsoPreviewList .avulso-preview-row').length;
     const summaryText = document.getElementById('avulsoPreviewSummary').textContent;
-    document.getElementById('avulsoFormaPagamento').value = 'PIX';
+    const ctaText = document.getElementById('btnConfirmarAvulsoText').textContent;
+    const progressText = document.getElementById('avulsoProgressLabel').textContent;
+    const obsWidth = document.getElementById('avulsoObservacaoInput').getBoundingClientRect().width;
     document.getElementById('avulsoObservacaoInput').value = 'Pagamento avulso teste UI';
 
     await submitReceberAvulso(new Event('submit'));
@@ -111,8 +119,13 @@ export async function runTests(win) {
     return {
       isOpen,
       blockedOverBalance,
+      hasFixButton,
+      pixSelected,
       previewRows,
       summaryText,
+      ctaText,
+      progressText,
+      obsWidth,
       closedAfterSubmit,
       saldoResumo,
       countRecebimentos,
@@ -122,8 +135,13 @@ export async function runTests(win) {
 
   assert.equal(uiAvulso.isOpen, true);
   assert.equal(uiAvulso.blockedOverBalance, true);
+  assert.equal(uiAvulso.hasFixButton, true);
+  assert.equal(uiAvulso.pixSelected, true);
   assert.equal(uiAvulso.previewRows, 3);
   assert.ok(uiAvulso.summaryText.includes('Quitará 2') && uiAvulso.summaryText.includes('abaterá 1'), uiAvulso.summaryText);
+  assert.equal(uiAvulso.ctaText, 'Confirmar R$ 100,00');
+  assert.equal(uiAvulso.progressText, '63% do saldo');
+  assert.ok(uiAvulso.obsWidth >= 400, `Observação deveria ocupar a largura total, recebeu ${uiAvulso.obsWidth}px`);
   assert.equal(uiAvulso.closedAfterSubmit, true);
   assert.equal(uiAvulso.saldoResumo, 'R$ 60,00');
   assert.equal(uiAvulso.countRecebimentos, '1');
@@ -158,6 +176,106 @@ export async function runTests(win) {
     btnAvulsoDisabled: true
   });
   assert.equal(clients.getClientById(maria.id).saldo_devedor, 0);
+
+  // 4. Estorno direto pelo Crediário do Cliente (R$ 100 com R$ 30 pagos) + sincronização com Histórico de Vendas + confirmação de restituição
+  const v3 = sales.createSale({
+    usuario_id: 1,
+    cliente_id: maria.id,
+    itens: [{ produto_id: 'UI1', quantidade: 2 }],
+    forma_pagamento: 'CREDITO_LOJA',
+    parcelas: 2
+  });
+  clients.receiveAvulsoPayment({ cliente_id: maria.id, valor: 30, usuario_id: 1, forma_pagamento: 'PIX', observacao: 'Adiantamento antes do estorno' });
+  assert.equal(clients.getClientById(maria.id).saldo_devedor, 70);
+
+  const uiRefundSync = await win.webContents.executeJavaScript(`(async () => {
+    // Carrega Relatórios (Histórico de Vendas) antes para confirmar sincronização ao estornar no Crediário
+    await loadReports('todos', 1);
+    await openClienteDetalhe(${maria.id}, 'historico');
+
+    const btnEstornarCliente = document.querySelector('#historicoClienteBody button[data-credit-refund="${v3.id}"]');
+    if (!btnEstornarCliente) throw new Error('Botão Estornar não encontrado no Histórico do Cliente');
+
+    await openRefundModal(${v3.id}, 100, 'CREDITO_LOJA', { origem: 'CREDIARIO_CLIENTE' });
+    const refundModal = document.getElementById('sudoRefundModal');
+    const refundOpened = !refundModal.classList.contains('hidden');
+    const zIndexOk = Number(getComputedStyle(refundModal).zIndex) > Number(getComputedStyle(document.getElementById('clienteDetalhePanel')).zIndex);
+    const kpiDivida = document.getElementById('refundKpiDivida').textContent;
+    const kpiRestituir = document.getElementById('refundKpiRestituir').textContent;
+
+    document.getElementById('refundMotivo').value = 'Estorno via crediário teste UI';
+    document.getElementById('refundAdminPassword').value = 'admin123';
+    document.getElementById('sudoRefundForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    for (let i = 0; i < 120; i++) {
+      if (refundModal.classList.contains('hidden') && document.querySelector('#historicoClienteBody button[data-credit-restituir="${v3.id}"]')) break;
+      await new Promise(r => setTimeout(r, 25));
+    }
+
+    const clienteHistText = document.getElementById('historicoClienteBody').textContent;
+    const clienteHeaderSub = document.getElementById('clienteDetalheSubtitle').textContent;
+    const vendasHistText = document.getElementById('salesTableBody').textContent;
+    const hasFriendlyCrediarioLabel = clienteHistText.includes('Crediário (2x)') && !clienteHistText.includes('CREDITO_LOJA');
+    const histScrollEl = document.getElementById('subTabHistorico');
+    const histNoOverflow = histScrollEl.scrollWidth <= histScrollEl.clientWidth + 2;
+
+    // Testa filtro rápido "A restituir" na lista principal de Clientes
+    await loadClientes(1);
+    setClientesFilter('restituir');
+    const filteredRestituirCount = document.querySelectorAll('#clientesTableBody tr').length;
+    setClientesFilter('todos');
+
+    // Agora confirma a restituição de R$ 30 via PIX diretamente pelo botão Restituir do cliente
+    await openConfirmRestituicaoModal(${v3.id});
+    const restModal = document.getElementById('confirmRestituicaoModal');
+    const restOpened = !restModal.classList.contains('hidden');
+    const saldoPendenteModal = document.getElementById('restituicaoSaldoPendente').textContent;
+    selectConfirmRestituicaoMethod('PIX');
+    document.getElementById('restituicaoReferenciaInput').value = 'PIX-UI-30';
+    document.getElementById('restituicaoAdminPassword').value = 'admin123';
+    document.getElementById('confirmRestituicaoForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    for (let i = 0; i < 120; i++) {
+      if (restModal.classList.contains('hidden') && document.getElementById('historicoClienteBody').textContent.includes('Restituído R$ 30,00')) break;
+      await new Promise(r => setTimeout(r, 25));
+    }
+
+    return {
+      refundOpened,
+      zIndexOk,
+      kpiDivida,
+      kpiRestituir,
+      hasFriendlyCrediarioLabel,
+      histNoOverflow,
+      filteredRestituirCount,
+      clienteHistShowsPendente: clienteHistText.includes('ESTORNADA') && clienteHistText.includes('Restituir R$ 30,00'),
+      clienteHeaderShowsRestituir: clienteHeaderSub.includes('A restituir: R$ 30,00'),
+      vendasHistSyncedPendente: vendasHistText.includes('#${v3.id}') && vendasHistText.includes('ESTORNADA') && vendasHistText.includes('Restituir R$ 30,00'),
+      restOpened,
+      saldoPendenteModal,
+      clienteHistSyncedConcluida: document.getElementById('historicoClienteBody').textContent.includes('Restituído R$ 30,00'),
+      vendasHistSyncedConcluida: document.getElementById('salesTableBody').textContent.includes('Restituído R$ 30,00')
+    };
+  })()`);
+
+  assert.deepEqual(uiRefundSync, {
+    refundOpened: true,
+    zIndexOk: true,
+    kpiDivida: 'R$ 70,00',
+    kpiRestituir: 'R$ 30,00',
+    hasFriendlyCrediarioLabel: true,
+    histNoOverflow: true,
+    filteredRestituirCount: 1,
+    clienteHistShowsPendente: true,
+    clienteHeaderShowsRestituir: true,
+    vendasHistSyncedPendente: true,
+    restOpened: true,
+    saldoPendenteModal: 'R$ 30,00',
+    clienteHistSyncedConcluida: true,
+    vendasHistSyncedConcluida: true
+  });
+  assert.equal(clients.getClientById(maria.id).saldo_devedor, 0);
+  assert.equal(clients.getClientById(maria.id).total_a_restituir, 0);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 
   console.log('CREDIARIO_UI_SMOKE_OK');

@@ -8,8 +8,8 @@ tags:
   - modulo
   - design-system
   - ui-ux
-versao: "1.2.5"
-atualizado_em: "2026-11-05"
+versao: "1.6.0"
+atualizado_em: "2026-12-07"
 ---
 
 # Personalização Visual & Design System
@@ -21,7 +21,7 @@ atualizado_em: "2026-11-05"
 ## 1. Filosofia de Interface: "Sofisticação Funcional de Alta Precisão"
 
 Documentação completa na raiz: `DESIGN_SYSTEM.md` e `DESIGN_BLUEPRINT.md`.
-Serviço responsável: `src/services/customizationService.js`.
+Serviço responsável: `src/services/customizationService.js` (e módulo frontend `public/js/customizer.js`).
 
 ### Os 5 Pilares Visuais:
 1. **Janela Moderna (*Frameless*)**: Controles nativos integrados ao cabeçalho, sem barra de título padrão do Windows.
@@ -44,3 +44,4 @@ O `CustomizationService` oferece:
 - **7 Paletas Oficiais**: *Phystems Tech Blue* (`#2563eb`), *Tech Minimalista* (`#0ea5e9`), *Boutique Rosé* (`#d1998c`), *Esmeralda Nobre* (`#10b981`), *Safira Corporativa* (`#3b82f6`), *Carvão & Âmbar* (`#d97706`) e *Ametista Real* (`#8b5cf6`).
 - **Extração Automática por Imagem (`extractLogoColors`)**: Analisa os pixels da logo enviada via `sharp`, agrupa matizes dominantes descartando brancos/pretos de fundo e sugere paletas harmônicas completas.
 - **Materialização e Blindagem de Tema (`materializeEffectiveSettings`)**: Garante que a identidade visual em uso (nome, slogan — inclusive vazio —, segmento, cores e caminhos de imagem) fique integralmente gravada na chave `theme_settings` da tabela `configuracoes`, protegida contra redefinições em atualizações (veja [[ADR-002 - Separação Física Código vs Dados e Preservação de Tema nos Patches]]).
+- **Sincronização Dinâmica do Ícone do App (v1.5.0 & v1.5.2)**: Ao enviar nova logo ou restaurar padrão (`public/favicon_default.ico`), o `CustomizationService` e `main.js` sincronizam o ícone da janela/atalhos e notificam o renderer via evento `customizacao:icon-updated`.

@@ -3,7 +3,7 @@
 
 #define MyAppName "PDV Simples Phystems"
 #define MyAppShortName "PDV Simples Phystems"
-#define MyAppVersion "1.6.0"
+#define MyAppVersion "1.6.1"
 #define MyAppPublisher "Phystems"
 #define MyAppExeName "PDVSimplesPhystems.exe"
 

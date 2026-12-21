@@ -8,8 +8,8 @@ tags:
   - modulo
   - estoque
   - validade
-versao: "1.3.0"
-atualizado_em: "2026-11-05"
+versao: "1.6.0"
+atualizado_em: "2026-12-08"
 ---
 
 # Estoque, Produtos & Validades
@@ -62,3 +62,7 @@ Para cada produto, o backend calcula dinamicamente (usando fuso local):
   - `preco_prazo_total`: `parcelas_prazo * valor_parcela_prazo` (ex.: `R$ 240,00`).
   - `acrescimo_prazo_unitario`: `Math.max(0, preco_prazo_total - preco_venda)` (ex.: `+R$ 40,00`).
 - **Exibição na Interface**: Exibido como badge âmbar nas tabelas de Estoque, Visão Geral do Estoque, busca do PDV e itens do carrinho, com botão rápido **`Limpar`** nos modais de Novo/Editar Produto.
+
+## 5. Correções planejadas
+
+Na v1.6.0, o vencimento gera um alerta visual e o checkout permite concluir a venda. O radar de estoque crítico filtra a primeira página de até 100 produtos. O [[Plano de Correção do PDV]] define a validação no serviço de venda (C02), o cálculo de alertas para todos os SKUs ativos (C03) e o custo histórico dos movimentos (C06).

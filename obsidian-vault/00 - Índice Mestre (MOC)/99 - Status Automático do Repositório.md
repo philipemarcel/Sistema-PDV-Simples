@@ -7,30 +7,31 @@ tags:
   - moc
   - status
   - telemetria
-versao: "1.6.0"
-atualizado_em: "2026-12-07"
+versao: "1.6.1"
+atualizado_em: "2026-12-21"
 gerado_por: "scripts/sync_obsidian_vault.js"
 ---
 
 # 99 - Status Automático do Repositório
 
-[[00 - Home & Mapa do Projeto|← Voltar ao Índice Mestre]] • [[02 - Guia de Contexto Rápido para IA]] • [[Linha do Tempo de Versões]]
+[[00 - Home & Mapa do Projeto|← Voltar ao Índice Mestre]] • [[02 - Guia de Contexto Rápido para IA]] • [[Registro de Modificações, Pendências e Falhas]] • [[Linha do Tempo de Versões]]
 
 > [!success] Sincronização Automática Ativa (`npm run obsidian:sync`)
-> Esta nota é gerada e atualizada automaticamente por `scripts/sync_obsidian_vault.js` a partir da inspeção direta do código-fonte, esquema SQLite e suíte de testes.
+> Esta nota é gerada e atualizada automaticamente por `scripts/sync_obsidian_vault.js` a partir da inspeção direta do código-fonte, esquema SQLite, regras de governança e suíte de testes.
 
 ---
 
-## 1. Indicadores Estruturais da Versão `v1.6.0`
+## 1. Indicadores Estruturais da Versão `v1.6.1`
 
 | Métrica do Projeto | Valor Atual | Fonte Verificada |
 | :--- | :---: | :--- |
-| **Versão Oficial do Sistema** | `v1.6.0` | `package.json` / `installer.iss` / `patch_installer.iss` |
+| **Versão Oficial do Sistema** | `v1.6.1` (Alinhada) | `package.json` / `package-lock.json` / `installer.iss` / `patch_installer.iss` |
+| **Regra Estrita do Cofre** | Ativa (`AGENTS.md` + `always_on` + Registro Contínuo) | `AGENTS.md` / `.agents/rules/obsidian-context.md` / `Registro de Modificações` |
 | **Serviços de Domínio (`src/services/`)** | **18** | `src/services/*.js` |
-| **Tabelas SQLite Mapeadas** | **18** | `src/db/schema.sql` + `patchService.js` |
-| **Canais IPC Expostos no Preload** | **92** | `preload.cjs` |
-| **Arquivos de Teste (`tests/*.test.js`)** | **28** | `tests/` |
-| **Notas & Mapas no Cofre Obsidian** | **25** | `obsidian-vault/` |
+| **Tabelas SQLite Mapeadas** | **19** | `src/db/schema.sql` + `patchService.js` |
+| **Canais IPC Expostos no Preload** | **94** | `preload.cjs` |
+| **Arquivos de Teste (`tests/*.test.js`)** | **29** | `tests/` |
+| **Notas & Mapas no Cofre Obsidian** | **27** | `obsidian-vault/` |
 
 ---
 
@@ -57,7 +58,7 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 
 ---
 
-## 3. Tabelas SQLite Ativas (18)
+## 3. Tabelas SQLite Ativas (19)
 
 - `usuarios`
 - `categorias`
@@ -66,6 +67,7 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 - `vendas`
 - `itens_venda`
 - `devolucoes`
+- `devolucao_restituicoes`
 - `promocoes`
 - `clientes`
 - `venda_pagamentos`
@@ -80,12 +82,13 @@ gerado_por: "scripts/sync_obsidian_vault.js"
 
 ---
 
-## 4. Suítes de Teste Automatizadas (28)
+## 4. Suítes de Teste Automatizadas (29)
 
 - `tests/application.test.js`
 - `tests/auth.test.js`
 - `tests/backup.test.js`
 - `tests/crediario_agrupamento_avulso.test.js`
+- `tests/crediario_estorno_restituicao.test.js`
 - `tests/crediario_ui.test.js`
 - `tests/credit_orders.test.js`
 - `tests/customization.test.js`

@@ -1,15 +1,27 @@
-# Integração de Memória Persistente com Cofre Obsidian (Anti-Compactação de Contexto)
+---
+trigger: always_on
+description: Regra estrita obrigatória de consulta e atualização do cofre Obsidian a cada modificação, registrando modificações, pendências e falhas/erros.
+---
 
-Este projeto mantém um Cofre do Obsidian completo e estruturado em `obsidian-vault/` que atua como memória de longo prazo e índice cirúrgico da arquitetura.
+# Integração Obrigatória e Memória Persistente com Cofre Obsidian (`obsidian-vault/`)
 
-## Diretrizes Obrigatórias para o Agente
+Este projeto mantém um Cofre do Obsidian completo e estruturado em `obsidian-vault/` que atua como memória de longo prazo, índice cirúrgico da arquitetura e registro contínuo de modificações, pendências e falhas.
 
-1. **Contextualização Rápida Antes de Ler Arquivos Extensos**:
-   - Antes de fazer buscas amplas ou ler grandes blocos de `public/index.html` (>20.000 linhas), consulte primeiro `obsidian-vault/00 - Índice Mestre (MOC)/02 - Guia de Contexto Rápido para IA.md` para localizar exatamente o serviço (`src/services/*.js`), a tabela SQLite e a faixa de linhas em `public/index.html`.
-   - Para entender as regras de negócio de um domínio (PDV, Estoque/Validade, Crediário/Edição de Pedidos, Relatórios, Temas WCAG, Backups/Logs ou Patches), leia a nota correspondente em `obsidian-vault/02 - Módulos & Serviços/`.
+## Diretrizes Estritas para o Agente (Sem Exceções)
 
-2. **Manutenção Contínua do Cofre e Contagem de Versão**:
-   - Sempre que uma nova funcionalidade ou correção estrutural for completamente implementada:
-     1. Incremente a versão do sistema (`package.json`, `package-lock.json`, `installer.iss`, `patch_installer.iss`).
-     2. Atualize a nota do módulo correspondente em `obsidian-vault/02 - Módulos & Serviços/` e registre a versão em `obsidian-vault/03 - Histórico de Versões & Changelog/Linha do Tempo de Versões.md`.
-     3. Execute `npm run obsidian:sync` (`node scripts/sync_obsidian_vault.js`) para atualizar a telemetria automática em `obsidian-vault/00 - Índice Mestre (MOC)/99 - Status Automático do Repositório.md`.
+1. **Contextualização Prévia Obrigatória Antes de Ler ou Alterar Código**:
+   - Antes de buscar arquivos extensos ou iniciar alterações, consulte:
+     - `obsidian-vault/00 - Índice Mestre (MOC)/02 - Guia de Contexto Rápido para IA.md` (mapa de `src/services/*.js`, `public/js/*.js`, canais IPC e tabelas SQLite);
+     - A nota do módulo correspondente em `obsidian-vault/02 - Módulos & Serviços/` (e em `01 - Arquitetura & Banco de Dados/`, se aplicável);
+     - `obsidian-vault/03 - Histórico de Versões & Changelog/Registro de Modificações, Pendências e Falhas.md` para conhecer pendências e falhas ativas.
+
+2. **Atualização Obrigatória do Cofre A CADA Modificação**:
+   - Nenhuma tarefa que modifique código, configuração, banco de dados, testes, scripts ou documentação pode ser encerrada sem:
+     1. **Registrar em `obsidian-vault/03 - Histórico de Versões & Changelog/Registro de Modificações, Pendências e Falhas.md`**:
+        - **Modificações**: resumo do que mudou e arquivos modificados;
+        - **Pendências**: itens em aberto / próximos passos (ou `Nenhuma pendência aberta`), atualizando pendências resolvidas;
+        - **Falhas / Erros**: erros encontrados, testes falhando, bugs ou limitações com causa e status (`ABERTA`, `MITIGADA` ou `RESOLVIDA`), ou `Nenhuma falha aberta`, atualizando falhas resolvidas.
+     2. **Atualizar as notas afetadas** em `obsidian-vault/01 - Arquitetura & Banco de Dados/` e `obsidian-vault/02 - Módulos & Serviços/` (atualizando `versao` e `atualizado_em` no frontmatter).
+     3. **Quando houver nova funcionalidade ou correção estrutural com bump de versão**: incrementar sincronizadamente `package.json`, `package-lock.json`, `installer.iss` e `patch_installer.iss`, e registrar em `obsidian-vault/03 - Histórico de Versões & Changelog/Linha do Tempo de Versões.md` e `00 - Home & Mapa do Projeto.md`.
+     4. **Executar `npm run obsidian:sync`** (`node scripts/sync_obsidian_vault.js`) para atualizar `obsidian-vault/00 - Índice Mestre (MOC)/99 - Status Automático do Repositório.md` e checar alinhamento de versão.
+     5. **Reportar ao usuário na resposta final**: confirmar que o cofre foi atualizado e listar **Modificações**, **Pendências** e **Falhas/Erros** registrados.

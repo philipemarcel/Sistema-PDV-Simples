@@ -88,7 +88,11 @@ export class ReportService {
     const kpiDevolucoesSql = `
       SELECT 
         COUNT(*) as qtd_estornos,
-        COALESCE(SUM(valor_estornado), 0) as total_estornado
+        COALESCE(SUM(valor_estornado), 0) as total_estornado,
+        COALESCE(SUM(COALESCE(valor_divida_cancelada, 0)), 0) as total_divida_cancelada,
+        COALESCE(SUM(COALESCE(valor_a_restituir, 0)), 0) as total_a_restituir,
+        COALESCE(SUM(COALESCE(valor_restituido, 0)), 0) as total_restituido,
+        COALESCE(SUM(CASE WHEN status_restituicao IN ('PENDENTE', 'PARCIAL') THEN 1 ELSE 0 END), 0) as qtd_restituicoes_pendentes
       FROM devolucoes d
       WHERE ${dDateClause}
     `;
@@ -164,7 +168,11 @@ export class ReportService {
         ROUND(v.total_bruto - v.total_desconto + COALESCE(v.acrescimo_loja, 0), 2) as liquido_loja,
         v.total_liquido,
         v.forma_pagamento, v.parcelas, v.status, v.criado_em,
-        d.id as estorno_id, d.motivo as estorno_motivo, d.valor_estornado
+        d.id as estorno_id, d.motivo as estorno_motivo, d.valor_estornado,
+        COALESCE(d.valor_divida_cancelada, 0) as valor_divida_cancelada,
+        COALESCE(d.valor_a_restituir, 0) as valor_a_restituir,
+        COALESCE(d.valor_restituido, 0) as valor_restituido,
+        d.status_restituicao, d.origem as estorno_origem, d.criado_em as estorno_criado_em
       FROM vendas v
       LEFT JOIN usuarios u ON u.id = v.usuario_id
       LEFT JOIN clientes cl ON cl.id = v.cliente_id
@@ -397,6 +405,11 @@ export class ReportService {
         total_acrescimo_cartao: parseFloat((kpisVendas.total_acrescimo_cartao || 0).toFixed(2)),
         total_acrescimo_loja: parseFloat((kpisVendas.total_acrescimo_loja || 0).toFixed(2)),
         total_estornado: parseFloat(kpisDevolucoes.total_estornado.toFixed(2)),
+        total_divida_cancelada: parseFloat((kpisDevolucoes.total_divida_cancelada || 0).toFixed(2)),
+        total_a_restituir: parseFloat((kpisDevolucoes.total_a_restituir || 0).toFixed(2)),
+        total_restituido: parseFloat((kpisDevolucoes.total_restituido || 0).toFixed(2)),
+        total_pendente_restituicao: parseFloat(Math.max(0, (kpisDevolucoes.total_a_restituir || 0) - (kpisDevolucoes.total_restituido || 0)).toFixed(2)),
+        quantidade_restituicoes_pendentes: kpisDevolucoes.qtd_restituicoes_pendentes || 0,
         total_liquido_real: parseFloat(faturamentoLiquidoReal.toFixed(2)),
         total_transacionado: parseFloat(kpisVendas.total_arrecadado.toFixed(2)),
         quantidade_vendas: kpisVendas.qtd_concluidas,

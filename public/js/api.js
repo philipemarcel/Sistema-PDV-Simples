@@ -381,9 +381,21 @@
       }
 
       // 5. Vendas & Estorno
+      const prepararEstornoMatch = endpoint.match(/\/api\/vendas\/(\d+)\/estorno\/preparar/);
+      if (prepararEstornoMatch) {
+        res = await window.api.prepararEstornoVenda(Number(prepararEstornoMatch[1]), token);
+        if (!res.sucesso) throw new Error(res.erro);
+        return res;
+      }
+      const restituicaoMatch = endpoint.match(/\/api\/vendas\/(\d+)\/restituicao/);
+      if (restituicaoMatch) {
+        res = await window.api.confirmarRestituicaoEstorno({ vendaId: Number(restituicaoMatch[1]), ...body }, token);
+        if (!res.sucesso) throw new Error(res.erro);
+        return res;
+      }
       const estornoMatch = endpoint.match(/\/api\/vendas\/(\d+)\/estorno/);
       if (estornoMatch) {
-        res = await window.api.estornarVenda({ vendaId: estornoMatch[1], ...body }, token);
+        res = await window.api.estornarVenda({ vendaId: Number(estornoMatch[1]), ...body }, token);
         if (!res.sucesso) throw new Error(res.erro);
         return res;
       }

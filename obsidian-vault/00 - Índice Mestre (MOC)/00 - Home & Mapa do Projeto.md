@@ -8,8 +8,8 @@ tags:
   - moc
   - indice
   - pdv
-versao: "1.5.0"
-atualizado_em: "2026-11-05"
+versao: "1.6.1"
+atualizado_em: "2026-12-21"
 status: "Ativo"
 ---
 
@@ -28,8 +28,8 @@ status: "Ativo"
 - [[99 - Status Automático do Repositório]] — Telemetria viva do repositório (versão atual, contagem de serviços, tabelas SQLite, suítes de teste e artefatos de build), sincronizada via `npm run obsidian:sync`.
 
 ### 01 • Arquitetura, Banco de Dados & Segurança
-- [[Arquitetura Electron & IPC]] — Processo Principal (`main.js`), Preload seguro (`preload.cjs`), 84 canais IPC, protocolo `media://` e SPA em `public/index.html`.
-- [[Esquema SQLite & Migrações]] — Modelagem relacional completa (16 tabelas em modo WAL), chaves estrangeiras, índices estratégicos e pipeline de migrações idempotentes.
+- [[Arquitetura Electron & IPC]] — Processo Principal (`main.js`), Preload seguro (`preload.cjs`), 94 canais IPC, protocolo `media://` e frontend SPA modularizado (`public/index.html`, `public/css/` e 19 módulos em `public/js/`).
+- [[Esquema SQLite & Migrações]] — Modelagem relacional completa (19 tabelas em modo WAL), chaves estrangeiras, índices estratégicos e pipeline de migrações idempotentes.
 - [[Segurança, Sessões & Permissões]] — Autenticação JWT + sessão ativa, isolamento de custos para operadores `CAIXA`, prevenção de XSS e contenção de caminhos.
 
 ### 02 • Módulos de Negócio & Serviços
@@ -40,10 +40,12 @@ status: "Ativo"
 - [[Promoções & Descontos]] — Motor de promoções por produto/categoria, desconto manual limitado por linha e preservação de razão de desconto em centavos (`desconto_base_centavos`).
 - [[Personalização Visual & Design System]] — Identidade *Sofisticação Funcional de Alta Precisão*, motor de contraste matemático WCAG 2.1 AA/AAA, 7 paletas oficiais, tipografia tabular e política *Zero Emojis*.
 - [[Gerenciador do Sistema, Backups & Diagnóstico]] — Painel mestre (`Ctrl + Shift + G`), backups `.pdvbackup` com validação prévia em banco temporário, agendamento híbrido e Logger Forense com fallback `diagnostico.jsonl`.
-- [[Sistema de Atualizações & Patches]] — Instalador completo e Patch Incremental (`.phypatch` e `.exe` via Inno Setup) com materialização prévia de tema e preservação 100% garantida de dados, usuários e imagens.
+- [[Sistema de Atualizações & Patches]] — Instalador completo, Patch Incremental (`.phypatch` e `.exe` via Inno Setup) e atualizações online via GitHub Releases (`UpdateService`), com materialização prévia de tema e preservação 100% garantida de dados, usuários e imagens.
 
 ### 03 • Histórico de Versões, Auditorias & Qualidade
-- [[Linha do Tempo de Versões]] — Registro cronológico de todas as versões (`v1.0.0` → `v1.2.5`), detalhando cada funcionalidade e correção entregue.
+- [[Plano de Correção do PDV]] — Pendências das funcionalidades atuais, novas implementações e integrações, e manutenção. Inclui sequência, dependências e critérios de aceite.
+- [[Registro de Modificações, Pendências e Falhas]] — **Leitura e Atualização Obrigatória a Cada Modificação**: log contínuo de modificações, pendências em aberto e falhas/erros do sistema.
+- [[Linha do Tempo de Versões]] — Registro cronológico de todas as versões (`v1.0.0` → `v1.6.1`), detalhando cada funcionalidade e correção entregue.
 - [[Auditorias & Verificações de Integridade]] — Síntese das 5 auditorias técnicas profundas realizadas sobre o sistema e suas respectivas baterias de testes de regressão.
 
 ### 04 • Decisões de Engenharia (ADRs)
@@ -69,4 +71,4 @@ status: "Ativo"
 | **Processamento de Mídia** | `sharp ^0.33.5` | Redimensionamento e conversão automática de fotos de produtos e logos para `WebP`. |
 | **Segurança & Criptografia** | `bcryptjs ^2.4.3`, `jsonwebtoken ^9.0.2`, `crypto` | Hashes de senha de operadores/gerenciador, tokens de sessão e verificação `SHA-256` de patches. |
 | **Empacotamento & Instalação** | `adm-zip ^0.6.1`, `Inno Setup 6` (`.iss`) | Geração de backups `.pdvbackup`, pacotes `.phypatch` e instaladores `.exe` para Windows x64. |
-| **Testes Automatizados** | `node:test` + `Electron Headless Smoke` |Mais de 108 testes automatizados rodando em bancos e perfis temporários isolados (`PDV_TEST_ROOT`). |
+| **Testes Automatizados** | `node:test` + `Electron Headless Smoke` | 145 testes automatizados distribuídos em 29 arquivos rodando em bancos e perfis temporários isolados (`PDV_TEST_ROOT`). |

@@ -900,28 +900,115 @@ handleIpc('vendas:editar-pedido', async (event, dados, token) => {
   }
 });
 
+handleIpc('vendas:preparar-estorno', async (event, vendaId, token) => {
+  try {
+    requireAdmin(token);
+    const dados = saleService.previewRefund(vendaId);
+    return { sucesso: true, dados };
+  } catch (error) {
+    return ipcFailure(error);
+  }
+});
+
 handleIpc('vendas:estornar', async (event, dados, token) => {
-  const { vendaId, adminSenha, justificativa, motivo, senhaAdminAtual } = dados;
+  const {
+    vendaId,
+    venda_id,
+    adminSenha,
+    justificativa,
+    motivo,
+    senhaAdminAtual,
+    origem = 'HISTORICO_VENDAS',
+    idempotency_key = null,
+    restituicao = null
+  } = dados || {};
+  const targetVendaId = vendaId ?? venda_id;
   const refundReason = motivo ?? justificativa;
   try {
     const user = requireAdmin(token);
     if (!authService.verifyAdminPassword(user.id, senhaAdminAtual ?? adminSenha)) {
       throw new Error('Senha do administrador incorreta.');
     }
-    const resultado = saleService.refundSale({ venda_id: vendaId, motivo: refundReason, admin_id: user.id });
+    const resultado = saleService.refundSale({
+      venda_id: targetVendaId,
+      motivo: refundReason,
+      admin_id: user.id,
+      origem,
+      idempotency_key,
+      restituicao
+    });
     try {
       systemManagerService.logEvent({
         nivel: 'AVISO',
-        modulo: 'PDV',
+        modulo: resultado.origem === 'CREDIARIO_CLIENTE' ? 'CREDIARIO' : 'PDV',
         acao: 'VENDA_ESTORNADA',
-        mensagem: `Venda #${vendaId} estornada pelo administrador ${user.nome}. Justificativa: ${justificativa}`,
-        contexto: { vendaId, justificativa },
+        mensagem: `Venda #${targetVendaId} estornada pelo administrador ${user.nome}. Motivo: ${refundReason}`,
+        contexto: {
+          vendaId: targetVendaId,
+          motivo: refundReason,
+          origem: resultado.origem,
+          valor_divida_cancelada: resultado.valor_divida_cancelada,
+          valor_a_restituir: resultado.valor_a_restituir,
+          valor_restituido: resultado.valor_restituido,
+          status_restituicao: resultado.status_restituicao
+        },
         usuarioId: user.id
       });
     } catch (e) {}
     return { sucesso: true, ...resultado };
   } catch (error) {
+    return ipcFailure(error);
+  }
+});
 
+handleIpc('vendas:confirmar-restituicao', async (event, dados, token) => {
+  const {
+    vendaId,
+    venda_id,
+    devolucaoId,
+    devolucao_id,
+    valor = null,
+    forma_restituicao,
+    referencia = null,
+    observacao = null,
+    senhaAdminAtual,
+    adminSenha,
+    idempotency_key = null
+  } = dados || {};
+  try {
+    const user = requireAdmin(token);
+    if (!authService.verifyAdminPassword(user.id, senhaAdminAtual ?? adminSenha)) {
+      throw new Error('Senha do administrador incorreta.');
+    }
+    const resultado = saleService.confirmRefundRestitution({
+      venda_id: vendaId ?? venda_id ?? null,
+      devolucao_id: devolucaoId ?? devolucao_id ?? null,
+      valor,
+      forma_restituicao,
+      referencia,
+      observacao,
+      admin_id: user.id,
+      idempotency_key
+    });
+    try {
+      systemManagerService.logEvent({
+        nivel: 'AVISO',
+        modulo: 'CREDIARIO',
+        acao: 'RESTITUICAO_ESTORNO_CONFIRMADA',
+        mensagem: `Restituição de R$ ${Number(resultado.valor_confirmado || 0).toFixed(2)} da Venda #${resultado.venda_id} confirmada via ${resultado.forma_restituicao} por ${user.nome}.`,
+        contexto: {
+          vendaId: resultado.venda_id,
+          devolucaoId: resultado.devolucao_id,
+          restituicaoId: resultado.restituicao_id,
+          valor_confirmado: resultado.valor_confirmado,
+          forma_restituicao: resultado.forma_restituicao,
+          status_restituicao: resultado.status_restituicao
+        },
+        usuarioId: user.id
+      });
+    } catch (e) {}
+    return { sucesso: true, ...resultado };
+  } catch (error) {
     return ipcFailure(error);
   }
 });
